@@ -225,7 +225,7 @@ class AgentOutsideFlowTests(LiveServerTestCase):
                 (
                     "slack.reply",
                     False,
-                    "Ask an admin to allow Revenact to post in Slack.",
+                    "Ask an admin to allow Alfred to post in Slack.",
                     "/settings/connections",
                 ),
             ],

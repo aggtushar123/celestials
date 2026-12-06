@@ -58,4 +58,10 @@ urlpatterns = [
     ),
     path("<int:pk>/sync/", views.ConnectorSyncView.as_view(), name="connector-sync"),
     path("<int:pk>/inbound/", views.ConnectorInboundView.as_view(), name="connector-inbound"),
+    path("<int:pk>/push/", views.ConnectorPushView.as_view(), name="connector-push"),
+    path(
+        "<int:pk>/push-secret/",
+        views.ConnectorPushSecretView.as_view(),
+        name="connector-push-secret",
+    ),
 ]

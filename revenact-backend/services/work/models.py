@@ -14,7 +14,7 @@ from services.customers.models import Account, Customer, Task
 #: Every source's settings when a workspace has saved none (spec §2.1).
 DEFAULT_SOURCES = {
     "renewal_due": {"enabled": True, "days": 30},
-    "health_drop": {"enabled": True, "drop": 0.5, "window_days": 14},
+    "health_drop": {"enabled": True, "drop": 1.5, "window_days": 14, "quiet_days": 30},
     "urgent_tickets": {"enabled": True, "min": 1},
     "anomaly": {"enabled": True},
 }
@@ -25,7 +25,7 @@ def default_sources():
 
 
 class Recommendation(models.Model):
-    """A task Revenact recommends from a signal (services/work/recommend.py),
+    """A task Alfred recommends from a signal (services/work/recommend.py),
     waiting in one person's queue (`recipient`) with a suggested assignee.
 
     One open recommendation per kind and record: two partial unique
@@ -151,7 +151,7 @@ class Recommendation(models.Model):
         return self.account if self.account_id is not None else self.customer
 
 
-#: Kinds Revenact still recommends (Work in one place, delivery 2 §2).
+#: Kinds Alfred still recommends (Work in one place, delivery 2 §2).
 LIVE_KINDS = ("renewal_due", "health_drop", "urgent_tickets", "anomaly")
 #: Kinds kept only for history: an overdue task, a question and an agent
 #: action are on Work as themselves, so their recommendations were retired.
@@ -160,7 +160,7 @@ RETIRED_KINDS = ("overdue_tasks", "open_questions", "agent_action")
 
 class SlackSuggestion(models.Model):
     """One Slack message a person sent to their own Work with the Slack
-    message shortcut "Send to Revenact" (Connections spec §3, option A).
+    message shortcut "Send to Alfred" (Connections spec §3, option A).
     Visible to `owner` alone: never in a Team queue, never to their manager,
     an admin or the account team. Keeps that one message's text and nothing
     else from Slack; deleted when dismissed, or SUGGESTION_KEEP_DAYS after it

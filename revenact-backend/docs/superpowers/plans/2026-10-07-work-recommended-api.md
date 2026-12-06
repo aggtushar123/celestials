@@ -9,7 +9,7 @@ the task panel) are unchanged and referred to by name.
 
 ## What a recommendation is
 
-Revenact reads the workspace once a day (and on "Run now") and recommends a task wherever a
+Alfred reads the workspace once a day (and on "Run now") and recommends a task wherever a
 signal triggers: a renewal due, a health drop, urgent tickets, overdue tasks, unanswered
 questions, a live anomaly, or a task the AI agent proposed. Each lands in one person's queue (the
 **recipient**) with a **suggested assignee**. There is at most one open recommendation per kind
@@ -145,7 +145,7 @@ The open recommendations the caller may decide, newest first.
 
 - The task: on the recommendation's record, `source: "recommendation"` (`"agent"` for an
   AI-agent recommendation), `created_by` the caller, `description` built from the facts
-  (`"Recommended by Revenact:\n- Renews in 30 days\n- Renewal date 6 Nov"`). Its trail starts
+  (`"Recommended by Alfred:\n- Renews in 30 days\n- Renewal date 6 Nov"`). Its trail starts
   with `created` (`data` carries `recommendation: <id>`, and `proposal: <id>` for an agent one)
   then `recommended` (`data: {facts: [...]}`). The assignee is told (`task_assigned`) unless they
   are the caller.
@@ -305,7 +305,7 @@ New kind `recommendations_waiting` on `GET /notifications/`:
 
 - After each run, every recipient with new open recommendations, or an open one re-routed to
   them, is told once, and at most once a day; never the person who clicked "Run now".
-- One new item, to a recipient who may open its record: "Revenact recommends “Prepare Dough
+- One new item, to a recipient who may open its record: "Alfred recommends “Prepare Dough
   Co's renewal”." Otherwise counted: "N tasks recommended for you." when every new item suggests
   the recipient themselves, else "N tasks recommended for your team." Never names a record the
   recipient cannot open.

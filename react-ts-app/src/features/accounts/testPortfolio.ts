@@ -314,7 +314,7 @@ export function stubAccountsPortfolio(stub: AccountsStub = {}) {
         ok: true,
         status: 200,
         json: async () => null,
-        blob: async () => new Blob(['Account,Revenact ID\nPizza EMEA,12\n'], { type: 'text/csv' }),
+        blob: async () => new Blob(['Account,Alfred ID\nPizza EMEA,12\n'], { type: 'text/csv' }),
       };
     }
     if (path === '/accounts/bulk/' && method === 'POST') {

@@ -10,6 +10,7 @@ import { useBriefFeed } from '../../components/work/useBriefFeed';
 import { FeedSkeleton } from '../../components/work/FeedSkeleton';
 import { KindChips } from '../../components/work/KindChips';
 import { QuickAdd } from '../../components/work/QuickAdd';
+import { VoiceButton } from '../../components/voice/VoiceButton';
 import { taskChanged, useTaskChanges, useTodoAdded } from '../../components/work/taskChanges';
 import { useFeed } from '../../components/work/useFeed';
 import { useFeedSettle } from '../../components/work/useFeedSettle';
@@ -227,15 +228,17 @@ export function MyWorkPage({ boxInPane = false }: { boxInPane?: boolean } = {}) 
 
   return (
     <>
-      {canManage ? (
-        <PageHeaderActions>
+      <PageHeaderActions>
+        {/* From lg the microphone is in the Ask Alfred box of Work's right pane. */}
+        {boxInPane ? null : <VoiceButton />}
+        {canManage ? (
           <Link to="/settings/work" aria-label={FEED.SETTINGS} className={ICON_BUTTON}>
             <Gear className="h-5 w-5" aria-hidden="true" />
           </Link>
-        </PageHeaderActions>
-      ) : null}
+        ) : null}
+      </PageHeaderActions>
       {tilesData ? <WorkBrief data={tilesData} onJump={jump} summary={brief} /> : null}
-      {/* From lg the box is in Work's right pane, above Ask Revenact (owner, 2026-10-16). */}
+      {/* From lg the box is in Work's right pane, above Ask Alfred (owner, 2026-10-16). */}
       {boxInPane ? null : (
         <div ref={addRef}>
           <QuickAdd onAdded={added} />

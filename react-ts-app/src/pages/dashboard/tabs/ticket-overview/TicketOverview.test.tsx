@@ -44,7 +44,7 @@ const stats = {
   origin: [
     { name: 'Slack', value: 346, provider: 'slack', connector_id: 3 },
     { name: 'Zendesk', value: 169, provider: 'zendesk', connector_id: 1 },
-    { name: 'Revenact', value: 71, provider: '', connector_id: null },
+    { name: 'Alfred', value: 71, provider: '', connector_id: null },
   ],
   assignees: [
     { name: 'Quiet', Open: 1, 'In Progress': 0, 'On Hold': 0, Resolved: 2, Closed: 0, total: 3 },
@@ -369,7 +369,7 @@ describe('Ticket Overview drill', () => {
     const user = userEvent.setup();
     renderTickets();
 
-    await user.click(await screen.findByRole('button', { name: 'Revenact 71, show accounts' }));
+    await user.click(await screen.findByRole('button', { name: 'Alfred 71, show accounts' }));
 
     await waitFor(() =>
       expect(lastUrl(fetchMock)).toContain('/api/v1/tickets/stats/?drill=origin%3Anone')

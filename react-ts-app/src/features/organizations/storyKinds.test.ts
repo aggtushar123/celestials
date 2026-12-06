@@ -56,7 +56,7 @@ describe('story groups and kinds (spec §1.6 and "Where today\'s 13 feed filters
     expect(offeredSources('tasks', null, [])).toEqual(['task', 'note']);
   });
 
-  it('names where a record came from, and nothing for a record logged in Revenact', () => {
+  it('names where a record came from, and nothing for a record logged in Alfred', () => {
     expect(sourceName('zendesk')).toBe('Zendesk');
     expect(sourceName('google')).toBe('Gmail');
     expect(sourceName('ms_teams')).toBe('Microsoft Teams');

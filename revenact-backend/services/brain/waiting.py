@@ -1,4 +1,4 @@
-"""Kept for Ask Revenact's grounding (`copilot.brain_grounding`); the page and
+"""Kept for Ask Alfred's grounding (`copilot.brain_grounding`); the page and
 its routes are gone (Work in one place, delivery 2).
 
 `services.agents.deciding.decided_as` is the one rule for who may decide an

@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** What the person does to their Gmail in Revenact reaches Gmail: read, star, archive, delete, spam and labels go through an outbox that collapses, retries, reverts and tells the owner once. Conversations, the label sidebar with unread counts, bulk actions and attachment downloads arrive with it. Outlook and IMAP keep today's local behaviour.
+**Goal:** What the person does to their Gmail in Alfred reaches Gmail: read, star, archive, delete, spam and labels go through an outbox that collapses, retries, reverts and tells the owner once. Conversations, the label sidebar with unread counts, bulk actions and attachment downloads arrive with it. Outlook and IMAP keep today's local behaviour.
 
 **Architecture:**
 - **Writing the outbox.** `services/mail/outbox.py` turns an action into one `MailOutbox` row per (message, label) change, inside the request's transaction. It collapses a change that undoes a pending one, changes the row at once (labels first, then `gmail_store.derive`), and wakes the mailbox on commit.
@@ -32,7 +32,7 @@ The code forced each of these, and the contract does not state them. The plan im
 9. **"Told once" across ticks.** One action's rows can fail in different ticks (the single-call cap). A notice is skipped when an earlier flush already failed a row with the same `action_id` and `reason`.
 10. **The sent-row prune keeps what `sync_issue` needs.** A `sent` row older than 24 hours is kept while its message has a `failed` row inside the 7-day window. Otherwise a fixed issue would come back when the later row was pruned.
 11. **`available` in the message detail** reads the stored `paused_reason` (the sweep keeps it within a minute). That keeps the thread detail in 7 queries. The download route itself checks the pause live (`gates.paused_reason`).
-12. **Adopting a label the mirror already holds.** If, after a `409`, the adopted Gmail id is already a mirrored `MailLabel` (made in Gmail since), the Revenact-made label merges into it: keys are rewritten to that id and the made-here label is deleted.
+12. **Adopting a label the mirror already holds.** If, after a `409`, the adopted Gmail id is already a mirrored `MailLabel` (made in Gmail since), the Alfred-made label merges into it: keys are rewritten to that id and the made-here label is deleted.
 13. **Disconnecting unwinds labels made here and never created in Gmail.** Their `pending:<id>` keys would otherwise stay on messages forever once their `label_create` rows were deleted.
 14. **`POST mail/labels/` order and no mailbox.** The name checks (400) come first, then `GMAIL_ONLY` and the three 409s, then `LABEL_EXISTS`. A caller with no mailbox at all answers `409 NO_MAILBOX`, the same body as a disconnected one.
 15. **"Keep the name under 225 characters."** A name longer than 225 characters (the column) is refused; 225 is accepted.
@@ -404,7 +404,7 @@ from services.accounts.models import Organisation
 
 from . import crypto, scopes
 
-#: How a label made in Revenact sits in `label_ids` until Gmail creates it
+#: How a label made in Alfred sits in `label_ids` until Gmail creates it
 #: (contract decision 21).
 PENDING_LABEL_PREFIX = "pending:"
 ```
@@ -426,7 +426,7 @@ Replace the `MailLabel` docstring's last sentence and add the property after `__
 class MailLabel(models.Model):
     """A Gmail label, mirrored from labels.list on every Google tick. Read by
     its mailbox's owner only. `gmail_id` is blank only for a label made in
-    Revenact that the outbox has not created in Gmail yet; until then it sits
+    Alfred that the outbox has not created in Gmail yet; until then it sits
     in `label_ids` as `pending:<pk>` (`key`)."""
 ```
 
@@ -1203,7 +1203,7 @@ a flush never claims a row this request is collapsing.
 - A `sending` row is never touched: a new action queues beside it, and the
   flush hands over (decision 4).
 
-Muted is Revenact's own (services/mail/actions.py): no row, ever.
+Muted is Alfred's own (services/mail/actions.py): no row, ever.
 """
 
 import uuid
@@ -1526,10 +1526,10 @@ Expected: FAIL with `AttributeError: module 'services.mail.gmail_store' has no a
 
 - [ ] **Step 3: The skip rule in the store**
 
-In `services/mail/gmail_store.py`, replace the module docstring's second paragraph sentence "`muted` is Revenact's own and never touched; `locally_changed_at` does not freeze a Google row (decision 11)." with:
+In `services/mail/gmail_store.py`, replace the module docstring's second paragraph sentence "`muted` is Alfred's own and never touched; `locally_changed_at` does not freeze a Google row (decision 11)." with:
 
 ```python
-"""... `muted` is Revenact's own and never touched; `locally_changed_at` does
+"""... `muted` is Alfred's own and never touched; `locally_changed_at` does
 not freeze a Google row. D1's decision 11 (Gmail always wins) is superseded
 for a label with a pending or sending outbox row (D2 decision 3): its local
 presence is kept, and the row's `previous` takes what Gmail reported, so a
@@ -3064,7 +3064,7 @@ the first that fails: the messages are the caller's (404), the body is
 valid (400), a Gmail-only field or op on Outlook or IMAP (400 GMAIL_ONLY),
 then for Google, when the request writes to Gmail: disconnected (409
 NO_MAILBOX), paused (409 MAILBOX_PAUSED), read-only (409 TWO_WAY_OFF).
-Mute and unmute are Revenact's own and always pass. Owner-only throughout.
+Mute and unmute are Alfred's own and always pass. Owner-only throughout.
 """
 
 from rest_framework import status
@@ -3282,7 +3282,7 @@ In `services/mail/serializers.py`, replace `label_payload` and `labels_by_gmail_
 
 ```python
 def label_payload(label):
-    """A user label as the API shows it: Revenact's id, never Gmail's. A label
+    """A user label as the API shows it: Alfred's id, never Gmail's. A label
     made here that Gmail has not created yet is `pending` (decision 21)."""
     has_color = label.color_background or label.color_text
     color = {"background": label.color_background, "text": label.color_text} if has_color else None
@@ -3862,7 +3862,7 @@ Create `services/mail/tests/test_actions.py`:
 ```python
 """Actions on one message (contract §3): PATCH changes the row at once and
 queues it for Gmail, in the contract's check order (404, body, GMAIL_ONLY,
-NO_MAILBOX, MAILBOX_PAUSED, TWO_WAY_OFF); mute is Revenact's own and always
+NO_MAILBOX, MAILBOX_PAUSED, TWO_WAY_OFF); mute is Alfred's own and always
 allowed; Outlook and IMAP stay local; the reply marks the original read
 through the outbox; disconnecting drops what was on its way."""
 
@@ -3940,7 +3940,7 @@ class PatchTests(ActionFixture):
         self.assertEqual(MailOutbox.objects.values("action_id").distinct().count(), 1)
         self.assertEqual(MailOutbox.objects.count(), 2)
 
-    def test_mute_is_revenacts_own_and_open_unmutes(self):
+    def test_mute_is_alfreds_own_and_open_unmutes(self):
         self.assertEqual(self.patch({"state": "muted"}).data["state"], "muted")
         self.assertFalse(MailOutbox.objects.exists())
         self.assertEqual(self.patch({"state": "open"}).data["state"], "open")
@@ -4251,7 +4251,7 @@ def _local(messages, steps, *, star_newest, now):
 
 
 def _mute(connection, messages, *, muted):
-    """Mute and unmute on Gmail rows: Revenact's own, never an outbox row.
+    """Mute and unmute on Gmail rows: Alfred's own, never an outbox row.
     Unmute re-derives the state from the labels."""
     changed = []
     for message in messages:
@@ -4393,7 +4393,7 @@ feat(mail): send a message's changes back to gmail through the outbox
 
 PATCH takes trashed, spam and labels beside read, star and state, runs the
 contract's checks in order and answers the row already changed; mute stays
-Revenact's own; the reply marks the original read through the outbox; a
+Alfred's own; the reply marks the original read through the outbox; a
 disconnect drops what was on its way.
 
 Co-Authored-By: Claude Opus 5.5 (1M context) <noreply@anthropic.com>
@@ -4907,7 +4907,7 @@ class MailThreadListView(APIView):
 
 class MailThreadView(APIView):
     """GET /api/v1/mail/messages/<id>/thread/ — the conversation holding
-    message <id>. PATCH changes every message Revenact holds in it (contract
+    message <id>. PATCH changes every message Alfred holds in it (contract
     §3; starring stars the newest only). Owner only: 404 for anyone else."""
 
     permission_classes = [IsAuthenticated]
@@ -4968,7 +4968,7 @@ EOF
 **Interfaces:**
 - Consumes: `actions.lockable/resolve_labels/refusal/perform/too_many`, `threads.key_of`.
 - Produces:
-  - `actions.BULK_OPS: tuple[str, ...]` (including `mute` and `unmute`: Revenact-only, never an outbox row, allowed paused, read-only, disconnected and on Outlook/IMAP, for `message_ids` and `thread_of`, under the same 404 and `TOO_MANY` rules), `actions.LABEL_OPS`;
+  - `actions.BULK_OPS: tuple[str, ...]` (including `mute` and `unmute`: Alfred-only, never an outbox row, allowed paused, read-only, disconnected and on Outlook/IMAP, for `message_ids` and `thread_of`, under the same 404 and `TOO_MANY` rules), `actions.LABEL_OPS`;
   - `actions.BulkActionSerializer`;
   - `actions.requested_ids(data) -> set[int] | None`;
   - `actions.expand(user, ids, *, threads) -> list[MailMessage]` (locked, one query);
@@ -5126,7 +5126,7 @@ class BulkRefusalTests(BulkFixture):
 
     def test_mute_and_unmute_pass_a_read_only_mailbox_for_whole_conversations(self):
         # A thread PATCH can only unmute by setting open or done, which writes to
-        # Gmail; bulk mute and unmute are Revenact's own and always pass.
+        # Gmail; bulk mute and unmute are Alfred's own and always pass.
         MailboxConnection.objects.filter(pk=self.mailbox.pk).update(
             granted_scopes=["https://www.googleapis.com/auth/gmail.readonly"]
         )
@@ -6739,7 +6739,7 @@ PATCH is partial, with at least one of:
 |---|---|---|
 | `is_read` | bool | −/+ `UNREAD` |
 | `is_starred` | bool | +/− `STARRED` |
-| `state` | `open`, `done`, `muted` | `open` +`INBOX`; `done` −`INBOX`; `muted` none (Revenact's own) |
+| `state` | `open`, `done`, `muted` | `open` +`INBOX`; `done` −`INBOX`; `muted` none (Alfred's own) |
 | `trashed` | bool | `messages.trash` / `untrash` |
 | `spam` | bool | +`SPAM` −`INBOX` / the reverse |
 | `add_labels`, `remove_labels` | ≤ 20 `MailLabel` ids each | ± that label |
@@ -6825,7 +6825,7 @@ spam included, at most `MAIL_THREAD_MAX_MESSAGES` (100, the newest;
 `truncated` says so). ≤ 7 queries.
 
 PATCH takes the message PATCH's body and checks and applies them to every
-message Revenact holds in the thread (not ones older than the import).
+message Alfred holds in the thread (not ones older than the import).
 Starring stars the newest message only; unstarring unstars them all. More
 than `MAIL_ACTION_MAX_MESSAGES` (1,000) is `400 {"code": "TOO_MANY",
 "detail": "Select fewer conversations: at most 1,000 messages at a time."}`.

@@ -40,7 +40,7 @@ export type NotificationKind =
   // /work/mine?task=<id> (Work spec §1.3; older notices link to
   // /work/today?task=<id>, which redirects).
   | 'task_assigned'
-  // "3 tasks recommended for your team." (or "Revenact recommends “<title>”.")
+  // "3 tasks recommended for your team." (or "Alfred recommends “<title>”.")
   // for a recipient with new open recommendations, at most once a day; links
   // to /work/mine?kind=suggestion (Work spec §2.2; older notices link to
   // /work/recommended, which redirects).

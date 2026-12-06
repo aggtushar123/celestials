@@ -23,7 +23,7 @@ class SentenceTests(SimpleTestCase):
             "not_in_channel": "Slack refused the post: the app isn't in #support.",
             "channel_not_found": "Slack can't find #support any more.",
             "is_archived": "Slack refused the post: #support is archived.",
-            "missing_scope": "Allow Revenact to post in Slack, then Retry.",
+            "missing_scope": "Allow Alfred to post in Slack, then Retry.",
             "token_revoked": "Your Slack connection expired. Reconnect it, then Retry.",
             "ratelimited": "Slack is busy. Retry in a minute.",
             "msg_too_long": "Slack refused the post: the message is too long.",

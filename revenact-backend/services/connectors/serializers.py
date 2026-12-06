@@ -33,6 +33,7 @@ class ConnectorSerializer(serializers.ModelSerializer):
     setup = serializers.SerializerMethodField()
     #: Agent bundles D3 §4.3: what agents may do through it.
     agents = serializers.SerializerMethodField()
+    push = serializers.SerializerMethodField()
     # What the connector has actually brought in — from the views' own
     # annotations (see `with_ingested`), so a page of connectors costs one
     # query. A connector is not a live sync (see the model), so these are
@@ -90,6 +91,7 @@ class ConnectorSerializer(serializers.ModelSerializer):
             "last_sync_note",
             "setup",
             "agents",
+            "push",
             "slack_channels",
             "created_at",
         ]
@@ -129,6 +131,28 @@ class ConnectorSerializer(serializers.ModelSerializer):
             "total": getattr(obj, "channels_total", 0) or 0,
             "can_join": can_join(obj),
             "events_at": serializers.DateTimeField().to_representation(at) if at else None,
+        }
+
+    @extend_schema_field(
+        inline_serializer(
+            "ConnectorPush",
+            {
+                "supported": serializers.BooleanField(),
+                "enabled": serializers.BooleanField(),
+                "last_push_at": serializers.DateTimeField(allow_null=True),
+            },
+        )
+    )
+    def get_push(self, obj):
+        """Live health, delivery 4: whether the source can call us when a
+        ticket changes, whether it is set up to, and when it last did."""
+        from . import push
+
+        at = obj.last_push_at
+        return {
+            "supported": push.supported(obj),
+            "enabled": obj.push_enabled,
+            "last_push_at": serializers.DateTimeField().to_representation(at) if at else None,
         }
 
     def get_agents(self, obj):

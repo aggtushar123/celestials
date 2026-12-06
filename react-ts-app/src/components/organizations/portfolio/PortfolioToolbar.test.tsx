@@ -33,7 +33,7 @@ function renderToolbar(search = '', isSm = true, extra: Partial<React.ComponentP
 describe('PortfolioToolbar', () => {
   it('debounces search into one update', async () => {
     const { update } = renderToolbar();
-    const input = screen.getByRole('searchbox', { name: 'Search by name or Revenact ID' });
+    const input = screen.getByRole('searchbox', { name: 'Search by name or Alfred ID' });
     expect(input).toHaveAttribute('placeholder', 'Search by name or ID');
     await userEvent.type(input, 'pizza');
     await waitFor(() => expect(update).toHaveBeenCalledWith({ search: 'pizza' }));
@@ -42,7 +42,7 @@ describe('PortfolioToolbar', () => {
 
   it('keeps the search a usable width and lets the row wrap when the column narrows', () => {
     renderToolbar();
-    const input = screen.getByRole('searchbox', { name: 'Search by name or Revenact ID' });
+    const input = screen.getByRole('searchbox', { name: 'Search by name or Alfred ID' });
     const field = input.closest('label')!.parentElement!;
     expect(field).toHaveClass('min-w-0', 'flex-1', 'sm:min-w-[12rem]');
     expect(field.closest('[data-part="toolbar-search"]')!.parentElement).toHaveClass('flex-wrap');
@@ -62,7 +62,7 @@ describe('PortfolioToolbar', () => {
 
   it('is the one toolbar: search and count first, filters, two secondaries, the primary last', () => {
     renderToolbar('', true, { onSaveAsSegment: vi.fn() });
-    const search = screen.getByRole('searchbox', { name: 'Search by name or Revenact ID' });
+    const search = screen.getByRole('searchbox', { name: 'Search by name or Alfred ID' });
     expect(search).toHaveAttribute('placeholder', 'Search by name or ID');
     const status = screen.getByRole('status');
     expect(status).toHaveTextContent('14 organizations');
@@ -143,7 +143,7 @@ describe('PortfolioToolbar', () => {
     const button = screen.getByRole('button', { name: /^Filters/ });
     await userEvent.click(button);
     expect(screen.getByRole('dialog', { name: 'Filters' })).toBeInTheDocument();
-    const search = screen.getByRole('searchbox', { name: 'Search by name or Revenact ID' });
+    const search = screen.getByRole('searchbox', { name: 'Search by name or Alfred ID' });
     await userEvent.click(search);
     expect(screen.queryByRole('dialog', { name: 'Filters' })).not.toBeInTheDocument();
     expect(search).toHaveFocus();

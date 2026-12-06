@@ -14,12 +14,12 @@ The comment is internal and ends with who ran it and its ref. History links
 to the issue and the comment.
 
 Journey 2 (Outlook): Carl's mailbox is Outlook. He writes a signature in
-Revenact. The agents propose a reply to a customer's email; Carl runs it:
+Alfred. The agents propose a reply to a customer's email; Carl runs it:
 it goes through Graph's reply (threaded), carries the step's stamp and ends
 with his signature. He then answers from Communications himself: threaded
 and signed the same way.
 
-Journey 3 (Gmail): Dana's signature is Gmail's, so Revenact won't change
+Journey 3 (Gmail): Dana's signature is Gmail's, so Alfred won't change
 it; a draft she edits keeps the signature block whole."""
 
 import secrets
@@ -35,6 +35,7 @@ from e2e.http import http_get, http_patch, http_post
 from services.accounts.models import Organisation, User
 from services.agents import threads
 from services.agents.models import SignalThread
+from services.agents.tests.intake_fixtures import diagnosis_off
 from services.billing.models import BillingAccount
 from services.connectors.models import Connector
 from services.customers.models import Email
@@ -214,7 +215,7 @@ class AgentRound2FlowTests(Round2World, LiveServerTestCase):
         ]
         self.assertEqual(
             paragraphs,
-            [edited, f"Posted by Carl CSM from Revenact · ref b{bundle.pk}-s{comment['id']}."],
+            [edited, f"Posted by Carl CSM from Alfred · ref b{bundle.pk}-s{comment['id']}."],
         )
 
         # History links to the issue and to the comment; the calls are audited.
@@ -240,6 +241,8 @@ class AgentRound2FlowTests(Round2World, LiveServerTestCase):
 
     def test_an_outlook_reply_is_signed_and_threaded(self):
         _, carl, pizza = self.workspace()
+        # This journey is about the reply itself: the diagnose track (CH-6) is off.
+        diagnosis_off(carl.organisation)
         connection = outlook_connection(carl)
         email = Email.objects.create(
             customer=pizza,
@@ -359,7 +362,7 @@ class AgentRound2FlowTests(Round2World, LiveServerTestCase):
                 409,
                 {
                     "code": "SIGNATURE_IN_GMAIL",
-                    "detail": "Change your signature in Gmail. Revenact uses it from there.",
+                    "detail": "Change your signature in Gmail. Alfred uses it from there.",
                 },
             ),
         )

@@ -149,6 +149,36 @@ def file_tickets(connector, remotes):
     return counts, created
 
 
+def file_signals(connector, remotes):
+    """File a batch of inbound signals (live health, delivery 4). Each is
+    matched to an organisation or account the way a ticket is, by the
+    customer's email; one that matches nothing is counted and dropped
+    (it carries no text to keep for matching by hand). Returns
+    `{"signals", "signals_unmatched"}`."""
+    from services.health import live
+
+    items, unmatched = [], 0
+    for remote in remotes:
+        customer, account = _parent_for(connector, remote)
+        if customer is None and account is None:
+            unmatched += 1
+            continue
+        items.append(
+            {
+                "external_id": remote.external_id,
+                "kind": remote.kind,
+                "occurred_at": remote.occurred_at,
+                "sentiment": remote.sentiment,
+                "severity": remote.severity,
+                "risk_flags": list(remote.risk_flags),
+                # One parent, as on a ticket: the account when there is one.
+                "customer": None if account is not None else customer,
+                "account": account,
+            }
+        )
+    return {"signals": live.write_inbound(connector, items), "signals_unmatched": unmatched}
+
+
 def summary_line(counts):
     parts = [f"{counts['created']} new", f"{counts['updated']} updated"]
     if counts["unmatched"]:
@@ -186,7 +216,18 @@ def _synced(connector, counts, *, cursor, now):
     connector.error = ""
     connector.last_synced_at = now
     connector.last_sync_note = summary_line(counts)[:255]
-    connector.save()
+    # Its own fields only: a push that arrived during this pass has written
+    # `sync_requested_at` and `last_push_at` since this row was read (push.py).
+    connector.save(
+        update_fields=[
+            "sync_cursor",
+            "status",
+            "error",
+            "last_synced_at",
+            "last_sync_note",
+            "credentials",
+        ]
+    )
 
 
 def _apply_thread(conversation, remote, now):
@@ -269,7 +310,7 @@ def linked_members(connector):
 
 
 def _started_by(connector, remote, linked):
-    """Who in Revenact wrote the thread's top message: the member who linked
+    """Who in Alfred wrote the thread's top message: the member who linked
     that Slack user, else the member with the poster's email."""
     members = linked() if linked is not None else linked_members(connector)
     return members.get(remote.user_id) or unmatched.member_for_email(

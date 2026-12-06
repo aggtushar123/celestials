@@ -71,7 +71,7 @@ describe('Sidebar brand mark (review round 1, Critical)', () => {
   // would render the mark unreadable there).
   it('labels the mark "R" with text-on-brand, not text-on-accent', async () => {
     renderSidebar();
-    const mark = await screen.findByLabelText('Revenact');
+    const mark = await screen.findByLabelText('Alfred');
     expect(mark).toHaveClass('bg-brand', 'text-on-brand');
     expect(mark).not.toHaveClass('text-on-accent');
   });

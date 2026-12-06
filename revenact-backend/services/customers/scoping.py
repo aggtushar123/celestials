@@ -76,6 +76,15 @@ class SystemActor:
 
     def __init__(self, organisation):
         self.organisation = organisation
+        # The same fact under the name some callers read instead —
+        # services/segments/compiler.py reads both. A plain attribute and not
+        # a property on purpose: `agents.builder.WorkspaceWriter` subclasses
+        # this and assigns it, which a property without a setter refuses.
+        # Not a widening of what this class knows either: a *person's* facts,
+        # `function` above all, stay deliberately absent, so a rule that asks
+        # a whole-organisation job which department it belongs to still fails
+        # loudly rather than quietly narrowing.
+        self.organisation_id = organisation.pk
 
     def has_capability(self, capability):
         return True

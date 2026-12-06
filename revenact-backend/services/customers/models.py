@@ -11,7 +11,7 @@ from django.utils import timezone
 from services.accounts.models import Organisation
 
 from . import taxonomy
-from .health import breakdown_from, score_from
+from .health import breakdown_from, default_breakdown_from, score_from
 
 #: CSAT bands, worst first, as `(upper_bound_inclusive, label)`.
 #:
@@ -48,7 +48,7 @@ def csat_band(score):
     return CSAT_BANDS[-1][1]
 
 
-def health_category_for(score):
+def health_category_for(score, *, good_min=None, average_min=None):
     """Map a 0-10 health score onto its display category.
 
     Coerces first: a DecimalField holds whatever was assigned to it until the
@@ -56,10 +56,33 @@ def health_category_for(score):
     str, and comparing that to a threshold raises TypeError rather than
     returning a category. Customer, Account and HealthSnapshot all read through
     here so none of them can drift from the others.
+
+    The cutoffs are a rubric version's (HR-6): moving where Good starts changes
+    what every score in the book is *called* without moving a single score, so
+    a tenant configures them and each published version carries its own. Omit
+    them and `Customer.HEALTH_THRESHOLDS` applies, which is now only the seed
+    default — the value a new tenant's first rubric is created with, not a
+    constant the product believes in. Callers that have resolved a version pass
+    its two fields.
+
+    Both cutoffs are inclusive lower bounds, so a score sitting exactly on
+    `good_min` is Good. The database guarantees `good_min > average_min`
+    (`rubric_bands_are_ordered`), so the order of these two tests is the whole
+    rule and there is no third case to get wrong.
     """
-    for threshold, category in Customer.HEALTH_THRESHOLDS:
-        if Decimal(score) >= threshold:
-            return category
+    # HEALTH_THRESHOLDS is ((good, GOOD), (average, AVERAGE)) — two tiers, the
+    # same two this takes as arguments. Unpacked rather than looped so the
+    # defaulted and configured paths are one piece of arithmetic, not two that
+    # can disagree.
+    (default_good, _good), (default_average, _average) = Customer.HEALTH_THRESHOLDS
+    good = Decimal(default_good if good_min is None else good_min)
+    average = Decimal(default_average if average_min is None else average_min)
+
+    score = Decimal(score)
+    if score >= good:
+        return Customer.HealthCategory.GOOD
+    if score >= average:
+        return Customer.HealthCategory.AVERAGE
     return Customer.HealthCategory.POOR
 
 
@@ -133,7 +156,7 @@ class Product(models.Model):
 class Customer(models.Model):
     """One of a tenant Organisation's own customers — the company a CSM is
     tracking. Not to be confused with accounts.Organisation, which is the
-    tenant itself (the company that pays for Revenact). See
+    tenant itself (the company that pays for Alfred). See
     docs/API_CONTRACTS.md for why these are modeled as separate,
     deliberately differently-named things.
 
@@ -143,7 +166,7 @@ class Customer(models.Model):
     field at a time. The frontend is NOT wired to any of this yet (still
     on mock data) — this pass is backend schema only.
 
-    "Revenact ID" (a column in the frontend table) is just this row's own
+    "Alfred ID" (a column in the frontend table) is just this row's own
     `id` — there's no separate field for it.
 
     `email`/`phone` aren't part of that original mock schema — they back
@@ -447,38 +470,32 @@ class Customer(models.Model):
     def health_score_is_overridden(self):
         return self.health_score_override is not None
 
-    def health_inputs(self, today=None):
-        """Everything health.py needs, as plain values.
+    def health_inputs(self, today=None, needs=None):
+        """Every input the health catalogue can read, as plain values.
 
-        Reads the two related-row figures off annotations when the queryset
-        supplied them (see `with_health_inputs`) and falls back to querying
-        otherwise — so a single customer works standalone, and a list page
-        doesn't run two extra queries per row.
+        Most are plain columns already on the row and cost nothing. Two are
+        related-row figures — the last touch and the open-ticket count — read
+        off annotations when the queryset supplied them (see
+        `with_health_inputs`) and queried otherwise, so a single customer works
+        standalone while a list page does not run two extra queries per row.
+
+        `needs` is the set of input names the rubrics in play actually read
+        (`catalogue.inputs_for`). It gates **only those two**: a rubric with no
+        ticket component should not pay for a ticket count, whether by subquery
+        or by fallback. Left out, every input is supplied, which is what every
+        caller did before rubrics were configurable. An input that is not
+        needed is absent from the mapping rather than present as None, so a
+        component that reads one it was not promised is unmeasurable rather
+        than quietly scored against a zero nobody computed.
         """
         from django.utils import timezone
 
         today = today or timezone.localdate()
+        wanted = (lambda name: True) if needs is None else (lambda name: name in needs)
 
-        if hasattr(self, "_last_touch_on"):
-            last_touch_on = self._last_touch_on
-        else:
-            # Any kind of contact — the same rule Activity Tracking reads.
-            from .contact import last_contact_by_customer
-
-            last_touch_on = last_contact_by_customer([self.pk]).get(self.pk)
-
-        if hasattr(self, "_open_ticket_count"):
-            open_ticket_count = self._open_ticket_count
-        else:
-            open_ticket_count = self.tickets.exclude(status__in=Ticket.RESOLVED_STATUSES).count()
-
-        # An untouched customer is measured from when it arrived, not from
-        # never — a logo onboarded last week hasn't been neglected.
-        reference = last_touch_on or self.joined_date or self.created_at.date()
-
-        return {
-            "days_since_touch": (today - reference).days,
+        values = {
             "ai_pulse_value": self.ai_pulse_value,
+            "csm_pulse_score": self.csm_pulse_score,
             "active_seats": self.total_active_seats,
             "contracted_seats": self.total_contracted_seats,
             # Only whether there is one, not which: the rubric counts breadth.
@@ -486,8 +503,41 @@ class Customer(models.Model):
             # to ask a yes/no question.
             "primary_product": bool(self.primary_product_id),
             "additional_products_count": self.additional_products_count,
-            "open_ticket_count": open_ticket_count,
+            "nps_score": self.nps_score,
+            "csat_score": self.csat_score,
+            "ces_percentage": self.ces_percentage,
+            "days_to_renewal": (
+                (self.renewal_date - today).days if self.renewal_date is not None else None
+            ),
         }
+
+        if wanted("days_since_touch"):
+            if hasattr(self, "_last_touch_on"):
+                last_touch_on = self._last_touch_on
+            else:
+                # Any kind of contact — the same rule Activity Tracking reads.
+                from .contact import last_contact_by_customer
+
+                last_touch_on = last_contact_by_customer([self.pk]).get(self.pk)
+            # An untouched customer is measured from when it arrived, not from
+            # never — a logo onboarded last week hasn't been neglected.
+            reference = last_touch_on or self.joined_date or self.created_at.date()
+            values["days_since_touch"] = (today - reference).days
+
+        if wanted("open_ticket_count"):
+            if hasattr(self, "_open_ticket_count"):
+                values["open_ticket_count"] = self._open_ticket_count
+            else:
+                values["open_ticket_count"] = self.tickets.exclude(
+                    status__in=Ticket.RESOLVED_STATUSES
+                ).count()
+
+        # Only when a scorecard asks by name: a caller that named no inputs
+        # must not pay a query for a module it does not have.
+        if needs is not None and "signals" in needs:
+            values["signals"] = _signals_input(self, today)
+
+        return values
 
     def pulse_inputs(self, today=None):
         """Everything pulse.py needs for the organisation: its own signals,
@@ -565,9 +615,42 @@ class Customer(models.Model):
         return pulse_rules.compute(**self.pulse_inputs(today))
 
     @property
+    def resolved_rubric_version(self):
+        """The published scorecard version that governs this record, or None.
+
+        Read off the instance when a caller has already resolved the whole page
+        (`services.health.scoring.attach_versions`), which is what every list
+        endpoint does — resolving per row would cost a page of 25 twenty-five
+        resolutions to render one column. A standalone instance resolves for
+        itself, so a detail view or a shell session still works.
+
+        None means the tenant has no published Organization rubric, and the
+        catalogue's shipped defaults do the scoring — which is every tenant
+        until the seeding migration runs, and the reason nothing moves on
+        deploy (HR-11).
+        """
+        from services.health.scoring import RESOLVED_ATTR, attach_versions
+
+        if not hasattr(self, RESOLVED_ATTR):
+            attach_versions([self], today=timezone.localdate())
+        return getattr(self, RESOLVED_ATTR)
+
+    @property
     def health_breakdown(self):
-        """The five components behind this customer's score."""
-        return breakdown_from(**self.health_inputs())
+        """The components behind this customer's score, from its own scorecard.
+
+        Falls back to the catalogue's shipped defaults when the tenant has no
+        published rubric, which scores exactly what this product scored before
+        scorecards were configurable.
+        """
+        version = self.resolved_rubric_version
+        if version is None:
+            return default_breakdown_from(self.health_inputs())
+        components = list(version.components.all())
+        from services.health.catalogue import inputs_for
+
+        needs = inputs_for(components)
+        return breakdown_from(components, self.health_inputs(needs=needs))
 
     def recalculate_health(self, save=True):
         """Recompute `health_score` from the rubric (or apply the override).
@@ -632,7 +715,7 @@ class Account(models.Model):
     `tableData.ts`. Two mock fields deliberately have no column here:
     `orgName` is just the parent customer's own `name` (available via the
     `customer` FK — no need to duplicate it), and `revenactId` is this
-    row's own `id`, same convention as Customer's "Revenact ID".
+    row's own `id`, same convention as Customer's "Alfred ID".
 
     Reuses Customer's LifecycleStage/AIPulseScore choices and
     HEALTH_THRESHOLDS rather than redefining them — an account's
@@ -728,7 +811,17 @@ class Account(models.Model):
         max_digits=3,
         decimal_places=1,
         default=5.0,
-        help_text="0.0-10.0. health_category is derived from this, not stored.",
+        help_text="0.0-10.0. health_category is derived from this, not stored. Computed "
+        "from the tenant's published Account scorecard when there is one; until then it "
+        "is whatever was stored, since nothing computed it before scorecards existed.",
+    )
+    health_score_override = models.DecimalField(
+        max_digits=3,
+        decimal_places=1,
+        null=True,
+        blank=True,
+        help_text="A human's pinned score. Wins over any scorecard (health spec HR-9), "
+        "same as Customer.health_score_override.",
     )
     pulse = models.JSONField(
         default=list, blank=True, help_text="Recent pulse-history dots, e.g. [1,1,0,2,1]."
@@ -838,6 +931,115 @@ class Account(models.Model):
 
         return pulse_rules.compute(**self.pulse_inputs(today))
 
+    @property
+    def health_score_is_overridden(self):
+        return self.health_score_override is not None
+
+    def health_inputs(self, today=None, needs=None):
+        """Every health input an Account can feed, as plain values.
+
+        The Account half of `Customer.health_inputs`, with the same contract:
+        the last touch and the open-ticket count come off annotations when the
+        queryset supplied them (`with_account_health_inputs`, or
+        `with_pulse_inputs`, which annotates the same two under the same names)
+        and are queried otherwise; `needs` gates only those two, and an input
+        not needed is absent rather than None.
+
+        No seats, products or CES: an Account carries none of them, which is
+        why the catalogue offers those entries to Organizations only.
+        """
+        from django.utils import timezone
+
+        today = today or timezone.localdate()
+        wanted = (lambda name: True) if needs is None else (lambda name: name in needs)
+
+        values = {
+            "ai_pulse_value": self.ai_pulse_value,
+            "csm_pulse_score": self.csm_pulse_score,
+            "nps_score": self.nps_score,
+            "csat_score": self.csat_score,
+            "days_to_renewal": (
+                (self.renewal_date - today).days if self.renewal_date is not None else None
+            ),
+        }
+
+        if wanted("days_since_touch"):
+            if hasattr(self, "_last_touch_on"):
+                last_touch_on = self._last_touch_on
+            else:
+                from .contact import last_contact_by_account
+
+                last_touch_on = last_contact_by_account([self.pk]).get(self.pk)
+            # Measured from when it arrived when nobody has touched it yet, the
+            # same rule as an Organization: new is not neglected. An Account has
+            # no joined date, so its creation stands in.
+            reference = last_touch_on or self.created_at.date()
+            values["days_since_touch"] = (today - reference).days
+
+        if wanted("open_ticket_count"):
+            if hasattr(self, "_open_ticket_count"):
+                values["open_ticket_count"] = self._open_ticket_count
+            else:
+                values["open_ticket_count"] = self.tickets.exclude(
+                    status__in=Ticket.RESOLVED_STATUSES
+                ).count()
+
+        # Only when a scorecard asks by name: a caller that named no inputs
+        # must not pay a query for a module it does not have.
+        if needs is not None and "signals" in needs:
+            values["signals"] = _signals_input(self, today)
+
+        return values
+
+    @property
+    def resolved_rubric_version(self):
+        """The published Account scorecard version that governs this account, or None.
+
+        See `Customer.resolved_rubric_version`: read off the instance when a
+        caller resolved the page (`services.health.scoring.attach_versions`),
+        resolved alone otherwise. None means the tenant has not published an
+        Account scorecard, and **unlike an Organization nothing scores the
+        account then** — there is no shipped default to fall back on, because
+        before scorecards an Account's health was never computed at all.
+        """
+        from services.health.catalogue import ACCOUNT
+        from services.health.scoring import RESOLVED_ATTR, attach_versions
+
+        if not hasattr(self, RESOLVED_ATTR):
+            attach_versions([self], today=timezone.localdate(), record_type=ACCOUNT)
+        return getattr(self, RESOLVED_ATTR)
+
+    @property
+    def health_breakdown(self):
+        """The components behind this account's score, or [] when nothing computes it."""
+        version = self.resolved_rubric_version
+        if version is None:
+            return []
+        from services.health.catalogue import inputs_for
+
+        components = list(version.components.all())
+        return breakdown_from(components, self.health_inputs(needs=inputs_for(components)))
+
+    def recalculate_health(self, save=True):
+        """Recompute `health_score`: the override, else the scorecard, else as stored.
+
+        The third case is the one an Organization does not have. With no
+        published Account scorecard the stored number stands, whatever put it
+        there, so publishing (after the mandatory preview) is the one moment
+        an Account's score starts to be computed — never a deploy (HR-11).
+        """
+        if self.health_score_override is not None:
+            self.health_score = self.health_score_override
+        else:
+            computed = score_from(self.health_breakdown)
+            if computed is None:
+                return self.health_score
+            self.health_score = computed
+
+        if save:
+            self.save(update_fields=["health_score"])
+        return self.health_score
+
     class Meta:
         ordering = ["name"]
 
@@ -846,8 +1048,43 @@ class Account(models.Model):
         return f"{self.name} ({names})"
 
 
-def with_health_inputs(queryset):
-    """Annotate `queryset` with the two related-row figures the rubric needs.
+def _with_signals(queryset, wanted):
+    """Prefetch each record's daily signal rollups when a scorecard in play
+    has a module (`services.health.modules`): one query for the page. Only
+    ever on request (`needs`), never for a caller that named no inputs."""
+    from services.health import modules
+
+    if modules.INPUT not in wanted:
+        return queryset
+    return queryset.prefetch_related(
+        models.Prefetch(
+            "health_rollups", queryset=modules.horizon_queryset(), to_attr="_health_rollups"
+        )
+    )
+
+
+def _signals_input(record, today):
+    """`modules.Signals` for one record: off the prefetch when the queryset
+    supplied it, queried otherwise, like the other costly inputs."""
+    from services.health import modules
+
+    rows = getattr(record, "_health_rollups", None)
+    if rows is None:
+        rows = list(modules.horizon_queryset(today).filter(**{record._meta.model_name: record}))
+    return modules.Signals.of(rows, today)
+
+
+#: The only two health inputs that cost anything to read, and the annotation
+#: each one arrives as. Every other input in the catalogue is a plain column on
+#: the row. `health_inputs` gates exactly these two for the same reason.
+ANNOTATED_HEALTH_INPUTS = {
+    "days_since_touch": "_last_touch_on",
+    "open_ticket_count": "_open_ticket_count",
+}
+
+
+def with_health_inputs(queryset, *, needs=None):
+    """Annotate `queryset` with the related-row figures a rubric needs.
 
     Subqueries rather than `annotate(Max(...), Count(...))`: aggregating over
     different reverse relations in one annotate joins them together first, so
@@ -856,28 +1093,53 @@ def with_health_inputs(queryset):
     the page.
 
     `Customer.health_inputs` picks these up automatically when they're present.
+
+    `needs` is the union of input names the rubrics in play read
+    (`catalogue.inputs_for`), and narrows the work to those. A tenant whose
+    scorecard has no ticket component does not pay for the ticket subquery.
+    The CSAT prefetch goes with it: nothing in the catalogue reads those rows —
+    they are for `csat_breakdown`, which this function has always bundled as a
+    convenience — so a caller asking for rubric inputs specifically gets only
+    rubric inputs. That is the same saving `organizations/book.py` already
+    takes by hand with `.prefetch_related(None)`, made sayable instead of
+    undone afterwards.
+
+    Omit `needs` and nothing changes: every annotation and the prefetch, which
+    is what every caller got before rubrics were configurable. A caller that
+    passes `needs` and then reads `csat_breakdown` or an ungated input pays per
+    row for it, which is why the two are chosen together.
     """
     # Imported here: contact.py imports the models, so the models module
     # cannot import it at the top.
     from .contact import last_contact_annotation
 
-    open_tickets = (
-        Ticket.objects.filter(customer=OuterRef("pk"))
-        .exclude(status__in=Ticket.RESOLVED_STATUSES)
-        .order_by()
-        .values("customer")
-        .annotate(value=models.Count("id"))
-        .values("value")[:1]
-    )
-    return queryset.annotate(
+    wanted = set(ANNOTATED_HEALTH_INPUTS) if needs is None else set(needs)
+    annotations = {}
+    if "days_since_touch" in wanted:
         # The newest contact of any kind — calls, emails, notes, meetings,
         # activities — on the company or any of its accounts. Was Activity
         # rows only, which let a customer emailed every week decay to "no
         # touch". contact.py owns the list of what counts.
-        _last_touch_on=last_contact_annotation(),
+        annotations["_last_touch_on"] = last_contact_annotation()
+    if "open_ticket_count" in wanted:
+        open_tickets = (
+            Ticket.objects.filter(customer=OuterRef("pk"))
+            .exclude(status__in=Ticket.RESOLVED_STATUSES)
+            .order_by()
+            .values("customer")
+            .annotate(value=models.Count("id"))
+            .values("value")[:1]
+        )
         # No open tickets at all means the subquery returns nothing, not 0.
-        _open_ticket_count=Coalesce(Subquery(open_tickets, output_field=models.IntegerField()), 0),
-    ).prefetch_related(
+        annotations["_open_ticket_count"] = Coalesce(
+            Subquery(open_tickets, output_field=models.IntegerField()), 0
+        )
+
+    if annotations:
+        queryset = queryset.annotate(**annotations)
+    if needs is not None:
+        return _with_signals(queryset, wanted)
+    return queryset.prefetch_related(
         # `csat_breakdown` buckets these in Python. A prefetch rather than five
         # more subqueries: one query for the page either way, and the banding
         # rule stays in one place instead of being restated in SQL.
@@ -901,9 +1163,10 @@ class HealthSnapshot(models.Model):
     rather than just how many sit in each today. A month where nine accounts
     fell and nine recovered is indistinguishable from a quiet one without it.
 
-    One row per parent per `captured_on` (enforced below). Nothing writes these
-    on a schedule yet — `capture_health_snapshot` is the entry point, and the
-    seed command backfills a year so the charts have something real to draw.
+    One row per parent per `captured_on` (enforced below). `run_health_maintenance`
+    writes the month-end row for every Organization and Account each night it
+    runs, and the seed command backfills a year so the charts have something
+    real to draw.
 
     `customer`/`account` are both nullable FKs with a CheckConstraint that
     exactly one is set, the same shape and for the same reasons as Activity —
@@ -954,6 +1217,31 @@ class HealthSnapshot(models.Model):
         validators=[MinValueValidator(1), MaxValueValidator(5)],
         help_text="1-5 as it stood on captured_on, or null if unscored then.",
     )
+    #: Which scorecard produced `health_score`. Null for every row written
+    #: before health scoring became configurable, and for any row whose tenant
+    #: has no published rubric — those scored on the catalogue's shipped
+    #: defaults, and claiming a version that did not produce the number would
+    #: make the trend chart's version marker a lie. **Not backfilled** (spec
+    #: 10.3): nobody knows which rubric scored last March, because there were
+    #: no rubrics then.
+    #:
+    #: An Account snapshot follows the same rule: the nightly job captures
+    #: Accounts too, stamped once a published Account scorecard governs them
+    #: and null before, when the stored score was nobody's computation.
+    #:
+    #: PROTECT, not CASCADE or SET_NULL. A published version is the only
+    #: explanation a historical score has, so deleting one has to be refused
+    #: rather than silently unexplaining a year of history. Rubrics archive
+    #: instead of deleting for the same reason (HR-12).
+    rubric_version = models.ForeignKey(
+        "health.RubricVersion",
+        related_name="snapshots",
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        help_text="The published scorecard version that produced health_score, "
+        "or null for a score computed before scorecards were configurable.",
+    )
     created_at = models.DateTimeField(auto_now_add=True)
 
     @property
@@ -968,7 +1256,7 @@ class HealthSnapshot(models.Model):
         ordering = ["captured_on", "id"]
         constraints = [
             models.CheckConstraint(
-                check=(
+                condition=(
                     models.Q(customer__isnull=False, account__isnull=True)
                     | models.Q(customer__isnull=True, account__isnull=False)
                 ),
@@ -1075,6 +1363,15 @@ class AIClassified(models.Model):
         blank=True,
         help_text="The specific flavour. Must belong to ai_category — see "
         "taxonomy.SUBCATEGORIES_BY_CATEGORY.",
+    )
+    ai_risk = models.CharField(
+        max_length=24,
+        choices=taxonomy.AIRisk.choices,
+        blank=True,
+        default="",
+        help_text="A churn risk the customer states outright here (cancelling, "
+        "or their champion leaving); blank otherwise. Becomes a risk flag on "
+        "the record's live health signal (services/health/live.py).",
     )
     ai_classified_at = models.DateTimeField(
         null=True,
@@ -1186,7 +1483,7 @@ class Activity(models.Model):
         ordering = ["-occurred_at", "-id"]
         constraints = [
             models.CheckConstraint(
-                check=(
+                condition=(
                     models.Q(customer__isnull=False, account__isnull=True)
                     | models.Q(customer__isnull=True, account__isnull=False)
                 ),
@@ -1291,11 +1588,11 @@ class Email(AIClassified):
         blank=True,
         help_text="Whose mailbox this came through; decides who may read it.",
     )
-    # Add to Revenact (2026-10-17): mail is its owner's until they share it.
+    # Add to Alfred (2026-10-17): mail is its owner's until they share it.
     shared_at = models.DateTimeField(
         null=True,
         blank=True,
-        help_text="When its owner added it to Revenact: anyone who can open the record reads it.",
+        help_text="When its owner added it to Alfred: anyone who can open the record reads it.",
     )
     shared_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
@@ -1316,7 +1613,7 @@ class Email(AIClassified):
         verbose_name_plural = "emails"
         constraints = [
             models.CheckConstraint(
-                check=(
+                condition=(
                     models.Q(customer__isnull=False, account__isnull=True)
                     | models.Q(customer__isnull=True, account__isnull=False)
                 ),
@@ -1381,7 +1678,7 @@ class Task(models.Model):
         MANUAL = "manual", "Added by a person"
         PLAN = "plan", "From a plan"
         RULE = "rule", "From a rule"
-        RECOMMENDATION = "recommendation", "Recommended by Revenact"
+        RECOMMENDATION = "recommendation", "Recommended by Alfred"
         AGENT = "agent", "From the AI agent"
 
     customer = models.ForeignKey(
@@ -1532,7 +1829,7 @@ class Task(models.Model):
 
 class TaskEvent(models.Model):
     """One line of a task's activity trail (Work round, spec §1.1): who did
-    what to it, and when. `actor` null means Revenact itself (a rule, a
+    what to it, and when. `actor` null means Alfred itself (a rule, a
     recommendation, a nudge). `data` holds the values a sentence is written
     from (from/to, the source, a recommendation's facts); `body` holds a
     comment. An event is read exactly where its task is
@@ -1637,7 +1934,7 @@ class Note(models.Model):
         ordering = ["-logged_at", "-id"]
         constraints = [
             models.CheckConstraint(
-                check=(
+                condition=(
                     models.Q(customer__isnull=False, account__isnull=True)
                     | models.Q(customer__isnull=True, account__isnull=False)
                 ),
@@ -1728,7 +2025,7 @@ class Ticket(AIClassified):
         null=True,
         blank=True,
         help_text="Where this ticket came from. Null means it was raised in "
-        "Revenact itself, which is a real case rather than missing data — and "
+        "Alfred itself, which is a real case rather than missing data — and "
         "SET_NULL so removing a connector doesn't delete real support history.",
     )
     opened_at = models.DateField()
@@ -1768,7 +2065,7 @@ class Ticket(AIClassified):
         ordering = ["-opened_at", "-id"]
         constraints = [
             models.CheckConstraint(
-                check=(
+                condition=(
                     models.Q(customer__isnull=False, account__isnull=True)
                     | models.Q(customer__isnull=True, account__isnull=False)
                 ),
@@ -1898,7 +2195,7 @@ class SlackConversation(models.Model):
         ordering = ["-last_message_at", "-id"]
         constraints = [
             models.CheckConstraint(
-                check=(
+                condition=(
                     models.Q(customer__isnull=False, account__isnull=True)
                     | models.Q(customer__isnull=True, account__isnull=False)
                 ),
@@ -2101,7 +2398,7 @@ class Attachment(models.Model):
         ordering = ["-created_at", "-id"]
         constraints = [
             models.CheckConstraint(
-                check=(
+                condition=(
                     models.Q(customer__isnull=False, account__isnull=True)
                     | models.Q(customer__isnull=True, account__isnull=False)
                 ),
@@ -2193,7 +2490,7 @@ class Call(AIClassified):
         null=True,
         blank=True,
         help_text="The recorder this call came from. Null means it was logged "
-        "by hand in Revenact, a real case rather than missing data — and "
+        "by hand in Alfred, a real case rather than missing data — and "
         "SET_NULL so removing a connector doesn't delete call history.",
     )
     links = models.PositiveIntegerField(
@@ -2230,7 +2527,7 @@ class Call(AIClassified):
         ordering = ["-occurred_at", "-id"]
         constraints = [
             models.CheckConstraint(
-                check=(
+                condition=(
                     models.Q(customer__isnull=False, account__isnull=True)
                     | models.Q(customer__isnull=True, account__isnull=False)
                 ),
@@ -2331,7 +2628,7 @@ class CalendarEvent(models.Model):
         ordering = ["-event_date", "start_time", "-id"]
         constraints = [
             models.CheckConstraint(
-                check=(
+                condition=(
                     models.Q(customer__isnull=False, account__isnull=True)
                     | models.Q(customer__isnull=True, account__isnull=False)
                 ),
@@ -2468,7 +2765,7 @@ class Contact(models.Model):
         verbose_name_plural = "contacts"
         constraints = [
             models.CheckConstraint(
-                check=(
+                condition=(
                     models.Q(customer__isnull=False, account__isnull=True)
                     | models.Q(customer__isnull=True, account__isnull=False)
                 ),
@@ -2638,7 +2935,7 @@ class Opportunity(StageClockMixin, models.Model):
         ordering = ["-created_at"]
         constraints = [
             models.CheckConstraint(
-                check=(
+                condition=(
                     models.Q(customer__isnull=False, account__isnull=True)
                     | models.Q(customer__isnull=True, account__isnull=False)
                 ),
@@ -2742,7 +3039,7 @@ class Risk(StageClockMixin, models.Model):
         ordering = ["-created_at"]
         constraints = [
             models.CheckConstraint(
-                check=(
+                condition=(
                     models.Q(customer__isnull=False, account__isnull=True)
                     | models.Q(customer__isnull=True, account__isnull=False)
                 ),
@@ -2847,7 +3144,7 @@ class Survey(models.Model):
         ordering = ["-sent_at", "-id"]
         constraints = [
             models.CheckConstraint(
-                check=(
+                condition=(
                     models.Q(customer__isnull=False, account__isnull=True)
                     | models.Q(customer__isnull=True, account__isnull=False)
                 ),
@@ -2952,7 +3249,7 @@ class Canvas(models.Model):
         ordering = ["-updated_at"]
         constraints = [
             models.CheckConstraint(
-                check=(
+                condition=(
                     models.Q(customer__isnull=False, account__isnull=True)
                     | models.Q(customer__isnull=True, account__isnull=False)
                 ),
@@ -3102,14 +3399,14 @@ class Headline(models.Model):
         ordering = ["kind", "-period_end", "-id"]
         constraints = [
             models.CheckConstraint(
-                check=(
+                condition=(
                     models.Q(customer__isnull=False, account__isnull=True)
                     | models.Q(customer__isnull=True, account__isnull=False)
                 ),
                 name="headline_belongs_to_exactly_one_parent",
             ),
             models.CheckConstraint(
-                check=~models.Q(kind="summary") | models.Q(status=""),
+                condition=~models.Q(kind="summary") | models.Q(status=""),
                 name="headline_summary_has_no_status",
             ),
         ]
@@ -3191,6 +3488,36 @@ def with_pulse_inputs(queryset):
         _negative_count=negative,
         _classified_count=classified,
     )
+
+
+def with_account_health_inputs(queryset, *, needs=None):
+    """Annotate an Account queryset with the related-row figures a scorecard reads.
+
+    The Account counterpart of `with_health_inputs`, gated by `needs` the same
+    way, and annotating under the same names `with_pulse_inputs` uses, so
+    `Account.health_inputs` reads either. Separate from `with_pulse_inputs`
+    because a re-score needs two subqueries, not that function's sixteen.
+    """
+    from .contact import last_account_contact_annotation
+
+    wanted = set(ANNOTATED_HEALTH_INPUTS) if needs is None else set(needs)
+    annotations = {}
+    if "days_since_touch" in wanted:
+        annotations["_last_touch_on"] = last_account_contact_annotation()
+    if "open_ticket_count" in wanted:
+        open_tickets = (
+            Ticket.objects.filter(account=OuterRef("pk"))
+            .exclude(status__in=Ticket.RESOLVED_STATUSES)
+            .order_by()
+            .values("account")
+            .annotate(value=models.Count("id"))
+            .values("value")[:1]
+        )
+        annotations["_open_ticket_count"] = Coalesce(
+            Subquery(open_tickets, output_field=models.IntegerField()), 0
+        )
+    queryset = queryset.annotate(**annotations) if annotations else queryset
+    return _with_signals(queryset, wanted) if needs is not None else queryset
 
 
 def with_customer_pulse_inputs(queryset):

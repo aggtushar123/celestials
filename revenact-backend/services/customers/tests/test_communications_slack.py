@@ -28,7 +28,7 @@ class SlackInCommunicationsTests(CommunicationsBase):
             last_message_at=now - timedelta(hours=1),
             messages=[
                 msg("1.1", text="SSO broke :rotating_light: see <#C0SUP|support>"),
-                msg("1.2", name="Revenact", text="On it &amp; filed", bot=True),
+                msg("1.2", name="Alfred", text="On it &amp; filed", bot=True),
             ],
         )
         self.engineering = conversation(
@@ -78,7 +78,7 @@ class SlackInCommunicationsTests(CommunicationsBase):
         self.assertEqual(row["subject"], "SSO broke for @Faiz Jamal")
         self.assertEqual(row["snippet"], "On it & filed")
         self.assertEqual(
-            row["preview"], "Faiz Jamal: SSO broke 🚨 see #support\nRevenact: On it & filed"
+            row["preview"], "Faiz Jamal: SSO broke 🚨 see #support\nAlfred: On it & filed"
         )
 
     def test_a_person_only_mentioned_reads_by_name_from_the_stored_people(self):

@@ -1533,7 +1533,7 @@ Co-Authored-By: Claude Opus 5.5 (1M context) <noreply@anthropic.com>"
 In `src/pages/settings/WorkRecommendationsPage.test.tsx`, add:
 
 ```tsx
-  it('lists the four signals Revenact still recommends from', async () => {
+  it('lists the four signals Alfred still recommends from', async () => {
     stubWork();
     renderSettings('/settings/work/recommendations');
     const signals = await screen.findByRole('list', { name: 'Signals' });

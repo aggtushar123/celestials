@@ -32,6 +32,24 @@ class JiraProjectProviderTests(SimpleTestCase):
         self.api.permissions.add("ADMINISTER")
         self.assertTrue(self.jira.can_administer(CONFIG, CREDS))
 
+    def test_creatable_projects_ask_jira_for_the_create_action(self):
+        rows, _more = self.jira.projects(CONFIG, CREDS, action="create")
+        self.assertEqual([r["id"] for r in rows], ["SUP", "ENG"])
+        _, path, query, _ = self.api.calls[-1]
+        self.assertEqual(
+            (path, query),
+            ("/rest/api/3/project/search", {"maxResults": "50", "action": "create"}),
+        )
+        rows, _more = self.jira.projects(CONFIG, CREDS, keys="SUP", action="create")
+        self.assertEqual([r["id"] for r in rows], ["SUP"])
+        self.assertEqual(
+            self.api.calls[-1][2], {"maxResults": "50", "keys": "SUP", "action": "create"}
+        )
+
+    def test_the_pick_list_reads_every_project_as_before(self):
+        self.jira.projects(CONFIG, CREDS, "sup")
+        self.assertEqual(self.api.calls[-1][2], {"maxResults": "50", "query": "sup"})
+
     def test_a_key_in_use_is_not_free(self):
         self.assertFalse(self.jira.project_key_free(CONFIG, CREDS, "SUP"))
         self.assertTrue(self.jira.project_key_free(CONFIG, CREDS, "CE"))
@@ -86,6 +104,49 @@ class JiraProjectToolTests(SimpleTestCase):
             ("key", sentences.PROJECT_KEY_TAKEN),
         )
 
+    def test_a_name_in_use_is_its_field(self):
+        self.api.refuse_next(
+            r"POST /rest/api/3/project$", 400, {"errors": {"projectName": "In use."}}
+        )
+        with self.assertRaises(tools.ProjectTaken) as caught:
+            self.make(key="CE", name="Support", seat=SEAT)
+        self.assertEqual(
+            (caught.exception.field, caught.exception.sentence),
+            ("name", sentences.PROJECT_NAME_TAKEN),
+        )
+
+    def test_another_400_is_refused(self):
+        self.api.refuse_next(
+            r"POST /rest/api/3/project$", 400, {"errors": {"projectTemplateKey": "Bad."}}
+        )
+        with self.assertRaises(tools.Refused) as caught:
+            self.make(key="CE", name="Escalations", seat=SEAT)
+        self.assertNotIsInstance(caught.exception, (tools.ProjectTaken, tools.CantCreateProject))
+
+    def test_who_the_account_is_failing_is_a_refusal_not_unconfirmed(self):
+        for fail in (
+            lambda: self.api.refuse_next(r"GET /rest/api/3/myself$", 500),
+            lambda: self.api.refuse_next(r"GET /rest/api/3/myself$", 401),
+            lambda: self.api.drop_next(r"GET /rest/api/3/myself$"),
+        ):
+            fail()
+            with self.assertRaises(tools.Refused) as caught:
+                self.make(key="CE", name="Escalations", seat=SEAT)
+            self.assertNotIsInstance(caught.exception, tools.CantCreateProject)
+        self.assertNotIn("CE", self.api.projects)
+
+    def test_the_creatable_projects_through_the_tool(self):
+        rows = self.tool.creatable_projects(self.connector, seat=SEAT)
+        self.assertEqual([r["id"] for r in rows], ["SUP", "ENG"])
+        self.assertEqual(self.api.calls[-1][2]["action"], "create")
+        self.assertEqual(
+            [r["id"] for r in self.tool.creatable_projects(self.connector, keys="ENG", seat=SEAT)],
+            ["ENG"],
+        )
+        self.api.refuse_next("project/search", 500)
+        with self.assertRaises(tools.ListFailed):
+            self.tool.creatable_projects(self.connector, seat=SEAT)
+
     def test_a_lost_answer_is_unconfirmed(self):
         self.api.drop_next(r"POST /rest/api/3/project$")
         with self.assertRaises(tools.Unconfirmed):
@@ -96,5 +157,5 @@ class JiraProjectToolTests(SimpleTestCase):
         self.api.permissions.add("ADMINISTER")
         self.assertTrue(self.tool.can_create_projects(self.connector, seat=SEAT))
         self.api.refuse_next("mypermissions", 500)
-        # Jira can't say: offered, and its refusal answers the create.
-        self.assertTrue(self.tool.can_create_projects(self.connector, seat=SEAT))
+        # Jira can't say: None (offered, never kept; its refusal answers the create).
+        self.assertIsNone(self.tool.can_create_projects(self.connector, seat=SEAT))

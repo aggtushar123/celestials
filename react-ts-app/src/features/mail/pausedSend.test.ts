@@ -7,7 +7,7 @@ import communicationsReducer, { replyToEmail } from '../communications/communica
 // Integration tier for the three send thunks: the real reducers, fetch
 // answering contract §3's 409 MAILBOX_PAUSED.
 
-const WORDS = "Your Gmail connection is paused: your workspace isn't enabled for Gmail. Ask Revenact support to turn Gmail back on.";
+const WORDS = "Your Gmail connection is paused: your workspace isn't enabled for Gmail. Ask Alfred support to turn Gmail back on.";
 
 function answer(status: number, body: unknown) {
   vi.stubGlobal('fetch', vi.fn(async () => ({ ok: false, status, json: async () => body })));

@@ -4,7 +4,6 @@ carrying the downside the asker may open (the rest a count), and the saved
 "Why?" explanations the asker may read. Nothing the asker can't open is
 named, and grounding writes nothing."""
 
-import re
 from datetime import timedelta
 from decimal import Decimal
 from unittest.mock import patch
@@ -34,6 +33,13 @@ def usd(value):
 
 def usd_change(value):
     return f"+USD {value:,.0f}" if value > 0 else f"USD {value:,.0f}"
+
+
+def leaked_id(pk):
+    """A record's id as the summary would name it ("customer:80", "id 80",
+    "#80"), never a count or a figure that holds the same digits ("2 more",
+    "USD 80,000"): the test is right whatever pk the database gives."""
+    return rf"(?i)(?:\b(?:customer|account|id)\s*[:=#]?\s*|#){pk}(?![\d.,])"
 
 
 class WhyFixture(BrainAskFixture):
@@ -242,8 +248,11 @@ class DownsideAccountsTests(WhyFixture):
     def test_accounts_the_asker_cannot_open_are_only_counted(self):
         grounding = self.ground(self.lee, "company", "changed")
 
-        for hidden in ("Dough Co", "Taco Bell", str(self.dough.pk), str(self.taco.pk)):
-            self.assertNotIn(hidden, grounding.summary.split("ACCOUNTS CARRYING", 1)[1])
+        section = grounding.summary.split("ACCOUNTS CARRYING", 1)[1]
+        for hidden in ("Dough Co", "Taco Bell"):
+            self.assertNotIn(hidden, section)
+        for record in (self.dough, self.taco):
+            self.assertNotRegex(section, leaked_id(record.pk))
         self.assertNotIn("Dough Co", grounding.summary)
         self.assertNotIn("Taco Bell", grounding.summary)
         self.assertIn(
@@ -436,9 +445,8 @@ class MoveAccountsTests(WhyFixture):
         )
         for hidden in ("Dough Co", "Soup Co", "Taco Bell"):
             self.assertNotIn(hidden, grounding.summary)
-        # The id as a number of its own, not digits inside a figure such as
-        # "82.2%" or "100.0%" (it flaked whenever the pk matched one).
-        self.assertIsNone(re.search(rf"(?<![\d.]){self.taco.pk}(?![\d.%])", grounding.summary))
+        # Never named by id either (a bare number may be a count or a figure).
+        self.assertNotRegex(grounding.summary, leaked_id(self.taco.pk))
         self.assertEqual(grounding.customer_ids, [self.loose.pk])
 
     def test_a_move_with_no_account_rule_lists_none(self):

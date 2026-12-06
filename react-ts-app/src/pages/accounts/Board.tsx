@@ -100,7 +100,7 @@ function AccountsBoard() {
   const searchRef = useRef<HTMLInputElement>(null);
   const currency = portfolio.data?.currency ?? orgCurrency;
   const options = portfolio.data?.filters ?? null;
-  // Ask Revenact (spec §3): the chip names owners and organisations from
+  // Ask Alfred (spec §3): the chip names owners and organisations from
   // this read's options. Opening a card narrows nothing: the server drops a
   // focus on the Board (plan Decision 3).
   useReportAccountsOptions(options);

@@ -102,7 +102,7 @@ const SOURCE_TEXT: Record<TaskSource, string | null> = {
   manual: null,
   plan: 'From a plan',
   rule: 'From a rule',
-  recommendation: 'Recommended by Revenact',
+  recommendation: 'Recommended by Alfred',
   agent: 'From the AI agent',
 };
 
@@ -137,7 +137,7 @@ export const doneLabel = (title: string): string => `Mark “${title}” done`;
 export const doneStatus = (title: string): string => sentence(`Done: ${title}`);
 
 export function actorName(actor: PersonRef | null, me: number | null): string {
-  if (!actor) return 'Revenact';
+  if (!actor) return 'Alfred';
   return actor.id === me ? 'You' : actor.name;
 }
 
@@ -184,7 +184,7 @@ export function eventSentence(event: TaskEvent, me: number | null): string {
     }
     case 'recommended': {
       const facts = Array.isArray(data.facts) ? data.facts.filter((fact): fact is string => typeof fact === 'string') : [];
-      return facts.length > 0 ? `Revenact recommended it: ${facts.join('; ')}.` : 'Revenact recommended it.';
+      return facts.length > 0 ? `Alfred recommended it: ${facts.join('; ')}.` : 'Alfred recommended it.';
     }
     case 'assigned': {
       const to = ref(data.to);
@@ -218,12 +218,12 @@ export function eventSentence(event: TaskEvent, me: number | null): string {
     case 'nudged': {
       const to = ref(data.to);
       const days = count(data.days_overdue);
-      return to && days !== null ? `Revenact reminded ${whom(to, me)}: ${late(days, 'day')}.` : 'Revenact sent a reminder.';
+      return to && days !== null ? `Alfred reminded ${whom(to, me)}: ${late(days, 'day')}.` : 'Alfred sent a reminder.';
     }
     case 'escalated': {
       const to = ref(data.to);
       const days = count(data.working_days_overdue);
-      return to && days !== null ? `Revenact told ${whom(to, me)}: ${late(days, 'working day')}.` : 'Revenact told a manager it is overdue.';
+      return to && days !== null ? `Alfred told ${whom(to, me)}: ${late(days, 'working day')}.` : 'Alfred told a manager it is overdue.';
     }
     default:
       return `${who} updated it.`;

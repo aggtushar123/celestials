@@ -28,7 +28,7 @@ function renderStep(bundle: Bundle, step: Step) {
 describe('BundleStep', () => {
   it('shows a tool-blocked step its full text, read only (round 2 D2 Decision 6)', () => {
     renderStep(B_BLOCKED, B_BLOCKED.steps[0]);
-    expect(screen.getByText('Ask an admin to allow Revenact to post in Slack.')).toBeInTheDocument();
+    expect(screen.getByText('Ask an admin to allow Alfred to post in Slack.')).toBeInTheDocument();
     expect(screen.getByText('Message')).toBeInTheDocument();
     expect(screen.queryByRole('textbox')).toBeNull();
   });

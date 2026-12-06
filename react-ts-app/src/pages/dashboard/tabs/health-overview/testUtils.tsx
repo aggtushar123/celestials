@@ -3,7 +3,7 @@ import { Provider } from 'react-redux';
 import { render } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
-import healthReducer, { NO_FILTERS } from '../../../../features/health/healthSlice';
+import healthReducer, { NO_FILTERS, initialHealthState } from '../../../../features/health/healthSlice';
 import type { HealthFilters } from '../../../../features/health/healthSlice';
 import authReducer from '../../../../features/auth/authSlice';
 import type { CurrencyCode } from '../../../../features/auth/authSlice';
@@ -83,6 +83,9 @@ export function renderWithHealth(
     reducer: { health: healthReducer },
     preloadedState: {
       health: {
+        // Spread rather than restated field by field, so a new slice field is
+        // free here instead of breaking every helper that preloads this state.
+        ...initialHealthState,
         rows,
         isLoading,
         error,
@@ -178,6 +181,7 @@ export function renderWithDrill(
     reducer: { health: healthReducer, auth: authReducer },
     preloadedState: {
       health: {
+        ...initialHealthState,
         rows,
         isLoading,
         error,

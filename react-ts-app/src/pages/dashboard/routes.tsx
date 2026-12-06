@@ -12,6 +12,7 @@ import { TriageView } from './tabs/health-overview/TriageView';
 import { DivergenceView } from './tabs/health-overview/DivergenceView';
 import { MovementView } from './tabs/health-overview/MovementView';
 import { RenewalView } from './tabs/health-overview/RenewalView';
+import { AtRiskView } from './tabs/health-overview/AtRiskView';
 import { DistributionView } from './tabs/health-overview/DistributionView';
 import { CustomerOverviewContainer } from './tabs/CustomerOverviewContainer';
 import { ControlsView as CustomersView } from './tabs/customer-overview/ControlsView';
@@ -65,6 +66,7 @@ export function dashboardRoutes(stub?: () => ReactElement) {
             <Route path="divergence" element={el(<DivergenceView />)} />
             <Route path="movement" element={el(<MovementView />)} />
             <Route path="renewals" element={el(<RenewalView />)} />
+            <Route path="at-risk" element={el(<AtRiskView />)} />
             <Route path="distribution" element={el(<DistributionView />)} />
           </Route>
           <Route element={shell(<UsageOverviewContainer />)}>

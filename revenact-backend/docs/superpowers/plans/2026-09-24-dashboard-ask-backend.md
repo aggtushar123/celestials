@@ -1,4 +1,4 @@
-# Ask Revenact on the Dashboard, backend Implementation Plan
+# Ask Alfred on the Dashboard, backend Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
@@ -116,7 +116,7 @@ Create `services/customers/tests/test_ticket_filters.py`:
 
 ```python
 """The Ticket Overview's filter, shared by /tickets/stats/ and the dashboard's
-Ask Revenact digest."""
+Ask Alfred digest."""
 
 from django.test import TestCase
 from django.utils import timezone
@@ -197,7 +197,7 @@ KEY_PATTERN = re.compile(rf"^({'|'.join(KINDS)}):([1-9][0-9]*)$")
 
 def current_item(user, key, *, today=None):
     """The viewer's item under `key` right now, or None — the one check both
-    snoozing and the dashboard's Ask Revenact apply to a key a client sends.
+    snoozing and the dashboard's Ask Alfred apply to a key a client sends.
 
     Only the key's own kind is built, and for a company's kind only that
     company — through the filters' `customer` param, so it still has to be in
@@ -229,7 +229,7 @@ Create `services/customers/ticket_filters.py`:
 """The Ticket Overview's filtered set.
 
 Shared by `/tickets/stats/` (`TicketStatsView`) and the dashboard's Ask
-Revenact digest (`services.copilot.dashboard_figures`), so the assistant and
+Alfred digest (`services.copilot.dashboard_figures`), so the assistant and
 the screen can never count different tickets.
 """
 
@@ -457,7 +457,7 @@ Co-Authored-By: Claude Opus 5.5 (1M context) <noreply@anthropic.com>"
 Create `services/copilot/tests/dashboard_fixture.py`:
 
 ```python
-"""Shared set-up for the dashboard Ask Revenact tests: one organisation, a CSM
+"""Shared set-up for the dashboard Ask Alfred tests: one organisation, a CSM
 (Carl, Customer Success), a second CSM (Dana) whose book Carl must never see,
 and a leadership admin (Boss) who sees everything."""
 
@@ -1023,7 +1023,7 @@ Expected: FAIL — `ImportError: cannot import name 'dashboard_figures' from 'se
 Create `services/copilot/dashboard_figures.py`:
 
 ```python
-"""The figures on each dashboard area, recomputed on the server for Ask Revenact.
+"""The figures on each dashboard area, recomputed on the server for Ask Alfred.
 
 Each function calls the same service code as its area's endpoint, for the
 same viewer and filters, so what the assistant is told equals what the screen
@@ -1657,7 +1657,7 @@ CONTACT_LIMIT = 5
 EVIDENCE_LIMIT = 6
 
 DASHBOARD_PERSONA = (
-    "You are Ask Revenact, the assistant on the Revenact dashboard. Below is what is "
+    "You are Ask Alfred, the assistant on the Alfred dashboard. Below is what is "
     "on the asker's screen: the figures for the screen and filters named at the top, "
     "recomputed for them, and the records behind the companies they asked about. "
     "Answer only from that data. When the answer is not in it, say so plainly and "
@@ -1996,7 +1996,7 @@ Co-Authored-By: Claude Opus 5.5 (1M context) <noreply@anthropic.com>"
 - Test: `services/copilot/tests/test_skills.py`
 
 **Interfaces:**
-- Produces: `usage.PURPOSES["dashboard"] == "Ask Revenact on the Dashboard"`; `skills.BY_PURPOSE["dashboard"].surface == "/dashboard"`.
+- Produces: `usage.PURPOSES["dashboard"] == "Ask Alfred on the Dashboard"`; `skills.BY_PURPOSE["dashboard"].surface == "/dashboard"`.
 
 - [ ] **Step 1: Write the failing test**
 
@@ -2004,7 +2004,7 @@ Append to `CatalogueTests` in `services/copilot/tests/test_skills.py`:
 
 ```python
     def test_the_dashboard_has_its_own_purpose_and_skill(self):
-        self.assertEqual(usage.PURPOSES["dashboard"], "Ask Revenact on the Dashboard")
+        self.assertEqual(usage.PURPOSES["dashboard"], "Ask Alfred on the Dashboard")
         skill = skills.BY_PURPOSE["dashboard"]
         self.assertEqual(skill.surface, "/dashboard")
         self.assertIn("See accounts outside the asker's filtered book", skill.never)
@@ -2020,7 +2020,7 @@ Expected: FAIL — `KeyError: 'dashboard'`.
 In `usage.PURPOSES`, after `"copilot": "Copilot chat",`:
 
 ```text
-    "dashboard": "Ask Revenact on the Dashboard",
+    "dashboard": "Ask Alfred on the Dashboard",
 ```
 
 In `skills.SKILLS`, directly after the `copilot` skill:
@@ -2028,7 +2028,7 @@ In `skills.SKILLS`, directly after the `copilot` skill:
 ```text
     Skill(
         "dashboard",
-        "Ask Revenact on the Dashboard",
+        "Ask Alfred on the Dashboard",
         "Answers a question about what the dashboard shows, from the same figures and "
         "the records behind them.",
         (
@@ -2500,16 +2500,16 @@ In the model table of `docs/data-classification.md`, directly after the `copilot
 In `docs/product/01-prd.md`, add a row after "Dashboard Overview — "Needs attention"":
 
 ```markdown
-| Ask Revenact on the Dashboard | Built (backend) | Questions asked on the Dashboard carry where they were asked; the server recomputes that area's figures for the asker's own filtered book with the same code as the screen, adds the records behind the companies asked about under their own rules, and answers only from those. Metered as its own purpose; one history across Communications, Copilot and Dashboard, tagged with where each conversation started |
+| Ask Alfred on the Dashboard | Built (backend) | Questions asked on the Dashboard carry where they were asked; the server recomputes that area's figures for the asker's own filtered book with the same code as the screen, adds the records behind the companies asked about under their own rules, and answers only from those. Metered as its own purpose; one history across Communications, Copilot and Dashboard, tagged with where each conversation started |
 ```
 
 Add to `## 9. Release history`:
 
 ```markdown
-| 2026-09-24 | Dashboard attention list; Ask Revenact on the Dashboard (backend) |
+| 2026-09-24 | Dashboard attention list; Ask Alfred on the Dashboard (backend) |
 ```
 
-(If a 2026-09-24 row already exists by the time this runs, append "; Ask Revenact on the Dashboard (backend)" to it instead.)
+(If a 2026-09-24 row already exists by the time this runs, append "; Ask Alfred on the Dashboard (backend)" to it instead.)
 
 - [ ] **Step 4: Backend schema**
 
@@ -2739,7 +2739,7 @@ Expected: ruff "N files already formatted" and "All checks passed!"; makemigrati
 
 ```bash
 git add e2e/test_dashboard_ask_flow.py
-git commit -m "test(e2e): ask Revenact on the dashboard, end to end
+git commit -m "test(e2e): ask Alfred on the dashboard, end to end
 
 Co-Authored-By: Claude Opus 5.5 (1M context) <noreply@anthropic.com>"
 ```

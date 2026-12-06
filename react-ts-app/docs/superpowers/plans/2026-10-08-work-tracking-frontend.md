@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Settings › Work gains Tasks (escalation, the workspace timezone, working days) and Notifications (the daily digest and whether this server can send email), Briefs moves from AI into Work, the bell gets `task_overdue` and `task_escalated`, and the task panel's trail says who Revenact reminded or told.
+**Goal:** Settings › Work gains Tasks (escalation, the workspace timezone, working days) and Notifications (the daily digest and whether this server can send email), Briefs moves from AI into Work, the bell gets `task_overdue` and `task_escalated`, and the task panel's trail says who Alfred reminded or told.
 
 **Architecture:** `features/work` gains the delivery 3 settings fields (types, stub, fixtures) and one pure module, `workTracking.ts`, holding both new pages' words, drafts, browser checks and patches; the shared `readRefusal` learns the five new field names. `components/work` gains a form and a read-only summary for each page. `pages/settings` gains `WorkSettingsFrame` (the settings h1, intro, `GET /work/settings/` with skeleton and Try again) and the two pages on it. The nav and routes add the pages and move Briefs. `NotificationKindIcon` and `eventSentence` take the new kinds. No Redux, no new hooks: each page reads once, as Recommendations does.
 
@@ -37,7 +37,7 @@
 6. **Members** read "Only admins can change these." and the values as text: "Tell the manager after (working days overdue): 2", "Timezone: UTC", "Working days: Monday, Tuesday, Wednesday, Thursday, Friday"; "Daily digest: On", "Send after: 08:00". Figures in DM Mono.
 7. **One frame for the new pages.** `pages/settings/WorkSettingsFrame.tsx` holds the 20px h1, the intro, the read and its skeleton and error. Recommendations keeps its own copy of that code (moving it onto the frame is a later tidy-up, not this delivery).
 8. **The bell.** `task_overdue` gets Lucide `AlarmClock`; `task_escalated` gets Lucide `TriangleAlert`. Both carry the `?task=` link the backend writes, so the Navbar's existing click handling opens the task panel with the same history state as `task_assigned`; this delivery only proves that with tests.
-9. **The trail.** `nudged` reads "Revenact reminded Carl CSM: 2 days overdue." and `escalated` reads "Revenact told Mona Manager: 2 working days overdue." (the contract's sentences; "you" for the reader, "1 day", "1 working day"). Without the data (an event written before delivery 3's backend) they keep delivery 1's sentences.
+9. **The trail.** `nudged` reads "Alfred reminded Carl CSM: 2 days overdue." and `escalated` reads "Alfred told Mona Manager: 2 working days overdue." (the contract's sentences; "you" for the reader, "1 day", "1 working day"). Without the data (an event written before delivery 3's backend) they keep delivery 1's sentences.
 10. **`digest_opt_out`** is added to the `User` type as optional, with no UI and no write.
 
 ---
@@ -420,12 +420,12 @@ import type { WorkSettings, WorkSettingsPatch } from './workTypes';
 
 export const TRACK = {
   TASKS_TITLE: 'Tasks',
-  TASKS_INTRO: 'When Revenact reminds people about overdue tasks, and when it tells their manager.',
+  TASKS_INTRO: 'When Alfred reminds people about overdue tasks, and when it tells their manager.',
   NOTICES_TITLE: 'Notifications',
   NOTICES_INTRO: "The daily email that sums up each person's work.",
   ESCALATE: 'Tell the manager after (working days overdue)',
   ESCALATE_DETAIL:
-    'Revenact reminds the assignee once a day while a task is overdue, and tells their manager once it has been overdue this many working days.',
+    'Alfred reminds the assignee once a day while a task is overdue, and tells their manager once it has been overdue this many working days.',
   TIMEZONE: 'Timezone',
   TIMEZONE_DETAIL: 'Today, overdue and the digest hour follow this timezone.',
   WORKING_DAYS: 'Working days',
@@ -554,7 +554,7 @@ Co-Authored-By: Claude Opus 5.5 (1M context) <noreply@anthropic.com>"
 
 ---
 
-### Task 3: The trail says who Revenact reminded or told
+### Task 3: The trail says who Alfred reminded or told
 
 **Files:**
 - Modify: `src/features/work/workText.ts` (the `nudged` and `escalated` cases of `eventSentence`, near line 217)
@@ -569,8 +569,8 @@ Co-Authored-By: Claude Opus 5.5 (1M context) <noreply@anthropic.com>"
 In `src/features/work/workText.test.ts`, replace the two lines
 
 ```ts
-    expect(eventSentence(event('nudged', {}, null), ME)).toBe('Revenact sent a reminder.');
-    expect(eventSentence(event('escalated', {}, null), ME)).toBe('Revenact told a manager it is overdue.');
+    expect(eventSentence(event('nudged', {}, null), ME)).toBe('Alfred sent a reminder.');
+    expect(eventSentence(event('escalated', {}, null), ME)).toBe('Alfred told a manager it is overdue.');
 ```
 
 with:
@@ -579,21 +579,21 @@ with:
     // Delivery 3 (contract 2026-10-08-work-tracking-api.md): who was told, and how late.
     const carl = { id: 3, name: 'Carl CSM' };
     const mona = { id: 2, name: 'Mona Manager' };
-    expect(eventSentence(event('nudged', { days_overdue: 2, to: carl }, null), ME)).toBe('Revenact reminded Carl CSM: 2 days overdue.');
-    expect(eventSentence(event('nudged', { days_overdue: 1, to: you }, null), ME)).toBe('Revenact reminded you: 1 day overdue.');
+    expect(eventSentence(event('nudged', { days_overdue: 2, to: carl }, null), ME)).toBe('Alfred reminded Carl CSM: 2 days overdue.');
+    expect(eventSentence(event('nudged', { days_overdue: 1, to: you }, null), ME)).toBe('Alfred reminded you: 1 day overdue.');
     expect(eventSentence(event('escalated', { working_days_overdue: 2, to: mona }, null), ME)).toBe(
-      'Revenact told Mona Manager: 2 working days overdue.',
+      'Alfred told Mona Manager: 2 working days overdue.',
     );
-    expect(eventSentence(event('escalated', { working_days_overdue: 1, to: you }, null), ME)).toBe('Revenact told you: 1 working day overdue.');
+    expect(eventSentence(event('escalated', { working_days_overdue: 1, to: you }, null), ME)).toBe('Alfred told you: 1 working day overdue.');
     // An event without the data keeps delivery 1's words.
-    expect(eventSentence(event('nudged', {}, null), ME)).toBe('Revenact sent a reminder.');
-    expect(eventSentence(event('escalated', {}, null), ME)).toBe('Revenact told a manager it is overdue.');
+    expect(eventSentence(event('nudged', {}, null), ME)).toBe('Alfred sent a reminder.');
+    expect(eventSentence(event('escalated', {}, null), ME)).toBe('Alfred told a manager it is overdue.');
 ```
 
 - [ ] **Step 2: Run it to see it fail**
 
 Run: `npx vitest run src/features/work/workText.test.ts --maxWorkers=2`
-Expected: FAIL: "expected 'Revenact sent a reminder.' to be 'Revenact reminded Carl CSM: 2 days overdue.'".
+Expected: FAIL: "expected 'Alfred sent a reminder.' to be 'Alfred reminded Carl CSM: 2 days overdue.'".
 
 - [ ] **Step 3: Implement**
 
@@ -610,12 +610,12 @@ and replace the two cases:
     case 'nudged': {
       const to = ref(data.to);
       const days = count(data.days_overdue);
-      return to && days !== null ? `Revenact reminded ${whom(to, me)}: ${late(days, 'day')}.` : 'Revenact sent a reminder.';
+      return to && days !== null ? `Alfred reminded ${whom(to, me)}: ${late(days, 'day')}.` : 'Alfred sent a reminder.';
     }
     case 'escalated': {
       const to = ref(data.to);
       const days = count(data.working_days_overdue);
-      return to && days !== null ? `Revenact told ${whom(to, me)}: ${late(days, 'working day')}.` : 'Revenact told a manager it is overdue.';
+      return to && days !== null ? `Alfred told ${whom(to, me)}: ${late(days, 'working day')}.` : 'Alfred told a manager it is overdue.';
     }
 ```
 
@@ -630,7 +630,7 @@ Expected: PASS.
 
 ```bash
 git add src/features/work/workText.ts src/features/work/workText.test.ts
-git commit -m "feat(work): the trail says who Revenact reminded or told, and how late
+git commit -m "feat(work): the trail says who Alfred reminded or told, and how late
 
 Co-Authored-By: Claude Opus 5.5 (1M context) <noreply@anthropic.com>"
 ```
@@ -1749,8 +1749,8 @@ After the "Settings › Work › Recommendations" bullet (it ends "States: a ske
 - **Briefs** moved from the AI group into Work (`/settings/brief-delivery`
   unchanged). The Work group reads Recommendations, Tasks, Notifications,
   Briefs.
-- **The trail** (delivery 3): "Revenact reminded Carl CSM: 2 days
-  overdue." and "Revenact told Mona Manager: 2 working days overdue."
+- **The trail** (delivery 3): "Alfred reminded Carl CSM: 2 days
+  overdue." and "Alfred told Mona Manager: 2 working days overdue."
   ("you" for the reader).
 ```
 
@@ -1781,7 +1781,7 @@ Rename the heading `### 4.5f Brief delivery (Settings › AI › Briefs)` to `##
 4. The backend reminds an overdue task's assignee once a day
    (`task_overdue`) and tells their manager once (`task_escalated`); both
    arrive in the bell and open `/work/today?task=<id>`, and the task's
-   trail gains "Revenact reminded …" and "Revenact told …" lines.
+   trail gains "Alfred reminded …" and "Alfred told …" lines.
 ```
 
 In the settings nav list near lines 1205-1215, append to the end of the `**Work.**` bullet (after "Without `can_edit` the values are text."):

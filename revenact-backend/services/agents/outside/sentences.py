@@ -6,7 +6,7 @@ Jira's own first sentence about a field."""
 from services.mail.agent_send import UNCONFIRMED as MAIL_UNCONFIRMED  # noqa: F401
 
 SLACK_EXPIRED = "Your Slack connection expired. Reconnect it, then Retry."
-SLACK_ALLOW_RETRY = "Allow Revenact to post in Slack, then Retry."
+SLACK_ALLOW_RETRY = "Allow Alfred to post in Slack, then Retry."
 SLACK_BUSY = "Slack is busy. Retry in a minute."
 SLACK_OTHER = "Slack refused the post. Retry it."
 SLACK_UNREACHABLE = "Couldn't reach Slack. Retry it."
@@ -55,7 +55,7 @@ ATLASSIAN_UNREACHABLE = "Couldn't reach Atlassian to use your Jira link. Retry i
 LIST_ATLASSIAN_UNREACHABLE = "Couldn't reach Atlassian. Try again."
 # The person's link works, but its OAuth scopes don't cover this call (Jira's
 # 401 "scope does not match"), or Jira forbids the list (403): never "link again".
-JIRA_LINK_SCOPE = "Your Jira link can't do this in Jira. Ask your Revenact admin, then Retry."
+JIRA_LINK_SCOPE = "Your Jira link can't do this in Jira. Ask your Alfred admin, then Retry."
 LIST_LINK_SCOPE = "Your Jira link can't do this in Jira."
 
 

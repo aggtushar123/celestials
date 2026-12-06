@@ -145,7 +145,7 @@ class BulkRefusalTests(BulkFixture):
 
     def test_mute_and_unmute_pass_a_read_only_mailbox_for_whole_conversations(self):
         # A thread PATCH can only unmute by setting open or done, which writes to
-        # Gmail; bulk mute and unmute are Revenact's own and always pass.
+        # Gmail; bulk mute and unmute are Alfred's own and always pass.
         MailboxConnection.objects.filter(pk=self.mailbox.pk).update(
             granted_scopes=["https://www.googleapis.com/auth/gmail.readonly"]
         )

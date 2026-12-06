@@ -57,7 +57,7 @@ def start_import(connection, profile, now):
 WATCH_RENEW_BEFORE = timedelta(hours=24)
 
 REVOKED_MESSAGE = "Google access was revoked. Reconnect Google."
-PERMISSION_MESSAGE = "Revenact is missing a Gmail permission. Reconnect Google."
+PERMISSION_MESSAGE = "Alfred is missing a Gmail permission. Reconnect Google."
 RATE_LIMITED = "Gmail is rate-limiting this mailbox; retrying at {at} UTC"
 UNAVAILABLE = "Gmail isn't answering; retrying at {at} UTC"
 
@@ -255,7 +255,7 @@ def _apply_history(connection, session, now):
         # The personal copy goes; a filed Email is the company's and stays. A
         # live draft's row stays (D3 decision 8, plan gap 8): the reconcile
         # moves it onto Gmail's new message or deletes it with the draft, and
-        # a Revenact edit's flush moves it onto its answer (final review 1).
+        # an Alfred edit's flush moves it onto its answer (final review 1).
         MailMessage.objects.filter(
             connection=connection, provider_message_id__in=changes.deleted
         ).exclude(draft__status__in=MailDraft.LIVE).delete()

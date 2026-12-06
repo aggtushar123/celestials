@@ -1,4 +1,4 @@
-"""Shared set-up for the dashboard Ask Revenact tests: one organisation, a CSM
+"""Shared set-up for the dashboard Ask Alfred tests: one organisation, a CSM
 (Carl, Customer Success), a second CSM (Dana) whose book Carl must never see,
 and a leadership admin (Boss) who sees everything."""
 

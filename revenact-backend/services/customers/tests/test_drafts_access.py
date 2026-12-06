@@ -35,7 +35,7 @@ class DraftAccessTests(AgentsFixture):
         # Dana can't open Pizza Hut; Gus is another workspace.
         self.assertEqual(self.ids(self.other), set())
         self.assertEqual(self.ids(self.stranger), set())
-        # Carl adds the email to Revenact: the conversation is shared, his
+        # Carl adds the email to Alfred: the conversation is shared, his
         # unsent reply is still his alone.
         type(self.mail).objects.filter(pk=self.mail.pk).update(shared_at=timezone.now())
         self.assertEqual(self.ids(self.mona), set())

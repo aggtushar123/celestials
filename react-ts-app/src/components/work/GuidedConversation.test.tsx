@@ -2,12 +2,13 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
+import { DIAGNOSE } from '../../features/agents/diagnoseText';
 import { GUIDED, changedEmail, emailDraftOf, prioritySort, readsText, threadOf } from '../../features/agents/guidedText';
 import { previewText, KIND_LABEL } from '../../features/agents/agentsText';
 import { stepAsAction } from '../../features/agents/bundleText';
 import type { Bundle } from '../../features/agents/bundleTypes';
 import { bundleItem } from '../../features/agents/testBundleFixtures';
-import { B_GUIDED, B_GUIDED_OTHERS, B_GUIDED_SEND, stepRuns, stubGuided } from '../../features/agents/testGuided';
+import { B_GUIDED, B_GUIDED_OTHERS, B_GUIDED_SEND, B_TICKET_LED, stepRuns, stubGuided } from '../../features/agents/testGuided';
 import { renderWork } from '../../pages/work/testPages';
 import { resetViewport } from '../../test/viewport';
 import { BundleRow } from './BundleRow';
@@ -227,6 +228,75 @@ describe('Guided conversation (guided agent, 2026-10-18)', () => {
     const footer = panel.querySelector('footer') as HTMLElement;
     expect(within(footer).getByRole('button', { name: 'Yes' }).className).toContain('min-h-11');
     expect(within(footer).getByRole('button', { name: 'Not now' }).className).toContain('min-h-11');
+  });
+
+  it('asks the bare question with the health drop under it (ticket-led)', async () => {
+    stubGuided();
+    renderWork(`/work?queue=mine&bundle=${B_TICKET_LED.id}`);
+    const panel = await screen.findByRole('dialog', { name: B_TICKET_LED.title });
+    const question = within(thread(panel)).getByText('Should I diagnose?').closest('[data-part="question"]') as HTMLElement;
+    expect(within(question).getByText("Twilio's health dropped from 7.8 to 6.1.")).toHaveAttribute('data-part', 'context');
+  });
+
+  it('keeps today\'s question and no context line', async () => {
+    stubGuided();
+    const panel = await open();
+    expect(within(thread(panel)).queryByText((_, el) => el?.getAttribute('data-part') === 'context')).toBeNull();
+  });
+
+  it('shows the related items in four groups with their links, the named ticket and the waiting email marked', async () => {
+    stubGuided();
+    renderWork(`/work?queue=mine&bundle=${B_TICKET_LED.id}`);
+    const panel = await screen.findByRole('dialog', { name: B_TICKET_LED.title });
+    await userEvent.click(within(bar(panel)).getByRole('button', { name: GUIDED.YES }));
+    const tickets = await within(panel).findByRole('list', { name: 'Related Jira issues' });
+    const rows = within(tickets).getAllByRole('listitem');
+    expect(rows[0]).toHaveTextContent('TW-4101: EU verification texts arriving late');
+    expect(within(rows[0]).getByText('Named in the message')).toBeInTheDocument();
+    expect(within(rows[0]).getByRole('link', { name: /TW-4101/ })).toHaveAttribute('href', '/organizations/12');
+    const external = within(rows[1]).getByRole('link', { name: /TW-4099/ });
+    expect(external).toHaveAttribute('target', '_blank');
+    expect(external).toHaveAttribute('rel', 'noopener noreferrer');
+    const conversations = within(panel).getByRole('list', { name: 'Related conversations' });
+    expect(within(conversations).getAllByRole('listitem').map((li) => li.textContent)).toEqual([expect.stringContaining('Slack: EU delivery delays'), expect.stringContaining('Call: Twilio - Quarterly delivery review')]);
+    const emails = within(panel).getByRole('list', { name: 'Related emails' });
+    expect(within(emails).getByText('No reply yet')).toBeInTheDocument();
+    expect(within(panel).queryByRole('list', { name: 'Related notes' })).toBeNull();
+  });
+
+  it('draws no groups for today\'s diagnosis', async () => {
+    stubGuided();
+    const panel = await open();
+    await userEvent.click(within(bar(panel)).getByRole('button', { name: GUIDED.YES }));
+    await within(panel).findByText(GUIDED.FINDINGS);
+    expect(within(panel).queryByRole('list', { name: 'Related Jira issues' })).toBeNull();
+  });
+
+  it('says what it found: Jira, Engineering, the waiting email, health', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-10-18T10:00:00Z'));
+    stubGuided();
+    renderWork(`/work?queue=mine&bundle=${B_TICKET_LED.id}`);
+    const panel = await screen.findByRole('dialog', { name: B_TICKET_LED.title });
+    await userEvent.click(within(bar(panel)).getByRole('button', { name: GUIDED.YES }));
+    const found = await within(panel).findByRole('list', { name: 'What I found' });
+    expect(within(found).getAllByRole('listitem').map((li) => li.textContent)).toEqual([
+      'A Jira issue is needed.No open Jira issue covers this yet.',
+      'Jesh Sanghvi handles Engineering for Twilio.',
+      "Dana Smith's email from 2 days ago has no reply yet.",
+      "Twilio's health dropped from 7.8 to 6.1.",
+    ]);
+    vi.useRealTimers();
+  });
+
+  it('heads the ticket-led findings "Findings", leaving "What I found" to the checked facts', async () => {
+    stubGuided();
+    renderWork(`/work?queue=mine&bundle=${B_TICKET_LED.id}`);
+    const panel = await screen.findByRole('dialog', { name: B_TICKET_LED.title });
+    await userEvent.click(within(bar(panel)).getByRole('button', { name: GUIDED.YES }));
+    expect(await within(panel).findByText(DIAGNOSE.FINDINGS)).toBeInTheDocument();
+    expect(within(panel).getAllByText(GUIDED.FINDINGS)).toHaveLength(1);
+    expect(within(panel).getByRole('list', { name: GUIDED.FINDINGS })).toHaveAttribute('aria-labelledby');
   });
 });
 

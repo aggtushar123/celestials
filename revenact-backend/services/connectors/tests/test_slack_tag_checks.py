@@ -1,6 +1,6 @@
 """Channel tag to-dos (owner, 2026-10-18): a message in a synced channel that
 tags colleagues and asks them to do something hands it to each tagged
-colleague who could read it, as Send to Revenact would, from its author, on
+colleague who could read it, as Send to Alfred would, from its author, on
 the per-minute `deliver` tick. A casual tag makes nothing; the intake never
 also plans for a handed-over message. Slack and the model are fakes."""
 
@@ -108,8 +108,10 @@ class SlackTagCheckTests(SlackBundleFixture):
             (self.csm, task, self.pizza, ts),
         )
         self.assertEqual(theirs.permalink, message_url("C0SUPPORT", ts))
-        # Its plan was proposed on the same tick (no step here), theirs alone.
-        self.assertEqual(theirs.bundle_state, "none")
+        # Its plan was proposed on the same tick, theirs alone: with nothing else
+        # to do, "What should I do?" still asks (Slack message choices, 2026-10-19).
+        self.assertEqual(theirs.bundle_state, "made")
+        self.assertEqual(theirs.bundles.get().routed_user, self.mona)
         # No copy for the author: nobody clicked.
         self.assertFalse(SlackSuggestion.objects.filter(owner=self.csm).exists())
         self.assertEqual(self.items(self.mona, "slack_message"), [])  # the card is hidden
@@ -234,8 +236,8 @@ class SlackTagCheckTests(SlackBundleFixture):
         self.assertFalse(SlackTagCheck.objects.exists())
         self.assertEqual(Task.objects.count(), 1)
 
-    # --- with Send to Revenact ------------------------------------------------
-    def test_a_later_send_to_revenact_click_adds_no_second_task(self):
+    # --- with Send to Alfred ------------------------------------------------
+    def test_a_later_send_to_alfred_click_adds_no_second_task(self):
         ts = self.post_message()
         self.tick()
         payload = {

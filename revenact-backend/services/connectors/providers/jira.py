@@ -159,8 +159,15 @@ class JiraProvider(TicketProvider):
         held = page.get("permissions") or {}
         return {name for name in names if (held.get(name) or {}).get("havePermission")}
 
-    def projects(self, config, creds, query=""):
-        page = self._read(config, creds, "/project/search", {"maxResults": 50, "query": query})
+    def projects(self, config, creds, query="", *, keys="", action=""):
+        """Jira's first 50 projects (by key) matching `query`; `keys` one exact
+        key; `action="create"` only those the account may create issues in."""
+        params = {"maxResults": 50, "query": query}
+        if keys:
+            params["keys"] = keys
+        if action:
+            params["action"] = action
+        page = self._read(config, creds, "/project/search", params)
         rows = [_row(p["key"], p.get("name"), p["key"]) for p in page.get("values", [])]
         return rows, not page.get("isLast", True)
 

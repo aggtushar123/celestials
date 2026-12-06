@@ -1,8 +1,8 @@
 ---
-description: App flow reference — every route, guard and user journey through Revenact, with the files and endpoints involved.
+description: App flow reference — every route, guard and user journey through Alfred, with the files and endpoints involved.
 ---
 
-# Revenact — App Flow
+# Alfred — App Flow
 
 Current as of 2026-09-24, read from `src/App.tsx`, the layout, the 27 Redux
 slices and the page components. Written in the style of this repo's
@@ -291,7 +291,7 @@ in instead.
 2. Five summary tiles (Health with Count/MRR/ARR, NPS, Lifecycle, Accounts · ARR,
    Renewing 30/90) show the server's figures for the current filters; clicking a
    segment writes that filter to the URL.
-3. The toolbar has search (300ms debounce, name or Revenact ID), Group, Sort
+3. The toolbar has search (300ms debounce, name or Alfred ID), Group, Sort
    (with direction), Filters (a popover; a bottom sheet on phones holding group,
    sort, Export and Add too), Pin fields (up to three row chips per user, in
    `localStorage`), Export (`export.csv` of the current query via the session)
@@ -375,7 +375,7 @@ in instead.
    (`ChurnOrganizationModal`). A tile jumps to its Details panel; Health opens
    its breakdown. An id that is not a number, or one the viewer cannot see,
    says "Organization not found".
-6. Ask Revenact sits beside this page (delivery 3 of that spec): the page is
+6. Ask Alfred sits beside this page (delivery 3 of that spec): the page is
    a child of `OrganizationsAskLayout`, so one conversation lasts from the List
    into an organisation and back. Each question posts `context:
    {surface:'organizations', view:'detail', organization, account, focus}`:
@@ -431,7 +431,7 @@ columns are full-width panels that snap sideways, with a strip of column tabs
 that jumps to one. The board has no selection mode; bulk work stays on the
 list.
 
-**Ask Revenact** is on both routes (spec §3), and on every organisation's page
+**Ask Alfred** is on both routes (spec §3), and on every organisation's page
 (delivery 3, item 6 above). `OrganizationsAskLayout`, a
 pathless layout route above the list, the board and `/organizations/:id`,
 draws `OrganizationsFrame` (the `bleed` variant on an organisation's page)
@@ -526,7 +526,7 @@ readers by the same write-time snapshot rule as the Dashboard's; see
    `/accounts/{id}/ {owner_id, handover_note}`. ⋯ opens Add contact, Log a call
    and New task; New map, on the Maps tab, opens `NewMapDialog` and then
    `/canvas/<id>`.
-8. Ask Revenact (delivery 3, spec 2026-09-29 §3) runs on all three routes —
+8. Ask Alfred (delivery 3, spec 2026-09-29 §3) runs on all three routes —
    the List, the Board and an account's page — as one conversation
    (`/api/v1/copilot/messages/`, purpose `accounts`); see the route table's
    `/accounts/{list,board,:id}` row for its contexts, chip, refusals and
@@ -549,7 +549,7 @@ replaced it; it is history, not a live surface.
 |---|---|
 | All, Activities, Emails, Tasks, Notes, Tickets, Calendar Events, Surveys, Sessions | Real |
 | Slack | Inline `SLACK_DATA` mock |
-| Pulse, Conversations, Revenact Support | "coming soon" |
+| Pulse, Conversations, Alfred Support | "coming soon" |
 
 Emails opened a thread panel with a quick reply, and Compose sent through the
 signed-in person's own connected mailbox. Tasks and notes could be created
@@ -593,7 +593,7 @@ which the Story's own + Add and Files/Calls tabs carry forward.
    `stage`, `changed` and `ids`, except that a Closing / Due tile's
    narrowing (`date=30|90` with the kind's open stages) carries over as the
    other kind's open stages.
-5. Ask Revenact (spec `docs/superpowers/specs/2026-09-30-pipelines-redesign-design.md`
+5. Ask Alfred (spec `docs/superpowers/specs/2026-09-30-pipelines-redesign-design.md`
    §3). `PipelinesAskLayout` sits above both routes with one `AskProvider`
    (surface `pipelines`, preference key `revenact_pipelines_ask`): the same
    conversation survives the List, the Board and both kinds. A question
@@ -723,12 +723,12 @@ which the Story's own + Add and Files/Calls tabs carry forward.
 4. The backend reminds an overdue task's assignee once a day
    (`task_overdue`) and tells their manager once (`task_escalated`); both
    arrive in the bell and open `/work?queue=mine&task=<id>` (an old `/work/mine?task=<id>` or `/work/today?task=<id>` link redirects), and the task's
-   trail gains "Revenact reminded …" and "Revenact told …" lines.
+   trail gains "Alfred reminded …" and "Alfred told …" lines.
 
 ### 4.5g Agent access (Settings › Developers › Agent access)
 
 1. `/settings/developers/agent-access`. Anyone can make a key for an agent that reads
-   Revenact as them over MCP: it sees their book, their mail and their
+   Alfred as them over MCP: it sees their book, their mail and their
    department's tickets, and cannot change anything.
 2. The secret is shown once, on the screen that made it, with a copy
    button and a plain warning that nobody can recover it afterwards.
@@ -1138,7 +1138,7 @@ and rendered by `src/pages/dashboard/routes.tsx` (`dashboardRoutes`):
   (`p-4`, `relative`) holding the scroll container (`overflow-y-auto`) for
   Overview and every area, since `DashboardLayout`'s `<main>` is
   `overflow-hidden`.
-- **Ask Revenact.** `DashboardFrame` mounts `FilterNamesProvider` →
+- **Ask Alfred.** `DashboardFrame` mounts `FilterNamesProvider` →
   `DashboardAskProvider` (the shared `AskProvider` with the dashboard
   surface) → `DrillProvider` around `[scroll area][AskRail]`
   (`src/pages/dashboard/ask/`). The conversation lives in `AskProvider`, above
@@ -1378,7 +1378,7 @@ and the rest in a ⋯ menu.
   other system, GitHub, Figma, Microsoft Teams, Zoom; greyed, no buttons.
   Records they already brought in stay on customers.
 
-**Send to Revenact** (Slack message shortcut; backend `POST /connectors/slack/interactivity/`):
+**Send to Alfred** (Slack message shortcut; backend `POST /connectors/slack/interactivity/`):
 a person picks it from a Slack message's ⋯ menu; Slack sends only that message.
 It arrives in that person's Work (`/work/mine`, Suggested group, kind
 `slack_message`, chip Suggestions) as a private row (`components/work/SlackMessageRow`):
@@ -1490,7 +1490,7 @@ rules, skills and tasks, about.
 
 ### 4.10a The internal portal
 
-`/platform/*`, for Revenact staff only (`features/platform/platformSlice.ts`
+`/platform/*`, for Alfred staff only (`features/platform/platformSlice.ts`
 against `/api/v1/platform/`). Its own thin shell, never the tenant one.
 Overview counts; organisations with search by name or domain and a status
 filter, and **New organisation** (name plus the owner's email: the owner is
@@ -1547,7 +1547,7 @@ and a node opens `/work/activity?action=<id>`.
 Beside the graph's title, someone who may see every account (`view_all_accounts`,
 the server's rule) gets "Export as OKF" (`components/brain/OkfExportButton`). It
 downloads `GET /knowledge/okf/` through `apiFetchBlob` as
-`revenact-knowledge-okf.zip`: the workspace as an Open Knowledge Format v0.2
+`alfred-knowledge-okf.zip`: the workspace as an Open Knowledge Format v0.2
 bundle (metrics and their attested computations, customers, and what people know
 about them). While it runs the button reads "Exporting…" and is disabled; a toast
 says when it is done or that it failed. Everyone else never sees it.
@@ -1596,7 +1596,7 @@ the judge's scores and reason, and Copilot's answer behind a disclosure.
 Before the first run: "Not measured yet." with the command
 (`run_copilot_evals`). A failed read is an error state with Try again.
 
-Ask Revenact on the Brain (spec `docs/superpowers/specs/2026-10-06-brain-ask-design.md`
+Ask Alfred on the Brain (spec `docs/superpowers/specs/2026-10-06-brain-ask-design.md`
 §2). `BrainAskLayout` wraps every Brain page in `BrainRoutes` (the
 redirects sit outside it) with one `AskProvider` (surface `brain`,
 preference key `revenact_brain_ask`), so the conversation survives every
@@ -1646,7 +1646,7 @@ the step. The backend lists a step's placeholders in stored-key order, so the UI
 relies on their order: it finds one by its step and key, or by its field. Writing an Outlook signature:
 Settings › Connections, in the "Your mailbox" card, type up to 10 lines, Save
 (`PATCH /mail/connection/`), "Signature saved."; the signature is added under
-every email sent from Revenact. A Gmail signature is read only there and
+every email sent from Alfred. A Gmail signature is read only there and
 appears as a read-only block in the mail editor; IMAP has none.
 
 Round 2 D2 (act as the person). Linking Jira: Settings › Connections, "Your
@@ -1655,11 +1655,11 @@ browser leaves for Atlassian's consent and comes back to
 `/integrations?jira_link=linked|error&detail=`, which becomes `/settings/connections`);
 the page shows "Jira account linked." or "Could not link Jira: <detail>" and
 reads the link again. **Unlink** asks first, then `DELETE` and the card goes
-back to its intro; the person can also remove Revenact under Connected apps in
+back to its intro; the person can also remove Alfred under Connected apps in
 Atlassian. Running a Jira step as yourself: the panel reads "Created in Jira
 as you (Carl Lee)" and the issue is made as them; without a link it names the
 connection and offers **Open Connections**. Moving a Slack reply to a channel
-Revenact does not sync: in the Reply step, type in "Search channels", choose
+Alfred does not sync: in the Reply step, type in "Search channels", choose
 "#escalations (Not synced)" in "Channel" (`channel_choice`), tick the step and
 press Run; the preview then names that channel. A step its tool blocks shows
 its text read only, with the reason and the link to fix it.
@@ -1708,7 +1708,7 @@ Mine: spec 2026-10-12 work in one place §5; contract
     "Overdue" / "Today" / the date, each opening its panel; "Nothing
     scheduled." when none; read again on any task change or added to-do) and
     **Add a to-do** (Quick-add, its label for screen readers only, More's
-    fields stacked) — then Ask Revenact (the Copilot rail, "Work" as its
+    fields stacked) — then Ask Alfred (the Copilot rail, "Work" as its
     context chip) in the rest. A to-do added
     there lands in My work as from its own box (`todoAdded` /
     `useTodoAdded`); My work then shows no box of its own (`boxInPane`).
@@ -2016,7 +2016,7 @@ Slack escalations delivery 1.
    the next run." and the thread appears on that customer's Story.
 3. **Connecting Slack once.** An admin connects Slack once (Sign in with
    Slack or a bot token). Slack then pushes each message as it is posted
-   (the Events API) and Revenact files it at once; a slow catch-up at each
+   (the Events API) and Alfred files it at once; a slow catch-up at each
    sync covers any missing events. Every public channel syncs. New channels
    are joined when Slack announces them, once the app is approved with
    `channels:join` (until then the panel says so and offers **Approve
@@ -2071,7 +2071,7 @@ Slack escalations delivery 4 (frontend).
 
 1. **Colleagues decide in a Slack thread.** Someone posts a customer's problem
    in a connected channel and a colleague answers "@Faiz can you take this?".
-   Revenact reads the thread and makes one bundle: the reply, a Jira issue, its
+   Alfred reads the thread and makes one bundle: the reply, a Jira issue, its
    assignment and a to-do for the person the thread named. If no one was named it
    goes to the account team's person for the function, else the department head;
    the bundle says which.
@@ -2197,7 +2197,7 @@ done (`/brain/doing`) are not among them: they read `/brain/` through hooks
 | Sidebar: Product Feedbacks | "Under Construction" |
 | Navbar: Search, Plus, Help, Message | No handler |
 | Navbar list-page title chevrons | No menu |
-| Settings sidebar: "Revenact for desktop" | No handler yet |
+| Settings sidebar: "Alfred for desktop" | No handler yet |
 | Settings rail: "Scheduled" | The asker's Google Calendar meetings for the week, then dated to-dos and tasks (`ScheduledCard`, tasks opening on Work) |
 
 ## Google Calendar (delivery 2, 2026-10-17)
@@ -2215,17 +2215,17 @@ done (`/brain/doing`) are not among them: they read `/brain/` through hooks
 | Organisation page, Story › + Add › **Schedule meeting** | `MeetingForm` in the sheet: title, date, start, length (15–90 minutes, 30 by default), the organisation's contacts with an email to tick, an optional note. **Book meeting** posts `POST /calendar/meetings/` with one `request_id` per form, so a retry books once; the sheet closes and the story says "Meeting booked with a Meet link. Google is emailing the invites." The server's refusal (no Calendar, paused, a contact not on the customer) shows in its words. Not offered on an account's own page (no organisation to book on) |
 | Contact page, More actions › **Schedule meeting** | The same form in a sheet ("With <name>, <organisation>"), this person already ticked, the organisation's other contacts offered; only for a person with an email and an organisation |
 
-## Private mail and Add to Revenact (2026-10-17)
+## Private mail and Add to Alfred (2026-10-17)
 
 | Where | What |
 |---|---|
-| Communications › mailbox › an open conversation on a customer | "Only you can read this." with **Add to Revenact** (`POST /mail/messages/<id>/share/`: files it on the customer if needed and shares the whole thread), or "Shared on <customer>: anyone who can open it reads this conversation." with **Remove from Revenact** (`DELETE`). Mail is owner-only: managers no longer read a report's mail. No control on mail with no customer |
+| Communications › mailbox › an open conversation on a customer | "Only you can read this." with **Add to Alfred** (`POST /mail/messages/<id>/share/`: files it on the customer if needed and shares the whole thread), or "Shared on <customer>: anyone who can open it reads this conversation." with **Remove from Alfred** (`DELETE`). Mail is owner-only: managers no longer read a report's mail. No control on mail with no customer |
 
 ## Email agent (2026-10-17)
 
 | Where | What |
 |---|---|
-| Settings › Connections › Gmail (Google mailbox), **Email agent** | A switch, off by default (`PATCH /mail/connection/ {agent_reads_mail}`): "Suggest tasks and meetings from what I send colleagues". The note under it says mail between colleagues is never kept in Revenact, and nobody else hears of a suggestion until you say yes |
+| Settings › Connections › Gmail (Google mailbox), **Email agent** | A switch, off by default (`PATCH /mail/connection/ {agent_reads_mail}`): "Suggest tasks and meetings from what I send colleagues". The note under it says mail between colleagues is never kept in Alfred, and nobody else hears of a suggestion until you say yes |
 | Work › My work › Suggestions, kind `email_suggestion` (`EmailSuggestionRow`) | What the agent read in the reader's own sent mail, waiting on them: "Give Jesh a task: …" (due date, Urgent) or "Ask Tushar for a meeting: …" (who comes). **Give Jesh the task** / **Send the request to Tushar** (`POST /email-agent/suggestions/<id>/confirm/`) or **Dismiss**. Only then does anyone else hear of it |
 | Work › My work › Suggestions, kind `meeting_proposal` (`MeetingProposalRow`) | A meeting a colleague's email asked for, waiting on the reader. It shows the agent's topic (never the email), "<name> asked for a meeting", Urgent, who comes and for how long, who has no calendar (counted as free), and the proposed date and start, editable. **Book with Meet** (`POST /email-agent/proposals/<id>/book/`, `{}` at the proposed time or `{starts_at}`) books it on the reader's calendar; Google invites the rest and the row leaves ("Booked. Google is emailing the invites."). **Dismiss** removes it. Refusals show in the server's words. In the Suggestions chip; never in a Team queue |
 | Work › a task the agent made from an email | The meta line says "From an email by <name>"; **Undo** (`POST /email-agent/tasks/<id>/undo/`) takes it back until `from_email.undo_until` (a day), and the row leaves ("Task undone.") |
@@ -2233,7 +2233,7 @@ done (`/brain/doing`) are not among them: they read `/brain/` through hooks
 
 ## Slack bundles (2026-10-17)
 
-Send to Revenact now turns a Slack message into an agent bundle in its sender's Work, within a minute (backend #162). The old Slack card is hidden by the server while the bundle is live.
+Send to Alfred now turns a Slack message into an agent bundle in its sender's Work, within a minute (backend #162). The old Slack card is hidden by the server while the bundle is live.
 
 | Where | What |
 |---|---|
@@ -2252,12 +2252,12 @@ Work is the home page (owner, 2026-10-17): `/` sends a signed-in member to `/wor
 
 | Where | What |
 |---|---|
-| Greeting | "Good morning / afternoon / evening, {first name}" by the reader's local hour (before 12, before 17, after) in DM Serif Display, then one line from the feed: "Revenact prepared 4 plans of action · 2 wait on you · 3 due today" (bundles in `decide`; `decide`'s count; `overdue` + `today`), zero parts left out; all zero reads "You're clear. Revenact will put new work here as it comes in." |
-| Tiles | **Needs you** (`decide` count) jumps to Ready to run; **Due today** (`today` + `overdue`, with "{n} overdue" in danger ink when any) jumps to Your to-dos; **Done with Revenact** (`GET /agents/bundles/history/` `count`, a dash while it reads or when it fails; the page never waits on it) opens `/work?queue=history`. One column below 36rem of the queue column, three across from there |
+| Greeting | "Good morning / afternoon / evening, {first name}" by the reader's local hour (before 12, before 17, after) in DM Serif Display, then one line from the feed: "Alfred prepared 4 plans of action · 2 wait on you · 3 due today" (bundles in `decide`; `decide`'s count; `overdue` + `today`), zero parts left out; all zero reads "You're clear. Alfred will put new work here as it comes in." |
+| Tiles | **Needs you** (`decide` count) jumps to Ready to run; **Due today** (`today` + `overdue`, with "{n} overdue" in danger ink when any) jumps to Your to-dos; **Done with Alfred** (`GET /agents/bundles/history/` `count`, a dash while it reads or when it fails; the page never waits on it) opens `/work?queue=history`. One column below 36rem of the queue column, three across from there |
 | Ready to run | The `decide` group. A bundle row shows its title, the meta line with its source (Nightly review, Slack message, or the thread's channel), its waiting steps as short chips joined by chevrons (Jira › Reply › To-do › Survey; five, then "+N"), and **Review & run** (`?bundle=`; "Review" when it cannot run). Only the first row's button is the primary. Other kinds (rule reviews, questions, drafts, Slack messages, meeting proposals, email suggestions) keep their own rows. Five, then **Show all {n}** expands in place (and Show more pages from there). Empty: "Nothing waits on you." |
 | Your to-dos | Overdue, Today, This week, Later, No date, Blocked, each with its own subheading, count and Show more. Empty: "Nothing on your list." |
 | Suggested | The newest five suggestions, compact (title, record · from), their Add to my work, Assign and Dismiss shown on hover or focus from `sm` (always on touch). **Show all {n}** selects the Suggestions chip (`?kind=suggestion`) |
-| Layout | Mine takes the full width up to the right pane (Add a to-do and Ask Revenact from `lg`); Your to-dos and Suggested sit side by side from `xl`, stacked below |
+| Layout | Mine takes the full width up to the right pane (Add a to-do and Ask Alfred from `lg`); Your to-dos and Suggested sit side by side from `xl`, stacked below |
 | Queue rail | A queue with nothing to decide and nothing overdue shows no figure (no more "Mine 0" beside a full list); the phone select reads "Mine" |
 
 ## Guided agent (2026-10-18)
@@ -2273,12 +2273,16 @@ A message bundle that holds Diagnose, Write an email and Send it (backend #163) 
 | Write an email result | "Here is the draft." and the email as a card: To, From, Subject and the body with its line breaks (68ch). Anyone but the draft's owner reads "Only {owner} can see the draft" |
 | Send it result | "Sent to {name} from {address}.", "Added to {record}'s timeline." when it was shared, and Open the sent email |
 | Answer bar (footer) | For the step asked now: **Yes** (the sheet's one primary), **Not now** (quiet, when `can_stop`), and for Send it **Edit** (the email card becomes To, Subject and Message fields; Yes then sends only the changed ones) with "Can't be undone" above. A step the reader may not run shows its reason (and Open Connections) in place of Yes. 44px answers on a phone |
-| While a step runs | The reader's Yes, then "Revenact is working…" with three breathing dots (still under reduced motion) and, for a diagnosis, "Reading tickets, calls, emails, Slack…" from `reads` |
+| While a step runs | The reader's Yes, then "Alfred is working…" with three breathing dots (still under reduced motion) and, for a diagnosis, "Reading tickets, calls, emails, Slack…" from `reads` |
 | After an answer | Focus moves to the newest agent bubble; the thread is a polite live region |
 | Not now | `POST .../stop/`: "Not now", then "Stopped. Nothing else was done." |
 | Failed step | Its error in danger ink and **Retry** (`POST .../steps/{id}/retry/`, as the contract says) |
 | Refusals | A 409 that carries the bundle (`NOT_NEXT`, `STEP_NOT_WAITING`, a run's 409s) replaces the bundle and says the server's sentence quietly; field errors stay under the email's fields; anything else shows inline |
 | Finished | "Done. Everything is in History and on {record}'s timeline.", with Open in History and the record |
+
+**A Slack request that names a ticket (guided diagnose demo D1, 2026-10-18).** When a tagged Slack request names a ticket by its key (backend contract `2026-10-18-guided-diagnose-d1-api`), the colleague's to-do and their guided item are titled from the ticket ("Twilio: EU verification texts arriving late (TW-4101)"). If it also asks for a diagnosis, the item holds the diagnosis alone and asks "Should I diagnose?", with the health drop under the question. **Yes** searches everything that person may read about the customer (tickets, Slack threads, calls, emails, notes, colleagues' knowledge) with the message as the query, then shows the summary, "Findings", the related items in four groups with links (the named ticket and the email waiting for a reply marked) and "What I found": whether a Jira issue is needed, who handles Engineering, the unanswered email, and the health and renewal risk. Another reader of the bundle sees only the items they may open. The next steps (a Jira issue, the reply, the Slack update) come in D2.
+
+**The planned steps (guided diagnose demo D3, 2026-10-18).** After the diagnosis, the server proposes the next steps from what it found and asks them one at a time: "Create a KAN issue and assign it to Jesh Sanghvi?" (a card with the summary, the project and the assignee, which **Change** picks again), "Reply to Dana Smith's email from 2 days ago?" (the email as it will go, editable with **Edit**, saying whether it goes in the thread or as a new email with the original quoted) and "Tell Tushar in Slack what's done?" (the summary with the Jira key and link). Nothing is sent until that step's own **Yes**; **Not now** stops the rest. Each result says what happened, with its links, and the bundle ends with "Done".
 
 
 ## Sales review report (2026-10-18)
@@ -2289,7 +2293,7 @@ The day before a meeting whose title contains "sales review", its organiser gets
 |---|---|
 | Bell and Work home | As any priority bundle (Guided agent above): "Priority: Prepare the sales report for {title}", the banner, Ready to run first. The row's icon is a calendar (`CalendarDays`), its source reads **Meeting**, and it says For you and Only you |
 | Bundle sheet: source | `BundleSource`: "Meeting · {title} · {Tue 10:00–10:30} · Only you", the slot 24-hour in the reader's time zone |
-| Before it runs | Under the question, "Reads {won} won, {lost} lost, {closing} closing and {open} open deals." (the preview's `counts`); the same line under "Revenact is working…" while it runs |
+| Before it runs | Under the question, "Reads {won} won, {lost} lost, {closing} closing and {open} open deals." (the preview's `counts`); the same line under "Alfred is working…" while it runs |
 | Result (the runner) | "Here is the sales report." then the report under the thread (`SalesReport.tsx`): "Sales report · {from}–{to}", four tiles (Won count and amount, Lost, Closing in 30 days, Win rate or "-" with no closed deals; a snap strip on a phone, two columns from `sm`), then one card: the summary (when the model wrote one), Won, Lost and Closing next 30 days (at most 5 rows each, then "+N more"; each deal's record links to `/organizations/{id}` or `/accounts/{id}`; amounts in the report's `currency`, tabular), Stages (count, amount, "+N moved in"), and while `stage_history` is false "Stage moves count changes into a stage; moves out aren't tracked yet." An empty list reads "None in this period." |
 | Download | **Download** (the sheet's one primary: the answer bar is gone once the step ran) fetches `download_url` with the session's token (`apiFetchBlob`) and saves it as `sales-report-{period to}.html`. **Print / Save as PDF** (secondary) fetches it the same way into a hidden, sandboxed iframe (`allow-same-origin allow-modals`, no scripts) and prints it; the frame goes after the print dialog (or 60s). A failed fetch says "Couldn't get the report. Try again." |
 | Anyone but its runner | "Only {runner} can open the report.", no figures and no download (the preview's `report` and `download_url` are null) |

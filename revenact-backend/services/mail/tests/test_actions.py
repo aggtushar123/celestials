@@ -1,6 +1,6 @@
 """Actions on one message (contract §3): PATCH changes the row at once and
 queues it for Gmail, in the contract's check order (404, body, GMAIL_ONLY,
-NO_MAILBOX, MAILBOX_PAUSED, TWO_WAY_OFF); mute is Revenact's own and always
+NO_MAILBOX, MAILBOX_PAUSED, TWO_WAY_OFF); mute is Alfred's own and always
 allowed; Outlook and IMAP stay local; the reply marks the original read
 through the outbox; disconnecting drops what was on its way."""
 
@@ -78,7 +78,7 @@ class PatchTests(ActionFixture):
         self.assertEqual(MailOutbox.objects.values("action_id").distinct().count(), 1)
         self.assertEqual(MailOutbox.objects.count(), 2)
 
-    def test_mute_is_revenacts_own_and_open_unmutes(self):
+    def test_mute_is_alfreds_own_and_open_unmutes(self):
         self.assertEqual(self.patch({"state": "muted"}).data["state"], "muted")
         self.assertFalse(MailOutbox.objects.exists())
         self.assertEqual(self.patch({"state": "open"}).data["state"], "open")

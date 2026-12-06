@@ -13,9 +13,9 @@ describe('channelMeta (frontend Decisions 3 and 4)', () => {
   });
   it('a channel the bot is not in yet', () => {
     expect(channelMeta(ESCALATIONS, true)[0]).toBe('Joins on the next sync');
-    expect(channelMeta(ESCALATIONS, false)[0]).toBe("Revenact isn't in it");
-    expect(channelMeta({ ...ESCALATIONS, join_error: 'method_not_supported_for_channel_type' }, true)[0]).toBe("Slack wouldn't let Revenact join it");
-    expect(channelMeta({ ...ESCALATIONS, join_error: 'removed' }, true)[0]).toBe('Someone removed Revenact from it');
+    expect(channelMeta(ESCALATIONS, false)[0]).toBe("Alfred isn't in it");
+    expect(channelMeta({ ...ESCALATIONS, join_error: 'method_not_supported_for_channel_type' }, true)[0]).toBe("Slack wouldn't let Alfred join it");
+    expect(channelMeta({ ...ESCALATIONS, join_error: 'removed' }, true)[0]).toBe('Someone removed Alfred from it');
   });
   it('a Slack Connect channel, off and on', () => {
     expect(channelMeta(SHARED, true).slice(0, 2)).toEqual(['Shared with another company', 'Not synced']);
@@ -40,7 +40,7 @@ describe('eventsLine (Decision 7, contract SC3-30)', () => {
     expect(eventsLine('2026-10-17T09:25:00Z', new Date('2026-10-17T09:30:00Z'))).toBe('Events: receiving. The last one arrived 5 minutes ago.');
     expect(eventsLine('2026-10-17T09:29:59Z', new Date('2026-10-17T09:30:00Z'))).toBe('Events: receiving. The last one arrived 1 second ago.');
     expect(eventsLine(null)).toBe(CHANNELS.EVENTS_OFF);
-    expect(CHANNELS.EVENTS_OFF).toBe('Events: not set up. Revenact checks one channel at each sync until they are.');
+    expect(CHANNELS.EVENTS_OFF).toBe('Events: not set up. Alfred checks one channel at each sync until they are.');
   });
 });
 

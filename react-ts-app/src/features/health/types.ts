@@ -12,6 +12,16 @@ export interface HealthHistoryEntry {
   /** Display label for the month, e.g. "Aug 31, 2026". */
   month: string;
   status: HealthStatus;
+  /** The scorecard version behind this month's score, or null for a month
+   *  recorded before scorecards were configurable. Drives the trend chart's
+   *  "Scorecard changed" marker (see features/health/versionMarkers.ts).
+   *
+   *  Optional, not just nullable: `toHistory` always sets it, but an older
+   *  backend omits the field and a fixture has no reason to carry it. The
+   *  marker logic reads absent and null the same way — no scorecard to
+   *  compare against — so requiring it here would only force churn through
+   *  every chart fixture that does not care. */
+  rubricVersion?: number | null;
 }
 
 export interface HealthDataRow {

@@ -1,7 +1,7 @@
 """The Files tab (contract §6, decisions 29 and 30): an organisation's or an
 account's Files list gains the non-inline attachments of mail filed there,
 each twice-filtered (the record, and the mail's owner-only rule: its
-mailbox owner, or anyone once it is added to Revenact), merged newest first
+mailbox owner, or anyone once it is added to Alfred), merged newest first
 with the uploads, linked to the mail download route; they go when the
 person's copy goes, while the filed Email stays."""
 
@@ -102,7 +102,7 @@ class OrganisationFilesTests(FilesTabFixture):
         # Priya may open it (view-all); neither reads Dana's private mail.
         self.assertEqual([r["source"] for r in self.files(self.carl)], ["upload"])
         self.assertEqual([r["source"] for r in self.files(self.priya)], ["upload"])
-        # Dana adds the organisation's mail to Revenact: its files reach them both.
+        # Dana adds the organisation's mail to Alfred: its files reach them both.
         Email.objects.filter(pk=self.filed.pk).update(shared_at=self.now)
         for person in (self.carl, self.priya):
             self.assertEqual(
@@ -132,7 +132,7 @@ class OrganisationFilesTests(FilesTabFixture):
 
 
 class RecordRuleTests(FilesTabFixture):
-    """Shared mail alone is not enough: Dana added her mail to Revenact, but
+    """Shared mail alone is not enough: Dana added her mail to Alfred, but
     once Carl may no longer open Pizza Hut its filed attachments are not his
     to see."""
 

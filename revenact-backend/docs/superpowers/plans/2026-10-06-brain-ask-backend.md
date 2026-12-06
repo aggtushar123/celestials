@@ -697,7 +697,7 @@ PLAN_STATUSES = dict(Plan.Status.choices)
 CLOSED_PLANS = (Plan.Status.DONE, Plan.Status.CANCELLED)
 
 BRAIN_PERSONA = (
-    "You are Ask Revenact, the assistant on the Revenact Brain. Below is one view of "
+    "You are Ask Alfred, the assistant on the Alfred Brain. Below is one view of "
     "the Brain as the asker sees it: the scope named at the top (Me, My team or "
     "Company), the tab they are on in full, one line for each other tab, and the "
     "scope's latest brief when there is one, all recomputed for them. Answer only from "
@@ -1402,7 +1402,7 @@ For the `brain` surface `customer_ids` holds every customer the digest names
 
 - [ ] **Step 4: Add the purpose**
 
-In `services/copilot/usage.py`, in `PURPOSES`, add this right after `"pipelines": "Ask Revenact on Pipelines",`:
+In `services/copilot/usage.py`, in `PURPOSES`, add this right after `"pipelines": "Ask Alfred on Pipelines",`:
 
 ```
     "brain": "Ask on the Brain",
@@ -2059,7 +2059,7 @@ with:
 
 - [ ] **Step 4: Data classification**
 
-In `docs/data-classification.md`, add this row directly below the `| Ask Revenact on Pipelines → Anthropic API or AWS Bedrock …` row:
+In `docs/data-classification.md`, add this row directly below the `| Ask Alfred on Pipelines → Anthropic API or AWS Bedrock …` row:
 
 ```text
 | Ask on the Brain → Anthropic API or AWS Bedrock (`services/copilot/brain_grounding.py`) | the asker's Brain tab for their scope: metric figures and moves, owner, product, segment and lifecycle names; waiting items' titles and whom they wait on; initiatives, plans and rules with their figures; feature-request and anomaly titles with revenue; survey scores and comments; names of contacts turned negative; the organisations and accounts these hang off; the scope's stored brief | confidential | visibility-scoped like every Ask surface (AUTH-02): the Brain payloads' own twice-filter (a hidden record is counted, never named, and no record id is sent); a shared reply is read past its asker only by a same-organisation reader who sees every account; TLS; `ModelCall` records the call without content |
@@ -2067,7 +2067,7 @@ In `docs/data-classification.md`, add this row directly below the `| Ask Revenac
 
 - [ ] **Step 5: PRD and TRD**
 
-In `docs/product/01-prd.md`, add this row directly below the `| Ask Revenact on Pipelines | Built (backend) | …` row, which is the last row before `### 5.4 Multiplayer Copilot (the centerpiece)`:
+In `docs/product/01-prd.md`, add this row directly below the `| Ask Alfred on Pipelines | Built (backend) | …` row, which is the last row before `### 5.4 Multiplayer Copilot (the centerpiece)`:
 
 ```text
 | Ask on the Brain | Built (backend) | Asked on one of the four Brain tabs (What changed, Waiting on you, What's being done, Customers) for the asker's scope (Me, My team, Company). The server rebuilds the tab with the page's own code, adds one line for each other tab and the scope's latest brief the asker may read. Hidden records are counted, never named. A scope the asker may not use is refused. A shared answer is read by its asker and by readers who see everything; anyone else sees the question with the answer withheld |

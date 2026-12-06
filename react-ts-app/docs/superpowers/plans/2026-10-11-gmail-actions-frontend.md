@@ -400,7 +400,7 @@ Replace the whole `MailLabel` and `MailAttachmentMeta` declarations (from `/** A
 
 ```ts
 /** A Gmail user label, resolved by the server (contract §6). `id` is
- *  Revenact's MailLabel id; `color` is Gmail's pair, or null. */
+ *  Alfred's MailLabel id; `color` is Gmail's pair, or null. */
 export interface MailLabel {
   id: number;
   name: string;
@@ -2713,7 +2713,7 @@ Replace the whole of `src/pages/communications/MailboxView.tsx` with:
 //
 // Two-way Gmail D2: an action shows at once and reaches Gmail through the
 // server's outbox; a refusal puts it back and says why (Decision 3).
-// Outlook and IMAP keep their changes in Revenact, as before.
+// Outlook and IMAP keep their changes in Alfred, as before.
 
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -2972,7 +2972,7 @@ export function MailboxView({ panelOpen, onTogglePanel }: { panelOpen: boolean; 
               {folder === 'inbox' && !unread && !priority ? <CategoriesBlock blocks={summary?.categories ?? []} active={category} onPick={(c) => dispatch(toggleMailCategory(c))} /> : null}
               {folder === 'drafts' ? (
                 <>
-                  {/* Agents delivery 2: Revenact's own drafts first, then the provider's. */}
+                  {/* Agents delivery 2: Alfred's own drafts first, then the provider's. */}
                   <AgentDraftsList />
                   <h3 className={`px-4 pt-4 pb-2 ${TYPE.label}`}>{DRAFTS.MAILBOX_TITLE}</h3>
                 </>
@@ -5435,7 +5435,7 @@ With the D2 backend running on `http://localhost:8000` and a connected two-way G
 
 - [ ] **Step 6: Hand back**
 
-Report the commits, the test counts and what is left for the owner. Owner steps that are not code (spec §5): the **one live check on a real test Gmail account before merge**: archive, star, label (and create a label), delete and restore in Revenact and see each in Gmail within a minute; open a PDF and an image attachment; send yourself mail with an inline logo and see it; revoke two-way (reconnect read-only) and see the actions turn off with Open Connections.
+Report the commits, the test counts and what is left for the owner. Owner steps that are not code (spec §5): the **one live check on a real test Gmail account before merge**: archive, star, label (and create a label), delete and restore in Alfred and see each in Gmail within a minute; open a PDF and an image attachment; send yourself mail with an inline logo and see it; revoke two-way (reconnect read-only) and see the actions turn off with Open Connections.
 
 ---
 

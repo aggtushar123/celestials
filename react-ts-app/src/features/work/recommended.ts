@@ -9,7 +9,7 @@ import { sentence } from '../../lib/sentence';
 export const REC = {
   LOAD: 'Could not load recommendations.',
   EMPTY_TITLE: 'Nothing to decide',
-  EMPTY_DETAIL: 'Revenact recommends work here when a renewal nears, health drops or tickets pile up.',
+  EMPTY_DETAIL: 'Alfred recommends work here when a renewal nears, health drops or tickets pile up.',
   ASSIGN: 'Assign',
   ASSIGN_TASK: 'Assign task',
   ASSIGNING: 'Assigning…',

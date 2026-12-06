@@ -1,7 +1,7 @@
 """Internal mail is never kept (owner decision D, 2026-10-17).
 
 A message whose sender and every recipient are members of the workspace is
-colleagues talking: Revenact does not store it, not even in its owner's
+colleagues talking: Alfred does not store it, not even in its owner's
 inbox. It is handed, in memory, to the email agent (only for someone who
 switched it on: services.emailagent.inbox), and dropped. Mail with anyone
 outside is stored as before.

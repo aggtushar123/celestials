@@ -94,6 +94,44 @@ class SlackEventsThrottle(_PerIPThrottle):
     scope = "slack_events"
 
 
+class WaitlistThrottle(SimpleRateThrottle):
+    """The public waitlist (services/waitlist/views.py), per visitor.
+
+    Keyed on `X-Alfred-Client-IP`, which the marketing site's own server
+    sets from the browser it is answering, not on `get_ident`: every
+    request on this route arrives from that one server, so a per-source-IP
+    key would be one bucket for the whole internet and the first busy hour
+    would lock everyone out. The header is trustworthy here precisely
+    because the view has already required the site's shared key before any
+    of this counts — nothing else can reach the route. With no header
+    (a direct call in dev), it falls back to the caller's own address.
+    """
+
+    scope = "waitlist"
+    rate = None  # resolved from DEFAULT_THROTTLE_RATES[scope]; tests patch this
+
+    def get_cache_key(self, request, view):
+        ident = request.headers.get("X-Alfred-Client-IP", "").strip() or self.get_ident(request)
+        return self.cache_format % {"scope": self.scope, "ident": ident}
+
+
+class WaitlistEmailThrottle(SimpleRateThrottle):
+    """Per address on the join route, beside WaitlistThrottle: one person
+    pressing Join from a new network each time is still one person. Hashed,
+    so the cache never holds the address in clear (same as
+    LoginAccountThrottle)."""
+
+    scope = "waitlist_email"
+    rate = None  # resolved from DEFAULT_THROTTLE_RATES[scope]; tests patch this
+
+    def get_cache_key(self, request, view):
+        email = str(request.data.get("email", "") or "").strip().lower()
+        if not email:
+            return None
+        digest = hashlib.sha256(email.encode("utf-8")).hexdigest()
+        return self.cache_format % {"scope": self.scope, "ident": digest}
+
+
 class TickThrottle(_PerIPThrottle):
     """Cloud Scheduler's ticks (core/views.py TickView), per source IP: caps
     forged traffic at a public URL; Scheduler itself calls a few times a
@@ -140,3 +178,33 @@ class McpTokenThrottle(SimpleRateThrottle):
             return None
         digest = hashlib.sha256(raw.encode("utf-8")).hexdigest()
         return self.cache_format % {"scope": self.scope, "ident": digest}
+
+
+class A2aThrottle(McpTokenThrottle):
+    """Per bearer token on the A2A endpoint (services/a2a): each message
+    there is a model call on the caller's organisation's budget."""
+
+    scope = "a2a"
+
+
+class WaitlistAskThrottle(SimpleRateThrottle):
+    """The follow-up questions under the FAQ, per visitor.
+
+    Separate from WaitlistThrottle and much tighter, because this is the
+    one public endpoint on the site that spends money per request: every
+    call is a model call on our own bill, with no organisation to charge
+    it to. A person reading the page asks one or two things; a script
+    asks until someone notices the invoice.
+
+    Keyed on the visitor IP the site forwards (X-Alfred-Client-IP), like
+    WaitlistThrottle and for the same reason: every request reaches this
+    API from the site's own server, so the socket address is one bucket
+    for the whole internet.
+    """
+
+    scope = "waitlist_ask"
+    rate = None
+
+    def get_cache_key(self, request, view):
+        ident = request.headers.get("X-Alfred-Client-IP", "").strip() or self.get_ident(request)
+        return self.cache_format % {"scope": self.scope, "ident": ident}

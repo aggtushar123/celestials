@@ -5,7 +5,7 @@ the first that fails: the messages are the caller's (404), the body is
 valid (400), a Gmail-only field or op on Outlook or IMAP (400 GMAIL_ONLY),
 then for Google, when the request writes to Gmail: disconnected (409
 NO_MAILBOX), paused (409 MAILBOX_PAUSED), read-only (409 TWO_WAY_OFF).
-Mute and unmute are Revenact's own and always pass. A live draft's row is never
+Mute and unmute are Alfred's own and always pass. A live draft's row is never
 acted on here (D3 decision 13): thread expansion leaves it out, and naming it
 is 409 IS_DRAFT. Owner-only throughout.
 """
@@ -251,7 +251,7 @@ def _local(messages, steps, *, star_newest, now):
 
 
 def _mute(connection, messages, *, muted):
-    """Mute and unmute on Gmail rows: Revenact's own, never an outbox row.
+    """Mute and unmute on Gmail rows: Alfred's own, never an outbox row.
     Unmute re-derives the state from the labels."""
     changed = []
     for message in messages:

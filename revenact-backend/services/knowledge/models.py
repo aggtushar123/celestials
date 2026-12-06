@@ -1,6 +1,6 @@
 """What the whole company knows about a customer.
 
-Revenact's records were the CSM's: emails, notes, tickets, calls — one
+Alfred's records were the CSM's: emails, notes, tickets, calls — one
 function's view of an account. This app holds the rest of the company's:
 an engineer's note that their SSO integration breaks on token refresh, a
 sales rep's that the expansion is stalled on procurement, an analyst's that

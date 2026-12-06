@@ -1,5 +1,5 @@
 // Gates the internal portal. Two things must both be true: the person is
-// Revenact staff (a superuser, belonging to no tenant) and this session
+// Alfred staff (a superuser, belonging to no tenant) and this session
 // passed a second factor (the access token carries `mfa: true`, which only
 // the second-factor login mints). The backend enforces the same pair on
 // every /platform/ call; this decides what to show, and says which half is

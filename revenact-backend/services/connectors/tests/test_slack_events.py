@@ -8,6 +8,7 @@ channel stores nothing; what can't be filed waits for the catch-up; a new
 channel is joined at once. Slack is a fake; the secret is per run."""
 
 import json
+import time
 from unittest.mock import patch
 
 from django.db import connection
@@ -240,9 +241,12 @@ class SlackEventsTests(IntakeFixture):
         self.assertEqual(self.support.missed, [TOP])
 
     def test_a_reply_to_a_waiting_thread_is_left_to_the_catch_up(self):
-        self.send(message("C0SUPPORT", TOP, "Anyone seeing slow dashboards?"))
-        self.assertTrue(UnmatchedItem.objects.filter(external_id=f"C0SUPPORT:{TOP}").exists())
-        self.send(message("C0SUPPORT", "1792041460.000100", "Yes, me too", thread_ts=TOP))
+        # Stamped now, not TOP: an unmatched item is kept only while fresh
+        # (unmatched.FRESH), so a fixed date stops waiting a week later.
+        top = f"{int(time.time()) - 60}.000100"
+        self.send(message("C0SUPPORT", top, "Anyone seeing slow dashboards?"))
+        self.assertTrue(UnmatchedItem.objects.filter(external_id=f"C0SUPPORT:{top}").exists())
+        self.send(message("C0SUPPORT", f"{int(time.time())}.000100", "Yes, me too", thread_ts=top))
         self.support.refresh_from_db()
         self.assertEqual(self.support.missed, [])
 

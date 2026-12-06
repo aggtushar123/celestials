@@ -47,7 +47,7 @@ def generate_secret() -> str:
     return base64.b32encode(secrets.token_bytes(20)).decode().rstrip("=")
 
 
-def otpauth_uri(secret: str, *, email: str, issuer: str = "Revenact") -> str:
+def otpauth_uri(secret: str, *, email: str, issuer: str = "Alfred") -> str:
     """What the QR code encodes. Standard `otpauth://` so any app can read it."""
     from urllib.parse import quote
 

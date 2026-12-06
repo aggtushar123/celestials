@@ -19,6 +19,7 @@ export * from './FilterChip';
 export * from './SearchInput';
 export * from './Select';
 export * from './Switch';
+export * from './Sheet'
 export * from './Menu';
 export * from './OverflowMenu';
 export * from './ActionCluster';

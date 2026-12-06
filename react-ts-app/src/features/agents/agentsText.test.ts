@@ -280,7 +280,7 @@ describe('delivery 3 kinds (contract "New kinds")', () => {
   const BUILDER: ActionKind[] = ['segment.create', 'scenario.create', 'campaign.create', 'campaign.send', 'survey.send', 'canvas.create', 'plan.template'];
 
   it('puts the seven builder kinds after Start a plan and before Start an initiative, with the contract labels', () => {
-    expect(ACTION_KINDS.slice(10)).toEqual(['plan.start', ...BUILDER.slice(0, 5), 'mail.send_reply', 'slack.reply', 'jira.create', 'jira.assign', 'jira.comment', ...BUILDER.slice(5), 'survey.record', 'segment.pin', 'scenario.run', 'record.diagnose', 'mail.compose', 'mail.send_draft', 'report.sales', 'initiative.create']);
+    expect(ACTION_KINDS.slice(10)).toEqual(['plan.start', ...BUILDER.slice(0, 5), 'mail.send_reply', 'slack.reply', 'jira.create', 'jira.assign', 'jira.comment', ...BUILDER.slice(5), 'survey.record', 'segment.pin', 'scenario.run', 'record.diagnose', 'mail.compose', 'mail.send_draft', 'report.sales', 'report.portfolio', 'message.choose', 'report.onepager', 'record.summary', 'initiative.create']);
     expect(BUILDER.map((kind) => KIND_LABEL[kind])).toEqual(['Build a segment', 'Build a scenario', 'Draft a campaign', 'Send a campaign', 'Send a survey', "Map a record's people", 'Write a plan template']);
   });
 

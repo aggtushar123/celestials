@@ -14,7 +14,7 @@ export const GROUP_KEYS: StoryGroup[] = ['conversations', 'tickets', 'tasks', 'f
 
 /** Every exact kind the story reads today, with its group (spec §1, "Where
  *  today's 13 feed filters go"). A source with no real data (in-app
- *  conversations, Revenact Support) is not listed until it is real. */
+ *  conversations, Alfred Support) is not listed until it is real. */
 export const STORY_KINDS: { kind: StoryKind; label: string; group: StoryGroup }[] = [
   { kind: 'call', label: 'Calls', group: 'conversations' },
   { kind: 'activity', label: 'Activities', group: 'conversations' },
@@ -71,7 +71,7 @@ export function offeredSources(
 
 /** Where a record came from, in words: the provider values of the backend's
  *  `Connector.Provider` and `MailboxConnection.Provider`. A record logged in
- *  Revenact names no source (''); an unknown provider reads as it came. */
+ *  Alfred names no source (''); an unknown provider reads as it came. */
 const SOURCE_NAMES: Record<string, string> = {
   revenact: '',
   zendesk: 'Zendesk',

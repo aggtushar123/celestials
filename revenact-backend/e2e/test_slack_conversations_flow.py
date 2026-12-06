@@ -25,6 +25,7 @@ from e2e.agent_round2_world import Round2World
 from e2e.http import http_get, http_post
 from services.agents import intake
 from services.agents.models import AgentAction, AgentBundle, SignalThread
+from services.agents.tests.intake_fixtures import diagnosis_off
 from services.connectors.models import SlackChannel
 from services.connectors.tests.slack_fake import FakeSlackApi, use_slack
 from services.copilot.anthropic_client import CopilotNotConfigured
@@ -54,6 +55,8 @@ class SlackConversationsFlowTests(Round2World, LiveServerTestCase):
     def test_the_whole_journey(self):
         alice, carl, pizza = self.workspace()
         org = carl.organisation
+        # This journey is about the agent's own steps: the diagnose track (CH-6) is off.
+        diagnosis_off(org)
 
         # 1. Alice connects the workspace: no channel to name.
         status, slack = http_post(

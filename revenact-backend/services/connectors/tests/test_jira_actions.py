@@ -69,7 +69,7 @@ class JiraActionTests(SimpleTestCase):
                 "project": {"key": "SUP"},
                 "issuetype": {"id": "10002"},
                 "summary": "Login loop after reset",
-                "description": adf("Since Monday.", "Created by Carl CSM from Revenact."),
+                "description": adf("Since Monday.", "Created by Carl CSM from Alfred."),
                 "labels": [f"{LABEL_PREFIX}b12-s41"],
             },
         )
@@ -108,7 +108,7 @@ class JiraActionTests(SimpleTestCase):
 
     def test_adf_paragraphs_line_breaks_and_the_footer(self):
         self.assertEqual(
-            adf("First line\nsecond line\n\nNew paragraph", "Created by Carl CSM from Revenact."),
+            adf("First line\nsecond line\n\nNew paragraph", "Created by Carl CSM from Alfred."),
             {
                 "type": "doc",
                 "version": 1,
@@ -124,13 +124,13 @@ class JiraActionTests(SimpleTestCase):
                     {"type": "paragraph", "content": [{"type": "text", "text": "New paragraph"}]},
                     {
                         "type": "paragraph",
-                        "content": [{"type": "text", "text": "Created by Carl CSM from Revenact."}],
+                        "content": [{"type": "text", "text": "Created by Carl CSM from Alfred."}],
                     },
                 ],
             },
         )
 
-    def test_an_issue_revenact_made_is_marked(self):
+    def test_an_issue_alfred_made_is_marked(self):
         made = self.jira._ticket(
             "acme.atlassian.net",
             {"key": "SUP-7", "fields": {"summary": "S", "labels": ["revenact-b1-s2"]}},
@@ -143,7 +143,7 @@ class JiraActionTests(SimpleTestCase):
 
     def test_a_comment_is_internal_and_found_by_its_marker(self):
         # Round 2 D1 contract §2, R2D1-3, R2D1-4.
-        body = adf("Seen on Chrome too.", "Posted by Carl CSM from Revenact · ref b12-s41.")
+        body = adf("Seen on Chrome too.", "Posted by Carl CSM from Alfred · ref b12-s41.")
         comment = self.jira.add_comment(CONFIG, CREDS, "SUP-12", body=body)
         method, path, _, sent = self.api.calls[-1]
         self.assertEqual((method, path), ("POST", "/rest/api/3/issue/SUP-12/comment"))

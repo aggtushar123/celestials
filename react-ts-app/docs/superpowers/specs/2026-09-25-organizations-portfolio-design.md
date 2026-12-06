@@ -9,7 +9,7 @@ Replace the spreadsheet-style Organizations table with an app-ready portfolio vi
 - keeps every piece of information the table shows today (all 34 fields),
 - keeps the Board,
 - serves four jobs: scan the portfolio, find and open one account, manage in bulk, and compare segments,
-- brings the Ask Revenact rail onto the page, as on Dashboard and Communications, grounded in the accounts in view.
+- brings the Ask Alfred rail onto the page, as on Dashboard and Communications, grounded in the accounts in view.
 
 "App-ready" means every surface is built from components that map one-to-one onto a phone layout. There are no grid lines, no frozen columns and no horizontal-scroll tables.
 
@@ -26,21 +26,21 @@ Replace the spreadsheet-style Organizations table with an app-ready portfolio vi
 | Summary strip | Keeps everything shown today (health split, NPS, lifecycle mix, count and ARR, renewals). Each tile filters the list on click, and its numbers follow the filters. |
 | Filters | Real and URL-based, shown as removable chips with an "N of M organizations" count. They replace the dead Filter button and the dead sort arrows. |
 | Bulk work | Selection mode (checkbox, or long-press on phones) with an action bar: Change owner, Set lifecycle, Export, Archive, Churn. |
-| Ask Revenact | The rail and pill are the same as on Dashboard and Communications. A new copilot surface, `organizations`, is grounded on the server in the filtered list. Opening a row focuses the question on that account. |
+| Ask Alfred | The rail and pill are the same as on Dashboard and Communications. A new copilot surface, `organizations`, is grounded on the server in the filtered list. Opening a row focuses the question on that account. |
 | Data approach | **A**: a new endpoint built for this page, `GET /api/v1/organizations/portfolio/`. `/customers/` stays unchanged for its other consumers. |
 
 ## 1. Page anatomy (desktop)
 
 ```text
 [Organizations]  [List | Board]                        [ New chat · History · ✦ ]  [bell]
-┌ Summary tiles (5, clickable) ───────────────────────┐ ┌ Ask Revenact rail ┐
+┌ Summary tiles (5, clickable) ───────────────────────┐ ┌ Ask Alfred rail ┐
 │ Health · NPS · Lifecycle · Accounts·ARR · Renewing   │ │  (glass, 320px,   │
 ├ Toolbar ─────────────────────────────────────────────┤ │   same as         │
 │ Search · Group ▾ · Sort ▾ · Filters · Export · + Add │ │   Communications) │
 ├ Filter chips · "3 of 12 organizations" ──────────────┤ │                   │
 │ ▸ Needs attention · 2 · $164.6K                      │ │                   │
 │   (row) (row)                                        │ │                   │
-│ ▸ Healthy · 5 · $444K                                │ │  [Ask Revenact]   │
+│ ▸ Healthy · 5 · $444K                                │ │  [Ask Alfred]   │
 │   (row) …                                            │ └───────────────────┘
 └──────────────────────────────────────────────────────┘
 ```
@@ -78,7 +78,7 @@ The opened row holds six panels in a responsive grid: 3 columns at xl, 2 at md, 
 | Contract timeline | Joined Date, Contract Start, Renewal Date, Contract End | a horizontal timeline with a "today" marker; renewal is danger-coloured when overdue |
 | Adoption | Total Contracted Seats, Total Active Seats, Seat Usage Utilisation, Total Hires, Products Utilized, Scope WebApp | seats meter (active/contracted), product chips, values |
 | Voice of the customer | NPS, CSAT, CES %, AI Pulse Reason | NPS promoter/passive/detractor bar, values, the reason as a quote |
-| Profile | Revenact ID, Domain, Name / Address, Top Source Channel | label/value pairs |
+| Profile | Alfred ID, Domain, Name / Address, Top Source Channel | label/value pairs |
 | History | Created by/date, Modified by/date, Churn Date, Churn Reason, Churn Comment | label/value pairs; the churn fields show only when churned |
 
 Fields from the old table that sit in the row header rather than a panel: Organization, Owner, Lifecycle Stage, Health, Pulse, AI Pulse Score.
@@ -120,7 +120,7 @@ There are five tiles, computed by the server for the current filters:
 
 ### Toolbar, filters, sort, group
 
-- **Search** covers name, Revenact ID and external ID.
+- **Search** covers name, Alfred ID and external ID.
 - **Group**: none, health (the default, with sections Poor, Average, Good in that order), owner, lifecycle, product, or renewal window. Each section header shows its count and ARR.
 - **Sort**: ARR, health score, renewal date, last touch, risk, name, or any numeric field.
 - **Filters** (sheet or popover): owner (including Unassigned), lifecycle (multi), health (multi), product (multi), renews within 30/90/180 days, NPS band, and "includes churned".
@@ -135,7 +135,7 @@ There are five tiles, computed by the server for the current filters:
 - The toolbar collapses to Search plus a Filters sheet, with group and sort living inside the sheet.
 - The summary tiles become a horizontally swipeable row of five.
 - An opened row appears as a bottom sheet.
-- Ask Revenact is a full-screen sheet opened from ✦.
+- Ask Alfred is a full-screen sheet opened from ✦.
 - Long-press starts selection mode.
 
 ### House rules
@@ -159,7 +159,7 @@ There are five tiles, computed by the server for the current filters:
 
 | Param | Meaning |
 |---|---|
-| `search` | name / Revenact ID / external ID, case-insensitive contains |
+| `search` | name / Alfred ID / external ID, case-insensitive contains |
 | `owner` | user id or `unassigned` |
 | `lifecycle` | comma list of stages |
 | `health` | comma list of `good,average,poor` |
@@ -223,7 +223,7 @@ There are five tiles, computed by the server for the current filters:
   - Audit: `organizations.bulk_updated` with the ids and action.
   - Churn keeps its existing modal and endpoint, run per account.
 
-## 3. Ask Revenact on Organizations
+## 3. Ask Alfred on Organizations
 
 - **Frontend reuse**: the rail and pill are reused from `src/components/copilot` and `src/pages/dashboard/ask`. The provider generalises to take a context builder per surface.
 - **Context**: `useOrganizationsContext` builds `{surface: "organizations", filters: {...portfolio params except cursor}, focus}`.
@@ -244,7 +244,7 @@ Three PR pairs. In each pair the backend merges and deploys first.
 
 1. **Portfolio data**: the backend endpoint, export and bulk; the frontend list with rows, the opened row, tiles, toolbar, filters, chips, selection mode, pinned chips and phones.
 2. **Board** on the portfolio endpoint (per-column pagination and drag). This is frontend-only if the endpoint's `group_value` covers it.
-3. **Ask Revenact on Organizations**: the backend surface and grounding; the frontend rail, context, history tag and restore.
+3. **Ask Alfred on Organizations**: the backend surface and grounding; the frontend rail, context, history tag and restore.
 
 ## 5. Testing
 

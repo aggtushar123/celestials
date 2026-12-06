@@ -174,7 +174,7 @@ class MyMailboxView(APIView):
             return Response(
                 {
                     "code": "SIGNATURE_IN_GMAIL",
-                    "detail": "Change your signature in Gmail. Revenact uses it from there.",
+                    "detail": "Change your signature in Gmail. Alfred uses it from there.",
                 },
                 status=status.HTTP_409_CONFLICT,
             )
@@ -943,7 +943,7 @@ class MailMessageDetailView(APIView):
 
 
 class MailMessageShareView(APIView):
-    """POST /api/v1/mail/messages/<id>/share/ — Add to Revenact from the
+    """POST /api/v1/mail/messages/<id>/share/ — Add to Alfred from the
     mailbox: file the message on its customer if it isn't yet, and share
     its thread (services.mail.sharing). Owner only."""
 
@@ -998,7 +998,7 @@ class MailThreadListView(APIView):
 
 class MailThreadView(APIView):
     """GET /api/v1/mail/messages/<id>/thread/ — the conversation holding
-    message <id>. PATCH changes every message Revenact holds in it (contract
+    message <id>. PATCH changes every message Alfred holds in it (contract
     §3; starring stars the newest only). Owner only: 404 for anyone else."""
 
     permission_classes = [IsAuthenticated]
@@ -1223,7 +1223,7 @@ class MailReplyView(APIView):
                             fresh,
                             [(locked, c) for c in outbox.changes_for(MailOutbox.Op.READ)],
                         )
-                    else:  # went away while replying: Revenact's copy only
+                    else:  # went away while replying: Alfred's copy only
                         locked.is_read = True
                         locked.save(update_fields=["is_read"])
             else:
@@ -1262,7 +1262,7 @@ def _gmail_busy(seconds):
 class MailAttachmentDownloadView(APIView):
     """GET /api/v1/mail/attachments/<id>/download/ — one file part (contract
     §6): the owner's, or a filed message's under the twice-filter. Fetched
-    from Gmail on the first open and cached; ?download=1 forces a download.
+    from Gmail or Outlook on the first open and cached; ?download=1 forces a download.
     Every read of a filed message's file is audited."""
 
     permission_classes = [IsAuthenticated]
@@ -1278,7 +1278,7 @@ class MailAttachmentDownloadView(APIView):
             if part.size > limit:
                 return _attachment_error("ATTACHMENT_TOO_LARGE")
             if (
-                not connection.is_google
+                connection.provider not in attachments.FETCHABLE
                 or connection.status == DISCONNECTED
                 or gates.paused_reason(connection)
             ):

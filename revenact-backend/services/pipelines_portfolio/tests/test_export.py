@@ -130,7 +130,7 @@ class ListExportParityTests(PipelineFixture):
         response = api.get(URL.format(kind), query)
         self.assertEqual(response.status_code, 200, response.content)
         table = list(csv.reader(io.StringIO(response.content.decode())))
-        column = table[0].index("Revenact ID")
+        column = table[0].index("Alfred ID")
         return [int(row[column]) for row in table[1:]]
 
     def test_default_open_stages(self):

@@ -317,7 +317,7 @@ git commit -m "feat(customers): the companies behind one dashboard number"
 
 **Interfaces:**
 - Consumes: `parse_segment`, `record_counts`, `companies_payload` (Task 1).
-- Segments (value label `"tickets"`): `all`; `on_hold`; `sentiment:<Ticket.Sentiment value>`; `priority:<Ticket.Priority value>`; `status:<Ticket.Status value>`; `origin:<connector id>` or `origin:none` (no connector, shown as "Revenact"); `assignee:<assignee_name>` (exact match). An unknown choice value ignores the drill.
+- Segments (value label `"tickets"`): `all`; `on_hold`; `sentiment:<Ticket.Sentiment value>`; `priority:<Ticket.Priority value>`; `status:<Ticket.Status value>`; `origin:<connector id>` or `origin:none` (no connector, shown as "Alfred"); `assignee:<assignee_name>` (exact match). An unknown choice value ignores the drill.
 
 - [ ] **Step 1: Write the failing tests** (add to `TicketStatsTests`)
 

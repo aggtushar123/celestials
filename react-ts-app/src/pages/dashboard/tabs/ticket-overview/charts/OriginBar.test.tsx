@@ -9,13 +9,13 @@ afterEach(() => {
 });
 
 describe('OriginBar drill targets', () => {
-  it('gives same-named connectors, and a connector named "Revenact", distinct targets', () => {
+  it('gives same-named connectors, and a connector named "Alfred", distinct targets', () => {
     const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
     const data: TicketOrigin[] = [
       { name: 'Support', value: 9, provider: 'zendesk', connector_id: 1 },
       { name: 'Support', value: 7, provider: 'freshdesk', connector_id: 2 },
-      { name: 'Revenact', value: 5, provider: 'webhook', connector_id: 3 },
-      { name: 'Revenact', value: 3, provider: 'revenact', connector_id: null },
+      { name: 'Alfred', value: 5, provider: 'webhook', connector_id: 3 },
+      { name: 'Alfred', value: 3, provider: 'revenact', connector_id: null },
     ];
 
     render(
@@ -29,8 +29,8 @@ describe('OriginBar drill targets', () => {
     expect(new Set(names).size).toBe(4);
     expect(screen.getByRole('button', { name: 'Support (zendesk) 9, show accounts' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Support (freshdesk) 7, show accounts' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Revenact (webhook) 5, show accounts' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Revenact 3, show accounts' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Alfred (webhook) 5, show accounts' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Alfred 3, show accounts' })).toBeInTheDocument();
     const keyWarnings = errors.mock.calls.filter((call) => String(call[0]).includes('same key'));
     expect(keyWarnings).toHaveLength(0);
   });

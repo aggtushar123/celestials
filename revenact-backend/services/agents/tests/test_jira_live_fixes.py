@@ -16,7 +16,7 @@ from services.connectors.tests.jira_fake import SCOPE_MISMATCH, use_jira
 
 ON = {"ATLASSIAN_OAUTH_CLIENT_ID": "cid", "ATLASSIAN_OAUTH_CLIENT_SECRET": "secret"}
 OPTIONS = "/api/v1/agents/bundles/{}/steps/{}/options/{}/"
-STEP_SCOPE = "Your Jira link can't do this in Jira. Ask your Revenact admin, then Retry."
+STEP_SCOPE = "Your Jira link can't do this in Jira. Ask your Alfred admin, then Retry."
 LIST_SCOPE = "Your Jira link can't do this in Jira."
 
 

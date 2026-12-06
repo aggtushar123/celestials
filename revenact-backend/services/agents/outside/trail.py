@@ -20,7 +20,7 @@ def call(step, actor, *, tool, op, outcome, where="", returned="", as_=""):
     if as_:
         # A Jira call: "person" (the runner's own link) or "connection" (R2D2-14).
         metadata["as"] = as_
-    audit.record(  # SOC2:LOG-01 an agent step's call to a tool outside Revenact
+    audit.record(  # SOC2:LOG-01 an agent step's call to a tool outside Alfred
         "agent_outside.call",
         actor=actor,
         organisation=step.organisation,

@@ -51,11 +51,22 @@ def visible_tickets(user, queryset):
     """Tickets are read department-wise: the department a connector belongs
     to sees what came through it. Leadership sees every department. A ticket
     with no department (raised here, or from a connector with none) is
-    everyone's."""
+    everyone's.
+
+    The organisation acting as itself (`SystemActor`) belongs to no
+    department and so reads every department's, exactly as
+    `activity_tracking.readable` already treats it. No person's rights
+    change here: unlike `visible_tasks` above, `view_all_accounts` still
+    does not widen this rule."""
     from django.db.models import Q
 
     from services.accounts.models import User
 
+    from .scoping import SystemActor
+
+    if isinstance(user, SystemActor):
+        # SOC2:AUTH-02 a whole-organisation principal has no department to narrow to
+        return queryset
     if user.function == User.Function.LEADERSHIP:
         return queryset
     # SOC2:AUTH-02 object-level rule for departmental tickets

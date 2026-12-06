@@ -23,7 +23,7 @@ Decisions, in the order they were made:
 | Purpose | The organisation's story, led by the timeline. |
 | Accounts | **One story for the whole organisation, filtered by account.** An account chip narrows Story, People and Deals & risks. **No account's details are lost** (the owner's decision, 2026-09-26): the chips stay on the Story tab as the filter, and Details lists every connected account (item 7). |
 | Layout | Six tabs under the header: **Story** (default) · **Details** · **People** · **Deals & risks** · **Knowledge** · **Files**. |
-| Not-yet-real parts | Removed now, with room kept for them. Success Plans, Custom Objects and Canvases become tabs when built. Slack, in-app Conversations and Revenact Support become story sources when real. See §6, Planned. |
+| Not-yet-real parts | Removed now, with room kept for them. Success Plans, Custom Objects and Canvases become tabs when built. Slack, in-app Conversations and Alfred Support become story sources when real. See §6, Planned. |
 | Pulse | The List's form everywhere: "AI n · CSM n", the history dots, and "pulses disagree", with the AI reason in Details. The blended "Account Pulse" is dropped. |
 | Story | A pinned **Needs attention** block, then the stream. |
 | Header | **B:** a name row, a strip of tiles, then the account chips. |
@@ -60,7 +60,7 @@ Top to bottom:
      - Calls carry their CallSense summary. Opening an email shows its thread; other items open their existing detail.
      - The next page loads at the end of the list.
 7. **Details.**
-   - **Accounts** first (the owner's decision, 2026-09-26, so that no account's details are lost with the old Accounts tab): one list item per connected account, not a table. Each item shows the name (a link to `/accounts/:id`), owner, domain, the pulse dots, the AI score with its label, the AI reason, and — round-1 fix, 2026-09-27, so nothing `AccountSerializer` serves is dropped — its health (score and category), lifecycle stage, ARR (the organisation's own currency), renewal ("in Nd"/"Nd overdue"), NPS and CSAT and its own Revenact ID, as a second meta line rather than more columns; every one of these shows "—" when blank. Above the list, a compact-text summary (accounts, health mix, total ARR, NPS, CSAT and a lifecycle-stage breakdown) replaces the old AccountsMetricsBanner's donuts with the same figures, no charts. Each item has Edit; the section has Add account (both also stay on the Story tab's chip row). Designed loading, error and empty states; at 375px each item wraps with no sideways scroll.
+   - **Accounts** first (the owner's decision, 2026-09-26, so that no account's details are lost with the old Accounts tab): one list item per connected account, not a table. Each item shows the name (a link to `/accounts/:id`), owner, domain, the pulse dots, the AI score with its label, the AI reason, and — round-1 fix, 2026-09-27, so nothing `AccountSerializer` serves is dropped — its health (score and category), lifecycle stage, ARR (the organisation's own currency), renewal ("in Nd"/"Nd overdue"), NPS and CSAT and its own Alfred ID, as a second meta line rather than more columns; every one of these shows "—" when blank. Above the list, a compact-text summary (accounts, health mix, total ARR, NPS, CSAT and a lifecycle-stage breakdown) replaces the old AccountsMetricsBanner's donuts with the same figures, no charts. Each item has Edit; the section has Add account (both also stay on the Story tab's chip row). Designed loading, error and empty states; at 375px each item wraps with no sideways scroll.
    - Then the List's six panels (`AccountDetails`, stacked on phones), with all 34 fields and Edit details.
    - Then what `GET /customers/{id}/` adds that no panel shows (§2): email, phone, industry and the CSAT response bands (`csat_breakdown`; the Voice panel has only the score).
 8. **People, Deals & risks, Files.** Delivery 1 keeps their current content inside the new frame. Delivery 2 turns them into list items, filtered by account.
@@ -85,7 +85,7 @@ Top to bottom:
 | Conversations (placeholder) | Conversations, when in-app chat is real |
 | Slack (fake) | Conversations, when the Slack connector feeds real messages |
 | Tickets | Tickets |
-| Revenact Support (placeholder) | Tickets, as its own source when real |
+| Alfred Support (placeholder) | Tickets, as its own source when real |
 | Tasks | Tasks & notes |
 | Notes | Tasks & notes |
 | Surveys | Feedback |
@@ -124,7 +124,7 @@ A source with no real data never appears, either as a filter or in Sources.
     - health changes from HealthSnapshot
     - pulse history only where the model stores it
 
-    Slack, in-app conversations and Revenact Support are added when real.
+    Slack, in-app conversations and Alfred Support are added when real.
   - **Privacy (the twice-filter).**
     - The organisation must be in `visible_customers(user)`; otherwise the response is 404.
     - Each source then applies its own record rule: `visible_tickets` (departments), `visible_emails` (owner-only personal mail), `visible_notes`, activity gating, and the equivalents. Counts, attention and search obey the same rules.
@@ -135,7 +135,7 @@ A source with no real data never appears, either as a filter or in Sources.
 - **Existing endpoints stay.** The `/customers/{id}/…` endpoints still handle create and edit (+ Add, surveys, tasks, notes) and serve other pages. People, Deals & risks, Files and Knowledge keep their endpoints; delivery 2 adds an account filter only where one is missing.
 - **Landing cost.** Three or four requests, down from about 15.
 
-## 3. Ask Revenact on the page (delivery 3)
+## 3. Ask Alfred on the page (delivery 3)
 
 - **Entry points.**
   - The ✦ pill in the top bar and the glass rail beside the page, as on the List and Board. The page joins `OrganizationsAskLayout`, so one conversation lasts from the List into the organisation and back.
@@ -187,7 +187,7 @@ Each delivery is a backend PR, then a frontend PR. The backend merges and deploy
 ## 6. Planned (not in deliveries 1–3)
 
 - **Success Plans, Custom Objects and Canvases** as tabs, once built.
-- **Slack, in-app Conversations and Revenact Support** as story sources, once real.
+- **Slack, in-app Conversations and Alfred Support** as story sources, once real.
 - **The per-account page `/accounts/:id`**, which falls back to mock data on refresh today.
 - **Follow-ups already logged:**
   - one "churned" rule shared with the Dashboard

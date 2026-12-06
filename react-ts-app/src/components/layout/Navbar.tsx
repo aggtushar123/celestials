@@ -125,7 +125,7 @@ export function Navbar({ isMenuOpen = false, onOpenMenu = () => {} }: { isMenuOp
   const isDashboard = location.pathname.startsWith('/dashboard');
   // The Organizations list and board wear the dashboard's frame (portfolio
   // spec §1, owner decisions 2026-09-26): the transparent top bar, the
-  // actions slot (empty until Ask Revenact lands on Organizations), and no
+  // actions slot (empty until Ask Alfred lands on Organizations), and no
   // avatar.
   const isOrgView = /^\/organizations\/(list|board)\/?$/.test(location.pathname);
   // An organization's page wears the same frame (organization page spec

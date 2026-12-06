@@ -5,7 +5,7 @@ import { PIPELINE_KINDS } from './pipelineKinds';
 import { boardPipelineParams, parsePipelineParams, pipelineUrlSearch, type PipelineParams, type PipelineView } from './pipelineParams';
 import type { PipelineFilterOptions, PipelineKindKey, PipelineRow } from './pipelineTypes';
 
-// Ask Revenact on Pipelines (spec 2026-09-30 §3): the context a question
+// Ask Alfred on Pipelines (spec 2026-09-30 §3): the context a question
 // carries, its live chip, the page a History pick reopens, and the item
 // "Ask about this" focuses on. Filters go through the page's own URL writer
 // and parser, so the question, the chip and the restore read them as the

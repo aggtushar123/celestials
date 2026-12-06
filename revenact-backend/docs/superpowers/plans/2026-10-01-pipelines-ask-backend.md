@@ -1,4 +1,4 @@
-# Ask Revenact on Pipelines (backend) Implementation Plan
+# Ask Alfred on Pipelines (backend) Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
@@ -11,7 +11,7 @@
 
 **Tech Stack:** Django 5, DRF, PostgreSQL, `TestCase`/`APITestCase`, `LiveServerTestCase` (e2e). The model call is stubbed in every test.
 
-**Spec:** `react-ts-app/docs/superpowers/specs/2026-09-30-pipelines-redesign-design.md` §3 (Ask Revenact on Pipelines, delivery 2), §4 (delivery) and §5 (testing). Read §0–§2 for context. The owner agreed it on 2026-09-30.
+**Spec:** `react-ts-app/docs/superpowers/specs/2026-09-30-pipelines-redesign-design.md` §3 (Ask Alfred on Pipelines, delivery 2), §4 (delivery) and §5 (testing). Read §0–§2 for context. The owner agreed it on 2026-09-30.
 
 **Branch and merge order:** `feat/pipelines-ask`, cut from `main` after delivery 1 (backend PR #78) merged. This PR merges and deploys **before** the frontend PR (the `PipelinesAskLayout` rail), which is planned separately in `react-ts-app`.
 
@@ -25,7 +25,7 @@ Copied from the spec (§3, §5) and the house rules every Ask surface follows:
 - **The same 400:** an organisation or account filter, or an item, the asker cannot open is a 400 that reads the same whether it exists or not.
 - **Fencing:** record text (titles, organisation and account names, the search text) is fenced as untrusted.
 - **Shared replies:** they snapshot every item and every organisation or account covered. A mentioned-only reader who cannot see them all has the reply withheld, and the check fails closed. A legacy `pipelines` reply with no snapshot fails closed.
-- **Its own surface:** `pipelines`, with the purpose "Ask Revenact on Pipelines" and a `Skill`.
+- **Its own surface:** `pipelines`, with the purpose "Ask Alfred on Pipelines" and a `Skill`.
 - **"Ask about this":** on an item, it focuses the question on that item.
 - **Twice filtered, always:** an item exists only if the asker may open its organisation or account (`visible_children_q`) **and** read its department (`pipeline_visible_q`). That is `pipelines_portfolio.book.scope`, and every read here goes through it.
 - **What the client sends:** ids and URL filter values only, never a name or a figure.
@@ -735,7 +735,7 @@ Co-Authored-By: Claude Opus 5.5 (1M context) <noreply@anthropic.com>"
 
 ```python
 # services/copilot/tests/pipelines_fixture.py
-"""Shared set-up for Ask Revenact on Pipelines: the Pipelines fixture's
+"""Shared set-up for Ask Alfred on Pipelines: the Pipelines fixture's
 people (Carl and Dana, CSMs in Acme; Sid in Sales; Alice, its Leadership
 admin; Globex, another tenant; Carl owns Pizza Hut, Dana owns Taco Bell)
 and, after `book()`, a book for Carl that fills every tile. Opportunities:
@@ -1054,7 +1054,7 @@ class DigestTests(GroundingFixture):
     def test_the_prompt_confines_the_answer_and_names_the_page(self):
         prompt = pipelines_system_prompt("Be concise.", self.ground(self.context()).summary)
 
-        self.assertIn("You are Ask Revenact, the assistant on the Revenact Pipelines page", prompt)
+        self.assertIn("You are Ask Alfred, the assistant on the Alfred Pipelines page", prompt)
         self.assertIn("Answer only from that data", prompt)
         self.assertIn("\n\nPipelines data:\n<dashboard_data>\n", prompt)
 
@@ -1344,7 +1344,7 @@ GROUP_NAMES = {
 }
 
 PIPELINES_PERSONA = (
-    "You are Ask Revenact, the assistant on the Revenact Pipelines page. Below is what is "
+    "You are Ask Alfred, the assistant on the Alfred Pipelines page. Below is what is "
     "on the asker's screen, recomputed for them: the opportunities or risks under the "
     "filters named at the top — the summary tiles over every stage, the sections, the "
     "largest items listed, what is overdue and what closes or is due within 90 days — "
@@ -1593,7 +1593,7 @@ Co-Authored-By: Claude Opus 5.5 (1M context) <noreply@anthropic.com>"
 - Consumes: `PipelinesContextSerializer` and the messages (Task 1); `build_pipelines_grounding`, `pipelines_system_prompt` (Task 2).
 - Produces:
   - `SURFACES["pipelines"]`
-  - `usage.PURPOSES["pipelines"] == "Ask Revenact on Pipelines"`
+  - `usage.PURPOSES["pipelines"] == "Ask Alfred on Pipelines"`
   - `skills.BY_PURPOSE["pipelines"]` (surface `/pipelines`)
   - `views.RECORD_RULES["opportunity"]` and `["risk"]`
 
@@ -1770,7 +1770,7 @@ class SharedReaderTests(PipelinesSendFixture):
         self.on_seen = self.opportunity("On seen", account=self.seen)
         self.on_hidden = self.opportunity("On hidden", account=self.hidden, mrr=Decimal("9000"))
         self.conversation = Conversation.objects.create(
-            organisation=self.org, user=self.admin, title="Ask Revenact"
+            organisation=self.org, user=self.admin, title="Ask Alfred"
         )
 
     def ask(self, context, *, author=None, question="What is going on?"):
@@ -1931,7 +1931,7 @@ class SharedReaderTests(PipelinesSendFixture):
   - In `test_organizations_has_its_own_purpose_and_skill`, after the Accounts lines, add:
 
 ```python
-        self.assertEqual(usage.PURPOSES["pipelines"], "Ask Revenact on Pipelines")
+        self.assertEqual(usage.PURPOSES["pipelines"], "Ask Alfred on Pipelines")
         skill = skills.BY_PURPOSE["pipelines"]
         self.assertEqual(skill.surface, "/pipelines")
         self.assertIn(
@@ -1972,7 +1972,7 @@ from .pipelines_grounding import build_pipelines_grounding, pipelines_system_pro
   `services/copilot/usage.py`, in `PURPOSES`, after `"accounts"`:
 
 ```python
-    "pipelines": "Ask Revenact on Pipelines",
+    "pipelines": "Ask Alfred on Pipelines",
 ```
 
   `services/copilot/skills.py`, after the `accounts` `Skill`, in the same shape:
@@ -1981,7 +1981,7 @@ from .pipelines_grounding import build_pipelines_grounding, pipelines_system_pro
 (
     Skill(
         "pipelines",
-        "Ask Revenact on Pipelines",
+        "Ask Alfred on Pipelines",
         "Answers a question about the opportunities or risks in view on Pipelines, from the "
         "same List or Board.",
         (
@@ -2086,7 +2086,7 @@ Expected: all pass, including:
 
 ```bash
 git add services/copilot/ask.py services/copilot/usage.py services/copilot/skills.py services/copilot/views.py services/copilot/tests/test_pipelines_send.py services/copilot/tests/test_skills.py
-git commit -m "feat(copilot): Ask Revenact on Pipelines, metered as its own purpose; quoted items re-read by department; shared replies fail closed
+git commit -m "feat(copilot): Ask Alfred on Pipelines, metered as its own purpose; quoted items re-read by department; shared replies fail closed
 
 Co-Authored-By: Claude Opus 5.5 (1M context) <noreply@anthropic.com>"
 ```
@@ -2109,7 +2109,7 @@ Co-Authored-By: Claude Opus 5.5 (1M context) <noreply@anthropic.com>"
 # e2e/test_pipelines_ask_flow.py
 """End-to-end tier: real server, real HTTP, real test DB.
 
-A CSM asks Ask Revenact from the Pipelines List about his opportunities.
+A CSM asks Ask Alfred from the Pipelines List about his opportunities.
 Then, in the same conversation, he asks from the risks Board about one risk,
 mentioning a colleague. The History tags the conversation with where it
 started. The colleague, mentioned, reads her question but not the reply: it
@@ -2333,7 +2333,7 @@ Expected: PASS. If step 3 does not find a line, print `system`. Upsell is overdu
       - the listed items overdue (most overdue first) and dated within 90 days (soonest first), at most 25 lines each, then "…and N more";
       - the focused item, re-read at grounding.
       - An item names only its own organisation or account and an in-tenant owner. Titles, names and the search text are fenced inside `<dashboard_data>`. Nothing is retrieved for the question; `sources` is empty.
-    - Metering: the `pipelines` purpose (`usage.PURPOSES["pipelines"] = "Ask Revenact on Pipelines"`).
+    - Metering: the `pipelines` purpose (`usage.PURPOSES["pipelines"] = "Ask Alfred on Pipelines"`).
     - The snapshot, fixed on the reply:
       - `customer_ids`: the organisation of every item counted (every stage), plus the organisation filter;
       - `grounded_pipeline`: the account of every account-level item counted, and every department counted;
@@ -2349,14 +2349,14 @@ Expected: PASS. If step 3 does not find a line, print `system`. Upsell is overdu
   - The conversations list example (~line 4795): add a row, `{ "id": 16, "title": "What should I chase?", "origin": { "surface": "pipelines", "kind": "opportunities", "view": "list", "filters": {}, "label": "Pipelines · Opportunities" }, "created_at": "2026-10-01T10:00:00Z", "updated_at": "2026-10-01T10:01:00Z" }`. Add a comma to the row before it.
 
   **`docs/product/01-prd.md`**:
-  - After the "Ask Revenact on Accounts" row (~line 202), add:
-    `| Ask Revenact on Pipelines | Built (backend) | Asked on the Pipelines List or Board, for opportunities or risks, in one conversation across both. The server recomputes the asker's filtered book with the page's code: tiles over every stage, sections, the ten largest items, what is overdue and what closes or is due within 90 days. "Ask about this" focuses the question on one item. History is tagged "Pipelines · Opportunities · Owner: Carl CSM". An organisation, account or item the asker cannot open is refused the same whether it exists or not. A shared reply is checked against every organisation, account and department it counted and every item it quoted |`
-  - Add `| 2026-10-01 | Ask Revenact on Pipelines (backend) |` to the change log after the 2026-09-30 Pipelines delivery 1 line.
+  - After the "Ask Alfred on Accounts" row (~line 202), add:
+    `| Ask Alfred on Pipelines | Built (backend) | Asked on the Pipelines List or Board, for opportunities or risks, in one conversation across both. The server recomputes the asker's filtered book with the page's code: tiles over every stage, sections, the ten largest items, what is overdue and what closes or is due within 90 days. "Ask about this" focuses the question on one item. History is tagged "Pipelines · Opportunities · Owner: Carl CSM". An organisation, account or item the asker cannot open is refused the same whether it exists or not. A shared reply is checked against every organisation, account and department it counted and every item it quoted |`
+  - Add `| 2026-10-01 | Ask Alfred on Pipelines (backend) |` to the change log after the 2026-09-30 Pipelines delivery 1 line.
 
   **`docs/product/02-trd.md`** line 122: add `pipelines_grounding.py` to the file list. Append: "Pipelines is asked from the List or Board of either kind (`list`/`board`, over `services/pipelines_portfolio`)".
 
   **`docs/data-classification.md`**: after the Accounts row (~line 70), add:
-  `| Ask Revenact on Pipelines → Anthropic API or AWS Bedrock (`services/copilot/pipelines_grounding.py`) | opportunity and risk titles, MRR, stages, priorities, departments and dates; their organisation or account names and in-tenant owners; tile totals | confidential | visibility-scoped like every Ask surface (AUTH-02): twice filtered (openable parent, readable department); a shared reply is checked against its own snapshot (`grounded_customer_ids`, `grounded_pipeline`, `grounded_records`) before it is shown to a mentioned-only reader; TLS; `ModelCall` records the call without content |`
+  `| Ask Alfred on Pipelines → Anthropic API or AWS Bedrock (`services/copilot/pipelines_grounding.py`) | opportunity and risk titles, MRR, stages, priorities, departments and dates; their organisation or account names and in-tenant owners; tile totals | confidential | visibility-scoped like every Ask surface (AUTH-02): twice filtered (openable parent, readable department); a shared reply is checked against its own snapshot (`grounded_customer_ids`, `grounded_pipeline`, `grounded_records`) before it is shown to a mentioned-only reader; TLS; `ModelCall` records the call without content |`
 
 - [ ] **Step 4: Format and lint** (ruff formats Markdown in this repo)
 

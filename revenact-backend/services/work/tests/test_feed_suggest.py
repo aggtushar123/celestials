@@ -29,7 +29,7 @@ class SuggestionsTests(FeedFixture):
                 "id": rec.pk,
                 "title": "Prepare Dough Co's renewal",
                 "record": {"type": "customer", "id": self.dough.pk, "name": "Dough Co"},
-                "from": {"type": "revenact", "label": "Revenact"},
+                "from": {"type": "revenact", "label": "Alfred"},
                 "actions": ["add", "assign", "dismiss"],
                 "priority": None,
             },

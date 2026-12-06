@@ -3,7 +3,7 @@
 import type { Connector, Provider } from './connectorsSlice';
 
 export const CONNECTIONS = {
-  INTRO: 'Your accounts and the tools Revenact reads from.',
+  INTRO: 'Your accounts and the tools Alfred reads from.',
   YOURS: 'Your accounts',
   YOURS_HINT: 'Only you connect these. They act as you.',
   WORKSPACE: 'Workspace',
@@ -20,13 +20,26 @@ export const CONNECTIONS = {
  *  for you and for the company. */
 export const TOOL_CARDS = {
   gmail: { name: 'Gmail', desc: 'Your customer email, synced from your own mailbox.' },
-  slack: { name: 'Slack', desc: 'Channel threads file on the customer they name, and your own link sends your replies as you. Revenact never reads your DMs.' },
+  outlook: { name: 'Outlook', desc: 'Your customer email from Microsoft 365, synced from your own mailbox.' },
+  slack: { name: 'Slack', desc: 'Channel threads file on the customer they name, and your own link sends your replies as you. Alfred never reads your DMs.' },
   jira: { name: 'Jira', desc: 'Issues sync as tickets for the engineering team, and Jira steps you run act as you.' },
+} as const;
+
+/** Your accounts › Outlook: Microsoft 365 sign-in. One mailbox per person,
+ *  so connecting Outlook while Gmail is connected is not offered. */
+export const OUTLOOK = {
+  NAME: 'Outlook',
+  DESC: 'Your email with customers from Microsoft 365, matched to their records. Only you read it until you add a conversation to Alfred.',
+  CONNECT: 'Connect Outlook',
+  RECONNECT: 'Reconnect Outlook',
+  NOT_CONNECTED: 'Not connected',
+  ONE_AT_A_TIME: (address: string) => `One mailbox at a time: disconnect ${address} to connect Outlook.`,
+  GMAIL_ONE_AT_A_TIME: (address: string) => `One mailbox at a time: disconnect ${address} (Outlook) to connect Gmail.`,
 } as const;
 
 export const GMAIL = {
   NAME: 'Gmail',
-  DESC: 'Your email with customers, matched to their records. Only you read it until you add a conversation to Revenact.',
+  DESC: 'Your email with customers, matched to their records. Only you read it until you add a conversation to Alfred.',
   CONNECT: 'Connect Gmail',
   CONNECT_GOOGLE: 'Connect with Google',
   USE_APP_PASSWORD: 'Use an app password instead',
@@ -34,7 +47,7 @@ export const GMAIL = {
   NOT_CONNECTED: 'Not connected',
   ADDRESS: 'Gmail address',
   APP_PASSWORD: 'App password',
-  APP_PASSWORD_HELP: 'Turn on 2-Step Verification in your Google account, then create an app password for Revenact.',
+  APP_PASSWORD_HELP: 'Turn on 2-Step Verification in your Google account, then create an app password for Alfred.',
   APP_PASSWORD_LINK: 'Create an app password',
   CHECKING: 'Checking login…',
   CANCEL: 'Cancel',
@@ -47,7 +60,7 @@ export const GMAIL = {
 
 export const SLACK_LINK = {
   NAME: 'Slack',
-  DESC: 'Replies you send from Revenact post as you, and your messages show as yours. Revenact never reads your DMs.',
+  DESC: 'Replies you send from Alfred post as you, and your messages show as yours. Alfred never reads your DMs.',
   LINK: 'Link Slack',
   LINK_AGAIN: 'Reconnect',
   OPENING: 'Opening Slack…',
@@ -57,7 +70,7 @@ export const SLACK_LINK = {
   LOST: 'Stopped working. Reconnect, or unlink it.',
   UNLINK: 'Unlink',
   UNLINK_TITLE: 'Unlink your Slack account?',
-  UNLINK_MESSAGE: 'Replies you send from Revenact will post as the Revenact app. Your Slack token is revoked and deleted.',
+  UNLINK_MESSAGE: 'Replies you send from Alfred will post as the Alfred app. Your Slack token is revoked and deleted.',
   START_FAILED: "Couldn't open Slack. Try again.",
   LINKED: 'Slack account linked.',
   FAILED: 'Could not link Slack: ',
@@ -107,4 +120,25 @@ export function slackLinkOutcome(query: URLSearchParams): { text: string; failed
 /** The connection a tool's row stands for: the one with credentials, else the first. */
 export function primaryConnector(connectors: Connector[]): Connector | null {
   return connectors.find((c) => c.has_credentials) ?? connectors[0] ?? null;
+}
+
+/** Instant updates (live health D4): a ticket source calls us when a ticket changes. */
+export const PUSH = {
+  MENU: 'Instant updates',
+  ON: 'instant updates on',
+  INTRO: 'Jira can tell Alfred the moment an issue changes, instead of Alfred checking every 10 minutes. You add a webhook in Jira that calls the address below.',
+  TURN_ON: 'Turn on',
+  TURN_OFF: 'Turn off',
+  REPLACE: 'Replace secret',
+  REPLACE_NOTE: 'Replacing the secret stops the old one working: update the webhook in Jira with the new one.',
+  URL_HEADING: 'In Jira, add a webhook that calls:',
+  SECRET_NOTE: 'and set its Secret to this. It is shown once:',
+  STEPS: 'Jira settings › System › WebHooks › Create a WebHook. Choose the issue events Created, Updated and Deleted.',
+  NEVER: 'On. Nothing received from Jira yet.',
+  SAFETY: 'Alfred still checks Jira every hour in case a call is missed.',
+} as const;
+
+/** "On. Last update from Jira 29 Nov 2026." */
+export function pushState(lastPushAt: string | null, formatDay: (iso: string) => string): string {
+  return lastPushAt ? `On. Last update from Jira ${formatDay(lastPushAt.slice(0, 10))}.` : PUSH.NEVER;
 }

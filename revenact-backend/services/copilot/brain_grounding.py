@@ -92,7 +92,7 @@ GONE_LABELS = {"unassigned": "Unassigned", "none": "No product recorded"}
 EXPLANATION_CHARS = 800
 
 BRAIN_PERSONA = (
-    "You are Ask Revenact, the assistant on the Revenact Brain. Below is one view of "
+    "You are Ask Alfred, the assistant on the Alfred Brain. Below is one view of "
     "the Brain as the asker sees it: the scope named at the top (Me, My team or "
     "Company), the tab they are on in full, one line for each other tab, and the "
     "scope's latest brief when there is one, all recomputed for them. Answer only from "

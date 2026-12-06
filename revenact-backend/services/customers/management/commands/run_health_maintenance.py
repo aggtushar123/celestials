@@ -32,7 +32,8 @@ from django.core.management.base import BaseCommand, CommandError
 from django.utils import timezone
 
 from services.accounts.models import Organisation, User
-from services.customers.models import Customer, HealthSnapshot, with_health_inputs
+from services.customers.models import Account, Customer, HealthSnapshot, with_health_inputs
+from services.health.catalogue import ACCOUNT, ORGANIZATION
 
 
 def last_completed_month_end(today=None):
@@ -162,6 +163,50 @@ class Command(BaseCommand):
             filled = refresh_nightly(organisation)
             self.stdout.write(self.style.SUCCESS(f"filled {filled} AI attribute value(s)"))
 
+        # Live health, delivery 5 (services/health/rollups.py), before the
+        # scores, which read the rollups: make the signal of any filed record
+        # that has none, re-add every record's rollups as a sweep, and let go
+        # of signals past their 13 months. Whole deployment, never fatal.
+        if not options["dry_run"]:
+            from core import audit
+            from services.health import rollups
+
+            try:
+                # Once per deployment: every filed record of any age, so its
+                # day is in the rollups before its signal is pruned below.
+                made = (rollups.backfill_once() or 0) + rollups.sweep()
+                rolled = rollups.rebuild_all()
+                pruned = rollups.prune()
+                if pruned:
+                    # SOC2:DATA-04 retention, audited with a count only
+                    audit.record("health.signals_pruned", metadata={"deleted": pruned})
+                self.stdout.write(
+                    self.style.SUCCESS(
+                        f"signals: {made} made for filed records, {rolled} rollup(s) "
+                        f"written, {pruned} pruned"
+                    )
+                )
+            except Exception as exc:  # noqa: BLE001 - reported, never fatal
+                self.stdout.write(self.style.WARNING(f"rollups skipped: {type(exc).__name__}"))
+
+            # SOC2:DATA-04 content of organizations churned past the retention
+            # period: counted here every night, deleted only by a person
+            # (`prune_churned_content --apply`; services/customers/retention.py).
+            try:
+                from services.customers import retention
+
+                waiting = retention.counts()
+                if waiting:
+                    listed = ", ".join(f"{count} {name}(s)" for name, count in waiting.items())
+                    self.stdout.write(
+                        self.style.WARNING(
+                            f"retention: {listed} past {retention.MONTHS} months after churn; "
+                            "run prune_churned_content --apply to delete"
+                        )
+                    )
+            except Exception as exc:  # noqa: BLE001 - reported, never fatal
+                self.stdout.write(self.style.WARNING(f"retention skipped: {type(exc).__name__}"))
+
         # Scores first: the snapshot should record the freshly computed value,
         # not yesterday's.
         recalculate_args = ["recalculate_health"]
@@ -181,6 +226,32 @@ class Command(BaseCommand):
                 f"{already_had} customer(s) already had one."
             )
         )
+
+        # The same month-end for every Account linked to those organizations,
+        # so an Account's history accrues from now on: snapshots are never
+        # backfilled (health spec HR-7), so a month not captured is lost.
+        accounts = Account.objects.filter(customers__in=queryset).distinct()
+        written, already_had = self._capture(
+            accounts, captured_on, options["dry_run"], record_type=ACCOUNT
+        )
+        self.stdout.write(
+            self.style.SUCCESS(
+                f"{verb} {written} account snapshot(s) for {captured_on}; "
+                f"{already_had} account(s) already had one."
+            )
+        )
+
+        # Today's reading for every record, the baseline a same-day drop is
+        # measured against (services/health/live.py); the `health` tick keeps
+        # it current through the day for records something happened to.
+        if not options["dry_run"]:
+            from services.health.live import record_daily
+
+            today = timezone.localdate()
+            daily = record_daily(queryset, ORGANIZATION, today=today) + record_daily(
+                accounts, ACCOUNT, today=today
+            )
+            self.stdout.write(self.style.SUCCESS(f"recorded {daily} daily health reading(s)"))
 
         # Today's account pulse becomes one more history dot per account, once
         # a day (pulse.py; the tables draw `pulse` as the trend).
@@ -448,37 +519,62 @@ class Command(BaseCommand):
             )
         )
 
-    def _capture(self, queryset, captured_on, dry_run):
-        """Record one snapshot per customer for `captured_on`, skipping any that
-        already have one.
+    def _capture(self, queryset, captured_on, dry_run, record_type=ORGANIZATION):
+        """Record one snapshot per record for `captured_on`, skipping any that
+        already have one. `queryset` holds Customers, or Accounts when
+        `record_type` is ACCOUNT.
 
         Skipped rather than overwritten: that row is a record of how the month
         *ended*. Re-running a week later and upserting it would quietly replace
         it with the following month's values, and the history would drift
         forwards every time the job ran.
+
+        Each row also names the scorecard version that produced its score, so
+        the trend chart can mark where a rubric changed and a step in the line
+        is explained rather than investigated. `recalculate_health` ran first
+        (see `handle`), through the same resolution this reads, so the version
+        stamped here is the version that computed the number being stamped. A
+        tenant with no published rubric scored on the shipped defaults and its
+        rows stay null rather than claiming a version that did not produce them.
+
+        An Account no published scorecard governs is still captured, with a
+        null version: its stored score is the one the app shows, so it is the
+        one its history records, and the step when a scorecard is first
+        published is then marked by the first stamped row.
         """
+        from services.health.scoring import versions_for
+
+        parent = "account" if record_type == ACCOUNT else "customer"
         existing = set(
             HealthSnapshot.objects.filter(
-                customer__in=queryset, captured_on=captured_on
-            ).values_list("customer_id", flat=True)
+                **{f"{parent}__in": queryset, "captured_on": captured_on}
+            ).values_list(f"{parent}_id", flat=True)
         )
 
         written, already_had = 0, 0
         to_create = []
 
-        for customer in with_health_inputs(queryset):
-            if customer.pk in existing:
+        # One resolution for the whole book — O(tenants + rubrics), never per
+        # customer — through the same function the scores were computed with.
+        versions = versions_for(queryset, today=timezone.localdate(), record_type=record_type)
+
+        # Only the stored readings are copied, so Accounts need no inputs
+        # annotated; Customers keep the annotation they have always had.
+        records = queryset if record_type == ACCOUNT else with_health_inputs(queryset)
+        for record in records:
+            if record.pk in existing:
                 already_had += 1
                 continue
             written += 1
             if not dry_run:
                 to_create.append(
                     HealthSnapshot(
-                        customer=customer,
+                        **{parent: record},
                         captured_on=captured_on,
-                        health_score=customer.health_score,
-                        csm_pulse_score=customer.csm_pulse_score,
-                        ai_pulse_value=customer.ai_pulse_value,
+                        health_score=record.health_score,
+                        csm_pulse_score=record.csm_pulse_score,
+                        ai_pulse_value=record.ai_pulse_value,
+                        rubric_version=versions.get(record.pk),
                     )
                 )
 

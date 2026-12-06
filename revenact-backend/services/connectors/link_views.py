@@ -28,11 +28,11 @@ COOKIE = "revenact_jira_link"
 COOKIE_PATH = "/api/v1/connectors/jira-link/"
 LINK_OFF = "Linking a Jira account isn't set up on this deployment."
 NO_JIRA = "This workspace has no Jira connection yet."
-DENIED = "You didn't allow Revenact to use your Jira account."
+DENIED = "You didn't allow Alfred to use your Jira account."
 EXPIRED = "This link is invalid or has expired. Try again."
 OTHER_BROWSER = "Open the link in the browser that started it."
 EXCHANGE = "Atlassian didn't accept the sign-in. Try again."
-NO_REFRESH = "Atlassian didn't allow Revenact to stay linked. Try again."
+NO_REFRESH = "Atlassian didn't allow Alfred to stay linked. Try again."
 TAKEN = "Someone else here has linked that Atlassian account."
 logger = logging.getLogger(__name__)
 _stamp = serializers.DateTimeField().to_representation
@@ -53,7 +53,7 @@ def _back(outcome, detail=""):
 
 
 def no_site(host):
-    return f"Your Atlassian account can't open {host}, the site Revenact's Jira connection uses."
+    return f"Your Atlassian account can't open {host}, the site Alfred's Jira connection uses."
 
 
 def _link_payload(link, connectors):

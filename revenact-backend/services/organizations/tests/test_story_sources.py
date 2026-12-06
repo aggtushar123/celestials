@@ -120,7 +120,7 @@ class RecordRuleTests(StoryFixture):
         self.csm = type(self.csm).objects.get(pk=self.csm.pk)
         # Mail is owner-only (2026-10-17): being Dana's manager reads none of it.
         self.assertEqual(ids(self.base("email")), {mine.pk, logged.pk})
-        # Until Dana adds it to Revenact: then whoever opens the record reads it.
+        # Until Dana adds it to Alfred: then whoever opens the record reads it.
         danas.shared_at = timezone.now()
         danas.save(update_fields=["shared_at"])
         self.assertEqual(ids(self.base("email")), {mine.pk, danas.pk, logged.pk})

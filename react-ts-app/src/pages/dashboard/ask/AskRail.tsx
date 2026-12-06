@@ -80,7 +80,7 @@ export function AskRail() {
   const railContext: RailContext | null = asked ? { kind: 'surface', context: asked, label: chipLabel(asked) } : null;
 
   const railProps = {
-    label: 'Ask Revenact',
+    label: 'Ask Alfred',
     context: railContext,
     onClearContext: ask.clearFocus,
     conversation: ask.conversation,
@@ -112,13 +112,13 @@ export function AskRail() {
       <>
         {controls}
         {ask.open ? (
-          <div ref={sheetRef} role="dialog" aria-modal="true" aria-label="Ask Revenact" className="animate-slide-in-right fixed inset-0 z-40 bg-surface flex flex-col">
+          <div ref={sheetRef} role="dialog" aria-modal="true" aria-label="Ask Alfred" className="animate-slide-in-right fixed inset-0 z-40 bg-surface flex flex-col">
             {/* The pill sits under the sheet, so the sheet carries its own way out. */}
             <div className="flex justify-end p-2">
               <button
                 type="button"
                 onClick={closeSheet}
-                aria-label="Close Ask Revenact"
+                aria-label="Close Ask Alfred"
                 title="Close"
                 className="w-11 h-11 rounded-lg flex items-center justify-center text-ink-muted hover:text-ink hover:bg-subtle focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
               >

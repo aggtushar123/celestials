@@ -8,12 +8,12 @@ import type { WorkSettings, WorkSettingsPatch } from './workTypes';
 export const TRACK = {
   TASKS_TITLE: 'Tasks',
   REMINDERS: 'Reminders',
-  TASKS_INTRO: 'When Revenact reminds people about overdue tasks, and when it tells their manager.',
+  TASKS_INTRO: 'When Alfred reminds people about overdue tasks, and when it tells their manager.',
   DIGEST_SECTION: 'Daily digest',
   NOTICES_INTRO: "The daily email that sums up each person's work.",
   ESCALATE: 'Tell the manager after (working days overdue)',
   ESCALATE_DETAIL:
-    'Revenact reminds the assignee once a day while a task is overdue, and tells their manager once it has been overdue this many working days.',
+    'Alfred reminds the assignee once a day while a task is overdue, and tells their manager once it has been overdue this many working days.',
   TIMEZONE: 'Timezone',
   TIMEZONE_DETAIL: 'Today, overdue and the digest hour follow this timezone.',
   WORKING_DAYS: 'Working days',

@@ -179,7 +179,7 @@ describe('DraftSession', () => {
     stubMail({ messages: [...D2_MESSAGES, MAIL_DRAFT_MESSAGE], drafts: [MAIL_DRAFT], connection: { ...GOOGLE, paused_reason: 'workspace_off' } });
     const session = await ready({ kind: 'draft', draftId: 55 });
     expect(await session.send()).toBe(false);
-    expect(session.getState().failure?.text).toBe("Your Gmail connection is paused: your workspace isn't enabled for Gmail. Ask Revenact support to turn Gmail back on.");
+    expect(session.getState().failure?.text).toBe("Your Gmail connection is paused: your workspace isn't enabled for Gmail. Ask Alfred support to turn Gmail back on.");
     expect(session.getState().phase).toBe('ready');
   });
 

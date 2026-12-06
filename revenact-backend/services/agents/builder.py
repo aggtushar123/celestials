@@ -35,9 +35,8 @@ class WorkspaceWriter(SystemActor):
     every record, as the view-all reader who decides a builder action does.
     The approver's own check at apply is the one that counts."""
 
-    def __init__(self, organisation):
-        super().__init__(organisation)
-        self.organisation_id = organisation.pk
+    # No `__init__`: `SystemActor` now sets `organisation_id` itself, which is
+    # where this class's own copy of that line went.
 
 
 def text(value, limit, *, required=True):

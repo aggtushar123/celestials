@@ -5,7 +5,7 @@ import logging
 
 from django.core.management.base import BaseCommand
 
-from services.connectors import unmatched
+from services.connectors import push, unmatched
 from services.connectors.models import Connector
 from services.connectors.providers import PROVIDERS
 from services.connectors.sync import sync_connector
@@ -27,7 +27,13 @@ class Command(BaseCommand):
             connectors = connectors.filter(pk=options["connector"])
         total = {"created": 0, "updated": 0, "unmatched": 0}
         errors = 0
+        skipped = 0
         for connector in connectors.select_related("organisation"):
+            # A source that calls us when a ticket changes is polled only as
+            # the safety net (push.py); asked for by id, it always syncs.
+            if not options["connector"] and not push.due(connector):
+                skipped += 1
+                continue
             try:
                 counts = sync_connector(connector)
             except Exception as exc:  # one broken source must not stop the rest or the purge
@@ -44,7 +50,7 @@ class Command(BaseCommand):
                 self.stderr.write(f"  {connector}: {connector.error}")
         self.stdout.write(
             self.style.SUCCESS(
-                f"synced {connectors.count()} connector(s): {total['created']} new, "
+                f"synced {connectors.count() - skipped} connector(s): {total['created']} new, "
                 f"{total['updated']} updated, {total['unmatched']} unmatched, "
                 f"{errors} need attention"
             )

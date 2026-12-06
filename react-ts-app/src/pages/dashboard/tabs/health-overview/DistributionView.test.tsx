@@ -5,7 +5,7 @@ import { configureStore } from '@reduxjs/toolkit';
 import { MemoryRouter } from 'react-router-dom';
 import customersReducer from '../../../../features/customers/customersSlice';
 import authReducer from '../../../../features/auth/authSlice';
-import healthReducer, { NO_FILTERS } from '../../../../features/health/healthSlice';
+import healthReducer, { NO_FILTERS, initialHealthState } from '../../../../features/health/healthSlice';
 import { ALL_CAPABILITIES } from '../../../../test/capabilities';
 import { DistributionView } from './DistributionView';
 import { DrillProvider } from '../../drill/DrillContext';
@@ -86,6 +86,7 @@ function renderDistribution({ rows = [], truncated = false }: { rows?: HealthDat
       // doesn't fire its own fetch thunk — this test is about the two
       // halves rendering together, not about loading either one's data.
       health: {
+        ...initialHealthState,
         rows,
         isLoading: false,
         error: null,

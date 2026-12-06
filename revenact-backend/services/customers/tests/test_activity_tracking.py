@@ -383,7 +383,7 @@ class ActivityTrackingViewTests(APITestCase):
 class ActivityTrackingFollowsTheViewerTests(APITestCase):
     """Touch, inbound and task counts count only what the viewer could read:
     records on accounts they may open, under each record's own rule (mail by
-    its mailbox owner alone unless added to Revenact, notes by their author's
+    its mailbox owner alone unless added to Alfred, notes by their author's
     chain, tickets by department, tasks by creator and assignee)."""
 
     url = "/api/v1/customers/activity/"
@@ -407,7 +407,7 @@ class ActivityTrackingFollowsTheViewerTests(APITestCase):
         )
         # The colleague reports to the admin, so the record rules below let the
         # admin read their notes and tasks too; their mail stays their own
-        # (owner-only, 2026-10-17) until they add it to Revenact.
+        # (owner-only, 2026-10-17) until they add it to Alfred.
         self.colleague.reports_to = self.admin
         self.colleague.save(update_fields=["reports_to"])
         today = timezone.localdate()
@@ -463,7 +463,7 @@ class ActivityTrackingFollowsTheViewerTests(APITestCase):
         self.assertEqual(sources["notes"], 1)
         self.assertEqual(kpis["inbound"], 3)
         self.assertEqual(kpis["open_tasks"], 3)
-        # The colleague adds their mail to Revenact: now it counts.
+        # The colleague adds their mail to Alfred: now it counts.
         Email.objects.filter(mailbox_owner=self.colleague).update(shared_at=timezone.now())
         _, sources = self.kpis(self.admin)
         self.assertEqual(sources["emails"], 3)

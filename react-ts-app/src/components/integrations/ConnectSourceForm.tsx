@@ -102,7 +102,7 @@ export function ConnectSourceForm({ connector, onDone }: { connector: Connector;
           </h3>
           <code className={`select-all break-all rounded-lg bg-subtle px-3 py-2 ${TYPE.body} ${CODE}`}>{minted.inbound_url}</code>
           <p className={`${TYPE.body} font-semibold`}>
-            with the header <code className={CODE}>X-Revenact-Token</code> set to this secret. It is shown once:
+            with the header <code className={CODE}>X-Alfred-Token</code> set to this secret. It is shown once:
           </p>
           <div className="flex items-center gap-2">
             <code aria-label="Webhook secret" className={`flex-1 select-all break-all rounded-lg bg-subtle px-3 py-2 ${TYPE.body} ${CODE}`}>

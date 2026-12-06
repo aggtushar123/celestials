@@ -2,10 +2,10 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Drafts both ways between Revenact and Gmail, and sending from Revenact as Gmail does it: new, reply, reply all and forward with To/Cc/Bcc, formatted HTML, attachments and the Gmail signature, threaded in Gmail; agent drafts that are also Gmail drafts; "Search older mail in Gmail". Outlook and IMAP keep today's paths.
+**Goal:** Drafts both ways between Alfred and Gmail, and sending from Alfred as Gmail does it: new, reply, reply all and forward with To/Cc/Bcc, formatted HTML, attachments and the Gmail signature, threaded in Gmail; agent drafts that are also Gmail drafts; "Search older mail in Gmail". Outlook and IMAP keep today's paths.
 
 **Architecture:**
-- **Storage.** A new owner-only `MailDraft` (`services/mail/models.py`) is a Gmail draft's Revenact side. Its `message` is the Drafts folder's row: a placeholder (`pending-draft:<id>`) until Gmail creates the draft. `MailOutbox` gains three draft ops that carry no body.
+- **Storage.** A new owner-only `MailDraft` (`services/mail/models.py`) is a Gmail draft's Alfred side. Its `message` is the Drafts folder's row: a placeholder (`pending-draft:<id>`) until Gmail creates the draft. `MailOutbox` gains three draft ops that carry no body.
 - **Writing a draft.** `services/mail/drafts.py` checks and applies content (recipients, sanitised HTML, derived text, forwarded files, the record), bumps `revision`, refreshes the Drafts row and queues one draft row, all in the request's transaction under the contract's lock order. `services/mail/compose.py` builds the prefill (recipients, subject, quote, forward block, signature) and the customer suggestion in two queries.
 - **Reaching Gmail.** `services/mail/mime.py` builds every outgoing message. `providers/base.http_upload` sends it to Gmail's upload endpoint. `services/mail/draft_flush.py` is the flush's draft step (after label creations, before label rows). `services/mail/draft_sync.py` maps Gmail's drafts back with `drafts.list` and settles vanished ones. `services/mail/send_as.py` keeps the send-as name and signature.
 - **Sending.** `services/mail/draft_send.py` runs the contract's twelve steps inline: parts cached before the claim, the claim committed before Gmail is called, `drafts.send` or `messages.send`, then the draft's own row becomes the sent copy and is filed with `get_or_create`. `services/mail/sending.py` holds the parts, the MIME and the filing shared with the flush and the reconcile.
@@ -23,13 +23,13 @@
 The code forced each of these, and the contract does not state them. The plan implements the answer shown; the controller confirms or changes each one.
 
 1. **Sentences the contract leaves out.** An invalid address: `{"to": ["Enter a valid email address."]}` (DRF's `EmailField` sentence); a recipients field that is not a list: DRF's `'Expected a list of items but got type "str".'`; over `MAIL_SEND_MAX_RECIPIENTS`: `{"non_field_errors": ["A message can go to at most 100 people."]}`; a `forwarded` id that is not one of the source's files: `{"forwarded": ["Choose files from the message you are forwarding."]}`; `IS_DRAFT`'s detail: "This message is a draft."; a missing `gmail_id` on search open: `{"gmail_id": ["Choose a search result."]}`; a malformed `record`: `{"record": ["Choose a record you can open."]}`.
-2. **A change of `record` alone** is saved without a revision bump and without a Gmail row: the record is Revenact's, not part of the Gmail draft.
+2. **A change of `record` alone** is saved without a revision bump and without a Gmail row: the record is Alfred's, not part of the Gmail draft.
 3. **The record follows the suggestion only for `new` and `forward`.** A reply keeps its source's filed record (or none) until the person sets one. An agent draft's never moves.
 4. **An edit while a `draft_create` is in flight** (`sending`) adds a waiting `draft_update`: the create carries the content it was built from, so without it the edit would never reach Gmail. A *pending* create needs nothing more, as the contract says.
 5. **A `draft_update` with no Gmail id and no live create** (the create failed) runs as a create.
 6. **A draft row going back to pending while a newer pending row stands on the same draft** would break `mail_outbox_one_pending_per_draft`. An old `draft_create` keeps its place and the newer `draft_update` is deleted (the create builds the current content); otherwise the old row is deleted (the newer one covers it).
 7. **`draft_delete` deletes the `MailDraft` only when it is `discarded`.** A late create's Gmail draft for a *sent* draft is deleted in Gmail, and the sent draft's row stays until the 7-day prune.
-8. **History never deletes a draft's row while the draft has a live draft row or is `sending`.** A Gmail-side edit racing a Revenact edit would otherwise cascade-delete the uploads on that row before the flush overwrites Gmail. A recreate (decision 9) and `DRAFT_GONE` put the row back on its `pending-draft:` id, so history's delete of the old Gmail id misses it.
+8. **History never deletes a draft's row while the draft has a live draft row or is `sending`.** A Gmail-side edit racing an Alfred edit would otherwise cascade-delete the uploads on that row before the flush overwrites Gmail. A recreate (decision 9) and `DRAFT_GONE` put the row back on its `pending-draft:` id, so history's delete of the old Gmail id misses it.
 9. **A Google disconnect** deletes live outbox rows (D2). Drafts that were `saving` become `local` (no Gmail id) or `failed` (a Gmail id), so the editor does not say "saving" forever.
 10. **The signature marker survives sanitising.** `data-revenact-signature` is added to the nh3 allow-list on `div`; without it every write would strip the marker. Inbound mail may now keep that attribute too (harmless: it is inert).
 11. **A Communications edit of a linked draft** (decision 31) drops whatever follows the first `"\n-- \n"` in the text (the signature text the mirror wrote) before re-paragraphing, and does not mirror the result back, so the person's text is kept as typed.
@@ -449,7 +449,7 @@ class MailDraftUploadThrottle(UserRateThrottle):
 In `services/mail/models.py`, after `PENDING_LABEL_PREFIX`, add:
 
 ```python
-#: How a draft written in Revenact sits in Drafts until Gmail creates it
+#: How a draft written in Alfred sits in Drafts until Gmail creates it
 #: (D3 decision 2): its MailMessage's provider_message_id.
 PENDING_DRAFT_PREFIX = "pending-draft:"
 #: The outbox ops that carry a draft, not a message (D3 contract §1).
@@ -534,7 +534,7 @@ After `MailOutbox` (before the `_delete_cached_file` receiver), add:
 
 ```python
 class MailDraft(models.Model):
-    """A Gmail draft, Revenact's side of it (D3 contract §1, decision 1).
+    """A Gmail draft, Alfred's side of it (D3 contract §1, decision 1).
 
     Owner-only, like the mailbox. `message` is the draft's row in Drafts: a
     placeholder (`pending-draft:<id>`) until Gmail has made the draft, then
@@ -671,7 +671,7 @@ git add config/settings.py .env.example core/throttling.py services/mail/models.
 git commit -m "$(cat <<'EOF'
 feat(mail): store gmail drafts, draft outbox rows and send-as details
 
-MailDraft is a Gmail draft's Revenact side, owner-only; the outbox gains
+MailDraft is a Gmail draft's Alfred side, owner-only; the outbox gains
 draft ops that carry no body; the connection keeps the send-as name and
 signature; messages keep Reply-To. Settings and throttles for delivery 3.
 
@@ -1230,7 +1230,7 @@ def http_upload(method, url, *, headers=None, metadata=None, payload=b"", timeou
     connection once the body went out is raised as it is: for a send, the
     caller treats it as possibly sent."""
     _checked(url)
-    boundary = f"revenact{secrets.token_hex(16)}"
+    boundary = f"alfred{secrets.token_hex(16)}"
     body = b"".join(
         [
             f"--{boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n".encode(),
@@ -1658,7 +1658,7 @@ git add services/mail/mime.py services/mail/providers/base.py services/mail/prov
 git commit -m "$(cat <<'EOF'
 feat(mail): build outgoing mime and upload it to gmail
 
-One builder for every message Gmail receives from Revenact; every write that
+One builder for every message Gmail receives from Alfred; every write that
 carries a message goes through Gmail's upload endpoint under the same host
 allow-list. The session gains the draft, send, sendAs, search and metadata
 calls; a send with no answer is unconfirmed, never retried. The fake Gmail
@@ -3165,7 +3165,7 @@ In `services/mail/actions.py`, after `CHOOSE_LABEL`, add `IS_DRAFT = "This messa
 Create `services/mail/drafts.py`:
 
 ```python
-"""A person's Gmail drafts, Revenact's side (D3 contract §1-§3).
+"""A person's Gmail drafts, Alfred's side (D3 contract §1-§3).
 
 A `MailDraft` is one Gmail draft, owner-only. Its `message` is the Drafts
 folder's row: a placeholder (`pending-draft:<id>`) until Gmail has made the
@@ -4139,7 +4139,7 @@ venv/bin/ruff format services/mail/drafts.py services/mail/outbox.py services/ma
 venv/bin/ruff check --fix services/mail/drafts.py services/mail/outbox.py services/mail/draft_views.py services/mail/urls.py services/mail/tests/test_drafts.py
 git add services/mail/drafts.py services/mail/outbox.py services/mail/draft_views.py services/mail/urls.py services/mail/tests/test_drafts.py
 git commit -m "$(cat <<'EOF'
-feat(mail): make and read gmail drafts in revenact
+feat(mail): make and read gmail drafts in alfred
 
 POST mail/drafts/ makes a draft from the prefill and the person's fields:
 recipients cleaned and de-duplicated, HTML sanitised, text derived, the
@@ -5919,7 +5919,7 @@ In `services/mail/gmail_sync.py`:
 ```python
     if changes.deleted:
         # The personal copy goes; a filed Email is the company's and stays. A
-        # draft's row stays while a Revenact edit is on its way or the draft
+        # draft's row stays while an Alfred edit is on its way or the draft
         # is being sent (D3 decision 8, plan gap 8).
         MailMessage.objects.filter(
             connection=connection, provider_message_id__in=changes.deleted
@@ -5954,7 +5954,7 @@ venv/bin/ruff format services/mail/sending.py services/mail/draft_flush.py servi
 venv/bin/ruff check --fix services/mail/sending.py services/mail/draft_flush.py services/mail/outbox_flush.py services/mail/gmail_sync.py services/mail/views.py services/mail/tests/test_draft_flush.py
 git add services/mail/sending.py services/mail/draft_flush.py services/mail/outbox_flush.py services/mail/gmail_sync.py services/mail/views.py services/mail/tests/test_draft_flush.py
 git commit -m "$(cat <<'EOF'
-feat(mail): save revenact drafts to gmail from the outbox
+feat(mail): save alfred drafts to gmail from the outbox
 
 The flush sends draft rows after label creations and before label rows,
 building the MIME from the content then. An update waits for a create in
@@ -6919,7 +6919,7 @@ venv/bin/ruff format services/mail/sending.py services/mail/draft_send.py servic
 venv/bin/ruff check --fix services/mail/sending.py services/mail/draft_send.py services/mail/actions.py services/mail/views.py services/mail/draft_views.py services/mail/urls.py services/mail/tests/test_draft_send.py
 git add services/mail/sending.py services/mail/draft_send.py services/mail/actions.py services/mail/views.py services/mail/draft_views.py services/mail/urls.py services/mail/tests/test_draft_send.py
 git commit -m "$(cat <<'EOF'
-feat(mail): send gmail drafts from revenact
+feat(mail): send gmail drafts from alfred
 
 Every part is cached and every check passed before the draft is claimed,
 and the claim commits before Gmail is called. drafts.send when Gmail holds
@@ -6953,12 +6953,12 @@ EOF
 Create `services/mail/tests/test_draft_reconcile.py`:
 
 ```python
-"""Gmail's drafts back into Revenact (D3 contract §5 "Incoming drafts",
+"""Gmail's drafts back into Alfred (D3 contract §5 "Incoming drafts",
 decisions 8, 26, 27): a tick whose history touched a draft runs one
-drafts.list (every page) after history. A Gmail draft Revenact does not know
+drafts.list (every page) after history. A Gmail draft Alfred does not know
 becomes a MailDraft on its stored row (a reply when its References name a
 message in its thread); a known one edited in Gmail takes Gmail's version
-and a new revision, unless a Revenact edit is on its way (then ours wins);
+and a new revision, unless an Alfred edit is on its way (then ours wins);
 one that vanished was sent in Gmail when its message is now SENT (or a SENT
 message of the owner's is stored in its thread since), else discarded
 there, and a linked ReplyDraft follows, audited `in: gmail`. A draft being
@@ -7060,7 +7060,7 @@ class EditedInGmailTests(DraftFixture):
         stale = self.patch_draft(draft["id"], {"subject": "Mine", "revision": 1})
         self.assertEqual(stale.data["code"], "DRAFT_CHANGED")
 
-    def test_a_revenact_edit_on_its_way_wins(self):
+    def test_a_alfred_edit_on_its_way_wins(self):
         draft = self.new_draft()
         self.tick()
         gmail_id = self.stored(draft["id"]).gmail_draft_id
@@ -7162,7 +7162,7 @@ Expected: FAIL: no `MailDraft` appears for a Gmail draft, and vanished drafts st
 Create `services/mail/draft_sync.py`:
 
 ```python
-"""Gmail's drafts back into Revenact (D3 contract §5 "Incoming drafts",
+"""Gmail's drafts back into Alfred (D3 contract §5 "Incoming drafts",
 decisions 8, 26, 27).
 
 History names messages, not drafts, and every Gmail edit replaces a draft's
@@ -7171,7 +7171,7 @@ reconcile or import touched a draft (a DRAFT label before or after, or a
 deleted id that was a draft's), on the first tick after the import, and
 with every send-as refresh (plan gap 12). It runs after history, so the
 rows it points at are stored. A draft with a live draft row is skipped:
-Revenact's unsent edit wins, and the flush overwrites Gmail's (decision 8).
+Alfred's unsent edit wins, and the flush overwrites Gmail's (decision 8).
 A `sending` draft is never settled here: its owner confirms or reopens it.
 """
 
@@ -7245,7 +7245,7 @@ def reconcile(connection, session, now):
 
 
 def _adopt(connection, gmail_id, row):
-    """A Gmail draft Revenact does not know: an open draft on its stored row,
+    """A Gmail draft Alfred does not know: an open draft on its stored row,
     a reply when its References name a held message in its thread (plan gap
     25), filed on the suggestion."""
     source = None
@@ -7298,7 +7298,7 @@ def _lock(draft):
 
 
 def _take(draft, row, now):
-    """Edited in Gmail, no Revenact edit on its way: Gmail's version is the
+    """Edited in Gmail, no Alfred edit on its way: Gmail's version is the
     draft's, at a new revision, mirrored to a linked ReplyDraft. Its
     forwarded files are Gmail's own parts now (plan gap 13)."""
     with transaction.atomic():
@@ -7488,7 +7488,7 @@ feat(mail): map gmail's drafts back with drafts.list
 
 A tick that touched a draft reads drafts.list after history: drafts written
 in Gmail appear, ones edited there take Gmail's version at a new revision
-unless a Revenact edit is on its way, and ones that vanished are settled as
+unless an Alfred edit is on its way, and ones that vanished are settled as
 sent (filed) or discarded, a linked agent draft with them. The daily
 send-as refresh runs it too.
 
@@ -7679,7 +7679,7 @@ def link_agent_draft(reply, *, now):
     """Decision 3: an applied email draft is also a Gmail draft when its
     source is in its owner's own two-way, live, unpaused Google mailbox; its
     HTML is the text in paragraphs plus the signature, its record fixed.
-    Otherwise it stays Revenact-only for life. Returns the MailDraft or None."""
+    Otherwise it stays Alfred-only for life. Returns the MailDraft or None."""
     if reply.channel != ReplyDraft.Channel.EMAIL or reply.email_id is None:
         return None
     source = (
@@ -8183,7 +8183,7 @@ else:
         return refused
 ```
 
-Update `actions.py`'s module docstring: "...Mute and unmute are Revenact's own and always pass. A live draft's row is never acted on here (D3 decision 13): thread expansion leaves it out, and naming it is 409 IS_DRAFT. Owner-only throughout."
+Update `actions.py`'s module docstring: "...Mute and unmute are Alfred's own and always pass. A live draft's row is never acted on here (D3 decision 13): thread expansion leaves it out, and naming it is 409 IS_DRAFT. Owner-only throughout."
 
 - [ ] **Step 5: Run the tests to see them pass**
 
@@ -8420,7 +8420,7 @@ Create `services/mail/gmail_search.py`:
 The person's own query runs live in their Gmail (messages.list, spam and
 trash left out, chats excluded), MAIL_GMAIL_SEARCH_PAGE_SIZE a page with one
 format=metadata read each: about 105 of Gmail's 250 quota units a second.
-Nothing is stored: a result Revenact already holds names its stored copy.
+Nothing is stored: a result Alfred already holds names its stored copy.
 Opening a result stores only that message, filed as the sync files it
 (older than 30 days: classified by the nightly pass). A read-only Google
 mailbox may search. The stored pause is read (the minute sweep keeps it,
@@ -8671,7 +8671,7 @@ git commit -m "$(cat <<'EOF'
 feat(mail): search older mail in gmail
 
 The person's query runs live in their Gmail, spam and trash left out, 20 a
-page; results Revenact holds name their stored copy, and nothing is stored
+page; results Alfred holds name their stored copy, and nothing is stored
 until one is opened, when only that message is stored and filed. The query
 is never logged; a lost grant pauses the mailbox; Gmail's limits answer 503
 without touching the backoff.
@@ -9054,7 +9054,7 @@ Insert before `### \`POST /api/v1/mail/google/push/\` (public)`:
 ~~~~markdown
 ### Two-way Gmail (delivery 3): drafts and sending
 
-A Gmail draft's Revenact side is a `MailDraft`, owner-only; its row in
+A Gmail draft's Alfred side is a `MailDraft`, owner-only; its row in
 Drafts is a `MailMessage` with the `DRAFT` label (`pending-draft:<id>`
 until Gmail has made it). Drafts may be written while the mailbox is paused;
 sending may not. Outlook and IMAP: every route below is
@@ -9168,7 +9168,7 @@ A read-only Google mailbox may search.
 draft; 413 fails at once; a failure keeps the writing and tells the owner once,
 `mail_action_failed` linking to the draft). A tick that touched a draft runs
 `drafts.list`: drafts written in Gmail appear, ones edited there replace the
-content at a new revision unless a Revenact edit is on its way, and vanished ones
+content at a new revision unless an Alfred edit is on its way, and vanished ones
 are settled as sent there (filed) or discarded. The send-as name and signature are
 read once a day. Sent drafts are pruned after 7 days.
 ~~~~
@@ -9201,7 +9201,7 @@ Append to the `reply_draft.sent` row's metadata: "; also the draft reconcile (`s
 Add after the `mail.MailMessage, ...` row:
 
 ~~~~markdown
-| `mail.MailDraft` | confidential | to/cc/bcc names and addresses, subject, html and text, forwarded file ids | a Gmail draft's Revenact side, **owner-only** (a manager, view-all holder, Leadership member or admin gets 404); its Drafts row and attachments are the owner's `MailMessage`/`MailAttachment`; the outbox carries no body (the MIME is built from the draft at flush time); `sent` rows pruned after 7 days (`MAIL_DRAFT_SENT_RETENTION_DAYS`), the sent message stays. Uploads pass the Files tab's checks. Never logged; never sent to a model |
+| `mail.MailDraft` | confidential | to/cc/bcc names and addresses, subject, html and text, forwarded file ids | a Gmail draft's Alfred side, **owner-only** (a manager, view-all holder, Leadership member or admin gets 404); its Drafts row and attachments are the owner's `MailMessage`/`MailAttachment`; the outbox carries no body (the MIME is built from the draft at flush time); `sent` rows pruned after 7 days (`MAIL_DRAFT_SENT_RETENTION_DAYS`), the sent message stays. Uploads pass the Files tab's checks. Never logged; never sent to a model |
 ~~~~
 
 Append to the `mail.MailboxConnection` row: "; `send_as_name` and `signature_html` (Gmail's signature, sanitised) refreshed daily". Append to the `customers.ReplyDraft` row: "A linked Gmail draft (`mail.MailDraft.reply_draft`) is the owner's alone: other readers see `mail_draft_id: null`, never its cc, bcc or attachments." Append to the mailbox sync data-flow row: "; drafts saved to and read from Gmail, and sends through Gmail's upload endpoint (TLS)".
@@ -9223,7 +9223,7 @@ and at the end of the dated log: `| 2026-10-11 | Two-way Gmail delivery 3 (backe
 
 - **Drafts.** `services/mail/drafts.py`: `MailDraft` (owner-only) with a Drafts row that is a `pending-draft:` placeholder until Gmail creates it; content checked, HTML sanitised, text derived; one pending draft row per draft (no body); `revision` refuses stale editors (409 DRAFT_CHANGED).
 - **The flush.** `services/mail/draft_flush.py` after label creations and before label rows: MIME built at flush time (`services/mail/mime.py`), sent through Gmail's upload endpoint (`providers/base.http_upload`); updates wait for a create in flight; a lost Gmail draft is recreated; failures keep the writing.
-- **The reconcile.** `services/mail/draft_sync.py`: `drafts.list` after any draft change, the import's end and the daily send-as refresh; adopt, take Gmail's edit, settle vanished drafts (sent or discarded); a live Revenact edit wins.
+- **The reconcile.** `services/mail/draft_sync.py`: `drafts.list` after any draft change, the import's end and the daily send-as refresh; adopt, take Gmail's edit, settle vanished drafts (sent or discarded); a live Alfred edit wins.
 - **Sending.** `services/mail/draft_send.py`: parts cached, then the claim (committed), then `drafts.send` or `messages.send`, never retried; the draft's row becomes the sent copy, filed with `get_or_create`, Message-ID read back. Every Gmail send threads (`sync.answering_headers`).
 - **Search.** `services/mail/gmail_search.py`: live `messages.list`, nothing stored until opened.
 - **Retention.** Sent drafts pruned after 7 days by `run_health_maintenance`.
@@ -9267,7 +9267,7 @@ Append to the evidence text of each row:
 - [ ] **Step 7: Check and commit**
 
 Run: `venv/bin/ruff format --check docs/ && grep -n "No provider holds it" docs/API_CONTRACTS.md`
-Expected: ruff reports nothing to reformat, and `grep` prints the communications sentence; change it to "It is a Revenact row; when its source is in its owner's two-way Gmail it is also a Gmail draft (`mail_draft_id`)." and run the check again.
+Expected: ruff reports nothing to reformat, and `grep` prints the communications sentence; change it to "It is an Alfred row; when its source is in its owner's two-way Gmail it is also a Gmail draft (`mail_draft_id`)." and run the check again.
 
 ```bash
 git add docs/API_CONTRACTS.md docs/audit-events.md docs/data-classification.md docs/product/01-prd.md docs/product/02-trd.md docs/product/05-backend-schema.md docs/product/06-implementation-plan.md .soc2/CONTROL_MAP.md
@@ -9380,7 +9380,7 @@ Nothing is pushed. Then use superpowers:finishing-a-development-branch to decide
 | Decision 4 approvers see only the ReplyDraft; `mail_draft_id` owner-only | Task 13 |
 | Decisions 5, 6 draft ops, no `draft_send`, no body, collapse rules | Tasks 1, 6, 7, 8, 10 |
 | Decision 7 flush order; label rows on a placeholder wait | Task 10 |
-| Decision 8 Revenact's unsent edit wins, Gmail otherwise, `revision`, `DRAFT_CHANGED` | Tasks 7, 10, 12 |
+| Decision 8 Alfred's unsent edit wins, Gmail otherwise, `revision`, `DRAFT_CHANGED` | Tasks 7, 10, 12 |
 | Decision 9 update 404 recreates; delete 404 done | Task 10 |
 | Decision 10 no revert on failure, `failed`, one notice | Task 10 |
 | Decisions 11, 12 discard (single, bulk), Gmail never had it | Task 8 |

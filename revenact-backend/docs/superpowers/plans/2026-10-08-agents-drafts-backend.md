@@ -2,10 +2,10 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** The CS and Sales agents gain two kinds. `draft.reply` drafts a reply to a record's newest unanswered customer email or open ticket, as a Revenact `ReplyDraft` that its owner edits, sends or marks sent from Communications. `plan.start` starts a plan from a shared template, and undoing it returns the plan to Draft. The delivery also closes delivery 1's follow-ups: hidden task ids, the legacy `/metrics/proposals/` routes, DISTINCT on the Ops figures, and reply threading.
+**Goal:** The CS and Sales agents gain two kinds. `draft.reply` drafts a reply to a record's newest unanswered customer email or open ticket, as an Alfred `ReplyDraft` that its owner edits, sends or marks sent from Communications. `plan.start` starts a plan from a shared template, and undoing it returns the plan to Draft. The delivery also closes delivery 1's follow-ups: hidden task ids, the legacy `/metrics/proposals/` routes, DISTINCT on the Ops figures, and reply threading.
 
 **Architecture:**
-- **Drafts live in Revenact.** `customers.ReplyDraft` (migration `customers 0058`) is the row. `services/customers/drafts.py` holds its read rule and payload, `drafts_views.py` its five routes under `/api/v1/communications/drafts/`. Sending reuses `mail.sync.send_email`, which now threads on the original.
+- **Drafts live in Alfred.** `customers.ReplyDraft` (migration `customers 0058`) is the row. `services/customers/drafts.py` holds its read rule and payload, `drafts_views.py` its five routes under `/api/v1/communications/drafts/`. Sending reuses `mail.sync.send_email`, which now threads on the original.
 - **Each kind is one module** in `services/agents/actions/` (`drafts.py`, `plan_starts.py`), registered in `REGISTRY`. The evidence gains each record's email, ticket and open plans, plus a workspace templates block. The drop rules gain citation and naming rules for mail and tickets.
 - **A draft reply is read only by readers of its source.** `services/agents/source_access.py` writes that rule once, as an `id IN` subquery over the action's `target`. Activity, the detail route, the decisions, undo, Work › Recommended and Brain › Waiting all apply it, and everything else is counted in `hidden`.
 - **Plans gain a `draft` status.** `services/plans/drafting.py` returns a plan to Draft (its tasks kept as JSON on the plan) and starts it again (`POST /plans/<id>/start/`).
@@ -2571,7 +2571,7 @@ def _source(draft):
         "id": ticket.pk,
         "number": ticket.ticket_number,
         "title": ticket.title,
-        # A ticket raised in Revenact has no source system.
+        # A ticket raised in Alfred has no source system.
         "external_url": None if connector is None else (ticket.external_url or None),
         "source_name": None if connector is None else connector.name,
     }
@@ -6206,7 +6206,7 @@ Add a new section after `POST /api/v1/communications/emails/<id>/reply/`:
 ````
 ### `/api/v1/communications/drafts/` — reply drafts
 
-A draft an agent wrote (`draft.reply`) for a person to send. No provider holds it: it is a Revenact row. An email draft is sent from its owner's own mailbox; a ticket draft is copied into its source and marked sent. A discarded draft no longer exists.
+A draft an agent wrote (`draft.reply`) for a person to send. No provider holds it: it is an Alfred row. An email draft is sent from its owner's own mailbox; a ticket draft is copied into its source and marked sent. A discarded draft no longer exists.
 
 ```json
 {
@@ -6221,7 +6221,7 @@ A draft an agent wrote (`draft.reply`) for a person to send. No provider holds i
 }
 ```
 
-- A ticket draft's `source` is `{kind: "ticket", id, number, title, external_url, source_name}` (both last null for a ticket raised in Revenact), and its `to` and `subject` are `null`.
+- A ticket draft's `source` is `{kind: "ticket", id, number, title, external_url, source_name}` (both last null for a ticket raised in Alfred), and its `to` and `subject` are `null`.
 - `edited` is true once the body or subject differs from what the agent wrote. `sent_by` is `{id, name}` once sent or marked sent, else `null`. `can_edit` is true only for the owner while it is open.
 - Recipients are fixed: `to` is the source email's sender. PATCH and send take only `body` and `subject`; anything else is ignored.
 - **Who reads a draft:** its owner, and anyone who may open the record and read the source. Anyone else: 404.
@@ -6319,7 +6319,7 @@ After the "Agents (delivery 1)" section, add:
 ## Agents (delivery 2): drafts and plans
 
 - **Two kinds.** `draft.reply` (CS, Sales; Auto allowed) and `plan.start` (CS, Sales; Ask only) join the registry after `note.create`. The contract is `docs/superpowers/plans/2026-10-08-agents-drafts-api.md`.
-- **Drafts live in Revenact.** No provider can hold a draft (Gmail is read and send only, Graph `Mail.Read`/`Mail.Send`, IMAP has no APPEND, no ticket connector writes back), so `customers.ReplyDraft` is the row. An email draft is sent from its owner's mailbox through `mail.sync.send_email`; a ticket draft is copied by hand and marked sent. One open draft per source (partial unique constraints).
+- **Drafts live in Alfred.** No provider can hold a draft (Gmail is read and send only, Graph `Mail.Read`/`Mail.Send`, IMAP has no APPEND, no ticket connector writes back), so `customers.ReplyDraft` is the row. An email draft is sent from its owner's mailbox through `mail.sync.send_email`; a ticket draft is copied by hand and marked sent. One open draft per source (partial unique constraints).
 - **Evidence.** CS and Sales books gain, per record, the newest unanswered received email in the record owner's own connected mailbox (nothing newer in its thread, no open draft) and the newest open ticket the owner may read (no open draft), each quoted as data and cut to 300 characters, plus the record's open plans and one block of shared templates (built-ins and `sharing="workspace"`, at most 20). `id IN` filters, no DISTINCT.
 - **Drop rules.** Only a draft cites an email or ticket line, and only its own; no other action names its record's email subject or ticket title; a draft names no task or note title (any record) nor its record's other source; other records' subjects and titles are foreign to every action (`evidence.source_lines`, `source_mentions`, `internal_mentions`, `foreign_mentions`).
 - **The source gate.** A `draft.reply` action is read and decided only by readers of its source (`agents.source_access.unreadable_draft_ids`, one `id IN` subquery over `target`). Activity, the detail and decision routes, undo, Work › Recommended (`rec_access.openable`, `decided_as`, and the source, which routes a draft only to an owner who may read it) and Brain › Waiting all apply it; the rest is counted in `hidden`. A page's checks are one query per reader (`bulk.Bulk.unreadable_drafts`).
@@ -6338,7 +6338,7 @@ In the `services/work/` row, replace "an AI agent's through `metrics.proposals.a
 After the "Agents: budgets" row (199), add:
 
 ```
-| Agents: draft replies (delivery 2, backend) | Built | The CS and Sales agents draft a reply to a record's newest unanswered customer email, or its open ticket, for the record's owner. Drafts live in Revenact: the owner edits, sends (from their own mailbox, threaded on the email) or discards an email draft in Communications, and copies a ticket draft into its source and marks it sent. Only people who may read the email or ticket see the draft or its action; everyone else sees a count |
+| Agents: draft replies (delivery 2, backend) | Built | The CS and Sales agents draft a reply to a record's newest unanswered customer email, or its open ticket, for the record's owner. Drafts live in Alfred: the owner edits, sends (from their own mailbox, threaded on the email) or discards an email draft in Communications, and copies a ticket draft into its source and marks it sent. Only people who may read the email or ticket see the draft or its action; everyone else sees a count |
 | Agents: start a plan (delivery 2, backend) | Built | The CS and Sales agents propose starting a plan from a template the whole workspace shares; a person approves it. Undoing it returns the plan to Draft with its tasks kept, and Start plan starts it again from today |
 ```
 

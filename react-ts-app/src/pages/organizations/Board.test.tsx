@@ -85,7 +85,7 @@ describe('Organizations board (portfolio)', () => {
     renderBoard();
     await ready();
     expect(screen.getByRole('group', { name: 'Health' })).toBeInTheDocument();
-    expect(screen.getByRole('searchbox', { name: 'Search by name or Revenact ID' })).toBeInTheDocument();
+    expect(screen.getByRole('searchbox', { name: 'Search by name or Alfred ID' })).toBeInTheDocument();
     expect(screen.getByText('2 organizations')).toBeInTheDocument();
     const [frame] = portfolioQueries(spy);
     expect(frame.get('group')).toBe('lifecycle');
@@ -194,7 +194,7 @@ describe('Organizations board (portfolio)', () => {
     stubPortfolio();
     renderBoard();
     await ready();
-    const search = screen.getByRole('searchbox', { name: 'Search by name or Revenact ID' });
+    const search = screen.getByRole('searchbox', { name: 'Search by name or Alfred ID' });
     search.focus();
     const dt = dataTransfer();
     fireEvent.dragStart(card(1), { dataTransfer: dt });
@@ -358,7 +358,7 @@ describe('Organizations board (portfolio)', () => {
     renderBoard();
     await ready();
     await userEvent.click(screen.getByRole('button', { name: 'Open Pizza Hut' }));
-    await userEvent.type(screen.getByRole('searchbox', { name: 'Search by name or Revenact ID' }), 'Globex');
+    await userEvent.type(screen.getByRole('searchbox', { name: 'Search by name or Alfred ID' }), 'Globex');
     await waitFor(() => expect(screen.queryByRole('link', { name: 'Pizza Hut' })).not.toBeInTheDocument());
     await waitFor(() => expect(screen.queryByRole('complementary', { name: 'Pizza Hut' })).not.toBeInTheDocument());
   });
@@ -441,9 +441,9 @@ describe('Organizations board (portfolio)', () => {
     renderBoard('/organizations/board?owner=2&health=average');
     expect(await screen.findByText('1 of 2 organizations')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: /^Remove filter: Health/ }));
-    expect(screen.getByRole('searchbox', { name: 'Search by name or Revenact ID' })).toHaveFocus();
+    expect(screen.getByRole('searchbox', { name: 'Search by name or Alfred ID' })).toHaveFocus();
     await userEvent.click(screen.getByRole('button', { name: 'Remove filter: Owner: Carl CSM' }));
-    expect(screen.getByRole('searchbox', { name: 'Search by name or Revenact ID' })).toHaveFocus();
+    expect(screen.getByRole('searchbox', { name: 'Search by name or Alfred ID' })).toHaveFocus();
 
     await userEvent.click(await screen.findByRole('link', { name: 'Pizza Hut' }));
     expect(screen.getByText('Organization page')).toBeInTheDocument();

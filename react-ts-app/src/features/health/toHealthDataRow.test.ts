@@ -107,9 +107,23 @@ describe('toHealthDataRow', () => {
   it('carries history oldest first, as month labels and statuses', () => {
     const { history } = toHealthDataRow(apiRow());
     expect(history).toEqual([
-      { month: 'Sep 30, 2025', status: 'Good' },
-      { month: 'Oct 31, 2025', status: 'Average' },
+      // `rubricVersion` is null here, not absent: this fixture's months carry
+      // no scorecard version, which is what a row recorded before scorecards
+      // were configurable looks like — and what an older backend sends.
+      { month: 'Sep 30, 2025', status: 'Good', rubricVersion: null },
+      { month: 'Oct 31, 2025', status: 'Average', rubricVersion: null },
     ]);
+  });
+
+  it('carries the scorecard version behind each month when the server sends one', () => {
+    // Drives the trend chart's "Scorecard changed" marker; a version that did
+    // not survive the mapper would mean a marker that never appears.
+    const row = apiRow();
+    const { history } = toHealthDataRow({
+      ...row,
+      history: row.history.map((entry, index) => ({ ...entry, rubric_version: index === 0 ? 2 : 3 })),
+    });
+    expect(history.map((entry) => entry.rubricVersion)).toEqual([2, 3]);
   });
 
   it('handles a customer with no recorded history', () => {

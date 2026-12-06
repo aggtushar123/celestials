@@ -1,5 +1,5 @@
 """End-to-end tier: real server, real HTTP, real test DB. A CSM asks Ask
-Revenact on Organizations with the list filtered to their own Poor accounts,
+Alfred on Organizations with the list filtered to their own Poor accounts,
 mentioning a colleague who has no visibility into that book; opens a row
 (naming the admin's account too, which is dropped); follows up from the
 Board; is refused an attention focus; finds the conversation in history with

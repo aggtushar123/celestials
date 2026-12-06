@@ -8,7 +8,7 @@
 
 **Tech Stack:** React 19, TypeScript, react-router 7 (`useSearchParams`), Redux Toolkit (only for the existing auth/customers slices the modals use), Tailwind v4 tokens, lucide-react, Vitest + Testing Library + user-event (jsdom).
 
-**Spec:** `docs/superpowers/specs/2026-09-25-organizations-portfolio-design.md`. This plan covers §1, the §2 contract (consumed verbatim), and the list-page parts of §5. The Board (§1 "Board", delivery 2) and Ask Revenact on Organizations (§3, delivery 3) are out of scope.
+**Spec:** `docs/superpowers/specs/2026-09-25-organizations-portfolio-design.md`. This plan covers §1, the §2 contract (consumed verbatim), and the list-page parts of §5. The Board (§1 "Board", delivery 2) and Ask Alfred on Organizations (§3, delivery 3) are out of scope.
 
 **Branch:** `feat/organizations-portfolio`, which already holds the spec commit. The backend PR (endpoint, export, bulk) merges and deploys first (spec §4).
 
@@ -16,7 +16,7 @@
 
 - Endpoint: `GET /organizations/portfolio/` (via `apiFetch`, which prefixes `/api/v1`) takes `search, owner, lifecycle, health, product, renews_within, nps, ids, include_churned, sort, group, group_value, cursor, limit`. Comma lists are for `lifecycle`, `health`, `product` and `ids` (max 500). `limit` defaults to 50, max 100. `sort` defaults to `-arr`, and a `-` prefix means descending. Unknown values are ignored.
 - Response: `{results, next_cursor, count, groups, summary, filters, currency}`. Each row is `{id, name, initials, owner, lifecycle, health{score,category,trend}, renewal{date,days}, arr, risk{score,direction}, pulse{csm,ai,ai_category,ai_label,reason,history,disagree}, last_touch_days, urgent_tickets, signal, is_archived, churned, details{commercial,contract,adoption,voice,profile,history}}`. This is the §2 contract as refined by the backend plan's API section (pre-flight 3 and 19–26). The exact TypeScript is in Task 1.
-- Search covers name and Revenact ID only. The placeholder is "Search by name or Revenact ID". Churned accounts are hidden unless `include_churned=1` or `lifecycle` includes `churn`. `set_lifecycle` never sends `churn` (the backend returns 400).
+- Search covers name and Alfred ID only. The placeholder is "Search by name or Alfred ID". Churned accounts are hidden unless `include_churned=1` or `lifecycle` includes `churn`. `set_lifecycle` never sends `churn` (the backend returns 400).
 - Export: `GET /organizations/portfolio/export.csv` takes the same params and returns every row with all 34 fields. Download it through `apiFetchBlob` (the session's token). Never use a plain link.
 - Bulk: `POST /organizations/bulk/` with `{ids, action: "set_owner"|"set_lifecycle"|"archive", value}` returns `{updated: [...], failed: [{id, reason}]}`. Churn keeps `ChurnOrganizationModal`, run per account.
 - House rules (spec §1): tokens only (no hex, `rgb(`, or named palette colours in `.tsx`). One monochrome primary; semantic colour only for status. Numbers in `font-mono-brand tabular-nums`. Type sizes **11/13/15/22 px only** inside `components/organizations/portfolio/`. No card-in-card. **No glass** (glass belongs to the Ask rail only, which is delivery 3). Loading skeletons shaped like rows and tiles. Designed empty and error states. Hover, focus-visible, active and disabled states throughout. 44px touch targets below `sm`. Reduced motion is respected (the global override in `src/index.css` covers `transition-*` and `animate-pulse`).
@@ -49,7 +49,7 @@
 | 16 | `?ids=` from the dashboard drill. | `DrillPanel` links `/organizations/list?ids=3,7`. `List.tsx` banners it with "Show all". | Parsed like any param (numeric, max 500) and sent as `ids`. It shows as the chip "Opened from the dashboard (N)". Removing the chip drops `ids` and returns focus to Search. |
 | 17 | Row content "touched Nd ago". | `last_touch_days` is `null` when the account has never been contacted (no joined-date fallback). | `touchText`: "Never contacted", "Touched today", "Touched 33d ago". Each `·` segment is in sentence case, so the null case reads "Never contacted". |
 | 18 | Page padding. | `DashboardLayout` pads `<main>` on every page but the dashboard/communications/settings. | `/organizations/list` joins the `p-0` set. `OrganizationsFrame` pads itself `px-4 pb-4` as `DashboardFrame` does. The existing layout test that used `/organizations/list` as its "padded page" moves to `/organizations/board`. |
-| 19 | Search covers "name / Revenact ID / external ID". | `Customer` has no external ID. The backend searches name and the id as text. | The search placeholder and label read **"Search by name or Revenact ID"**. |
+| 19 | Search covers "name / Alfred ID / external ID". | `Customer` has no external ID. The backend searches name and the id as text. | The search placeholder and label read **"Search by name or Alfred ID"**. |
 | 20 | Churned included only via `lifecycle=churn` or `include_churned=1`. | "Churned" means `churn_date` is set **or** the stage is Churn. Today's `/customers/` list shows churned rows, so this is a deliberate change. | Hidden by default. The Filters panel (popover and phone sheet) has an **Include churned** toggle, and the chip reads "Includes churned". The row's own `churned` flag, not the stage, decides whether History shows the churn fields. |
 | 21 | Row `pulse: {csm, ai, reason}`. | The backend adds `risk {score, direction}`, `pulse.history`, `pulse.ai_category`, `pulse.ai_label`, `pulse.disagree`, `urgent_tickets`, `is_archived` and `churned`. | The Pulse cell shows "AI n · CSM n", the stored dots (`data-field="pulse"`) and the AI label (`data-field="aiPulseScore"`). "pulses disagree" is driven by the server's `pulse.disagree`, not recomputed client-side. |
 | 22 | Signal "N open tickets". | The backend's kind is `tickets` (plus `renewal_overdue` and `risk`). Churned rows always carry `signal: null`. | `SignalKind = 'renewal_overdue' \| 'risk' \| 'tickets'`. `tickets` is warning-toned and the other two danger-toned. The label is the server's text. |
@@ -1294,7 +1294,7 @@ const defs: Record<ColumnId, Def> = {
   cesPercentage: { label: 'CES', short: 'CES', place: 'voice', value: (r) => pct(r.details.voice.ces_percentage), sort: 'ces_percentage' },
   aiPulseReason: { label: 'AI pulse reason', short: 'Why', place: 'voice', value: (r) => text(r.details.voice.ai_pulse_reason) },
 
-  revenactId: { label: 'Revenact ID', short: 'ID', place: 'profile', value: (r) => String(r.details.profile.revenact_id) },
+  revenactId: { label: 'Alfred ID', short: 'ID', place: 'profile', value: (r) => String(r.details.profile.revenact_id) },
   domain: { label: 'Domain', short: 'Domain', place: 'profile', value: (r) => text(r.details.profile.domain) },
   nameAddress: { label: 'Address', short: 'Address', place: 'profile', value: (r) => text(r.details.profile.address) },
   topSourceChannel: { label: 'Top source channel', short: 'Source', place: 'profile', value: (r) => text(r.details.profile.top_source_channel) },
@@ -3383,8 +3383,8 @@ function renderToolbar(search = '', isSm = true) {
 describe('PortfolioToolbar', () => {
   it('debounces search into one update', async () => {
     const { update } = renderToolbar();
-    const input = screen.getByRole('searchbox', { name: 'Search by name or Revenact ID' });
-    expect(input).toHaveAttribute('placeholder', 'Search by name or Revenact ID');
+    const input = screen.getByRole('searchbox', { name: 'Search by name or Alfred ID' });
+    expect(input).toHaveAttribute('placeholder', 'Search by name or Alfred ID');
     await userEvent.type(input, 'pizza');
     await waitFor(() => expect(update).toHaveBeenCalledWith({ search: 'pizza' }));
     expect(update).toHaveBeenCalledTimes(1);
@@ -3799,7 +3799,7 @@ import { PinFieldsMenu } from './PinFieldsMenu';
 
 const FOCUS = 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent';
 const QUIET = `inline-flex min-h-11 sm:min-h-9 items-center gap-1.5 rounded-lg border border-line bg-surface px-3 text-[13px] font-semibold text-ink hover:bg-subtle active:bg-line-subtle disabled:opacity-50 ${FOCUS}`;
-const LABEL = 'Search by name or Revenact ID';
+const LABEL = 'Search by name or Alfred ID';
 
 function activeFilters(p: PortfolioParams): number {
   return (
@@ -5018,8 +5018,8 @@ describe('OrganizationsFrame', () => {
   });
 
   it('puts a rail beside the content when given one', () => {
-    render(<OrganizationsFrame rail={<aside aria-label="Ask Revenact" />}><p>List</p></OrganizationsFrame>);
-    const rail = screen.getByRole('complementary', { name: 'Ask Revenact' });
+    render(<OrganizationsFrame rail={<aside aria-label="Ask Alfred" />}><p>List</p></OrganizationsFrame>);
+    const rail = screen.getByRole('complementary', { name: 'Ask Alfred' });
     expect(screen.getByText('List').parentElement!.nextElementSibling).toBe(rail);
   });
 });
@@ -5106,7 +5106,7 @@ and in the `<main>` className condition, change `|| isDashboard)` to `|| isDashb
 1. After line 125 (`const isDashboard = location.pathname.startsWith('/dashboard');`) add:
 ```tsx
   // The Organizations list wears the dashboard's frame (portfolio spec §1):
-  // the transparent top bar, the actions slot (empty until Ask Revenact
+  // the transparent top bar, the actions slot (empty until Ask Alfred
   // lands on Organizations), and no avatar. The board keeps today's header
   // until it moves onto the portfolio (delivery 2).
   const isOrgList = location.pathname === '/organizations/list';
@@ -5304,7 +5304,7 @@ describe('Organizations list (portfolio)', () => {
     expect(portfolioQueries(spy)[0].get('ids')).toBe('7,2');
     await userEvent.click(chip);
     expect(where().searchParams.has('ids')).toBe(false);
-    expect(screen.getByRole('searchbox', { name: 'Search by name or Revenact ID' })).toHaveFocus();
+    expect(screen.getByRole('searchbox', { name: 'Search by name or Alfred ID' })).toHaveFocus();
   });
 
   it('filters from a tile, shows N of M, and clears the selection when filters change', async () => {
@@ -5860,7 +5860,7 @@ Replace steps 1–3 (from "1. `/organizations/list` dispatches `fetchCustomers`�
 2. Five summary tiles (Health with Count/MRR/ARR, NPS, Lifecycle, Accounts · ARR,
    Renewing 30/90) show the server's figures for the current filters; clicking a
    segment writes that filter to the URL.
-3. The toolbar has search (300ms debounce, name or Revenact ID), Group, Sort
+3. The toolbar has search (300ms debounce, name or Alfred ID), Group, Sort
    (with direction), Filters (a popover; a bottom sheet on phones holding group,
    sort, Export and Add too), Pin fields (up to three row chips per user, in
    `localStorage`), Export (`export.csv` of the current query via the session)
@@ -5925,7 +5925,7 @@ ARR. Rules specific to it, enforced by
 - Frame: the Navbar on `/organizations/list` is the dashboard's transparent top
   bar ("Organizations", List/Board, the actions slot, the bell, no avatar);
   `OrganizationsFrame` is `DashboardFrame`'s body with an empty `rail` slot that
-  Ask Revenact on Organizations fills later.
+  Ask Alfred on Organizations fills later.
 ```
 
 In §10 "Responsive", append:

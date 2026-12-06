@@ -47,7 +47,7 @@ describe('workText: people, records and sources', () => {
     expect(sourceText({ source: 'plan', plan: null })).toBe('From a plan');
     expect(sourceText({ source: 'rule', plan: null })).toBe('From a rule');
     expect(sourceText({ source: 'agent', plan: null })).toBe('From the AI agent');
-    expect(sourceText({ source: 'recommendation', plan: null })).toBe('Recommended by Revenact');
+    expect(sourceText({ source: 'recommendation', plan: null })).toBe('Recommended by Alfred');
   });
 
   it("counts what can't be opened, never naming it", () => {
@@ -76,16 +76,16 @@ describe('workText: people, records and sources', () => {
 });
 
 describe('workText: the activity trail in sentences (spec §1.5)', () => {
-  it('names the actor as You, Revenact or the person', () => {
+  it('names the actor as You, Alfred or the person', () => {
     expect(actorName(you, ME)).toBe('You');
-    expect(actorName(null, ME)).toBe('Revenact');
+    expect(actorName(null, ME)).toBe('Alfred');
     expect(actorName(mona, ME)).toBe('Mona Manager');
   });
 
   it('created: for whom, from where, and the agent’s unused suggestion', () => {
     expect(eventSentence(event('created', { source: 'manual', assignee: { id: ME, name: 'Alice' } }), ME)).toBe('Mona Manager created this task for you.');
     expect(eventSentence(event('created', { source: 'rule', rule: 4, assignee: { id: 3, name: 'Carl CSM' } }, null), ME)).toBe(
-      'Revenact created this task for Carl CSM from a rule.',
+      'Alfred created this task for Carl CSM from a rule.',
     );
     expect(eventSentence(event('created', { source: 'plan', plan: 12, assignee: null }, you), ME)).toBe('You created this task from a plan.');
     expect(
@@ -117,19 +117,19 @@ describe('workText: the activity trail in sentences (spec §1.5)', () => {
   it('comments, recommendations and the delivery 3 kinds', () => {
     expect(eventSentence(event('comment', {}, you, 'Left a voicemail.'), ME)).toBe('You commented');
     expect(eventSentence(event('recommended', { facts: ['Renews in 9 days', 'Health fell 5.6 to 4.9'] }, null), ME)).toBe(
-      'Revenact recommended it: Renews in 9 days; Health fell 5.6 to 4.9.',
+      'Alfred recommended it: Renews in 9 days; Health fell 5.6 to 4.9.',
     );
     // Delivery 3 (contract 2026-10-08-work-tracking-api.md): who was told, and how late.
     const carl = { id: 3, name: 'Carl CSM' };
-    expect(eventSentence(event('nudged', { days_overdue: 2, to: carl }, null), ME)).toBe('Revenact reminded Carl CSM: 2 days overdue.');
-    expect(eventSentence(event('nudged', { days_overdue: 1, to: you }, null), ME)).toBe('Revenact reminded you: 1 day overdue.');
+    expect(eventSentence(event('nudged', { days_overdue: 2, to: carl }, null), ME)).toBe('Alfred reminded Carl CSM: 2 days overdue.');
+    expect(eventSentence(event('nudged', { days_overdue: 1, to: you }, null), ME)).toBe('Alfred reminded you: 1 day overdue.');
     expect(eventSentence(event('escalated', { working_days_overdue: 2, to: mona }, null), ME)).toBe(
-      'Revenact told Mona Manager: 2 working days overdue.',
+      'Alfred told Mona Manager: 2 working days overdue.',
     );
-    expect(eventSentence(event('escalated', { working_days_overdue: 1, to: you }, null), ME)).toBe('Revenact told you: 1 working day overdue.');
+    expect(eventSentence(event('escalated', { working_days_overdue: 1, to: you }, null), ME)).toBe('Alfred told you: 1 working day overdue.');
     // An event without the data keeps delivery 1's words.
-    expect(eventSentence(event('nudged', {}, null), ME)).toBe('Revenact sent a reminder.');
-    expect(eventSentence(event('escalated', {}, null), ME)).toBe('Revenact told a manager it is overdue.');
+    expect(eventSentence(event('nudged', {}, null), ME)).toBe('Alfred sent a reminder.');
+    expect(eventSentence(event('escalated', {}, null), ME)).toBe('Alfred told a manager it is overdue.');
   });
 });
 

@@ -1,4 +1,4 @@
-# Ask Revenact on Pipelines (frontend, delivery 2) Implementation Plan
+# Ask Alfred on Pipelines (frontend, delivery 2) Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
@@ -15,7 +15,7 @@
 **Tech Stack:** React 19 + TypeScript, Vite, Tailwind v4 tokens, Redux Toolkit, react-router 7, lucide-react, Vitest + Testing Library (jsdom).
 
 **Spec:** `docs/superpowers/specs/2026-09-30-pipelines-redesign-design.md`:
-- §3 is the authority for this delivery (Ask Revenact on Pipelines).
+- §3 is the authority for this delivery (Ask Alfred on Pipelines).
 - §1 "Frame" and "Board" set the rail's place and the Board's behaviour beside it.
 
 The backend contract is `revenact-backend` branch `feat/pipelines-ask` (PR #79):
@@ -40,7 +40,7 @@ Read a file with `git -C ../revenact-backend show feat/pipelines-ask:<path>` if 
     - `400 {"context": {"filters": {"organisation": ["Not an organisation you can open."]}}}`
     - `400 {"context": {"filters": {"account": ["Not an account you can open."]}}}`
     - `400 {"context": {"focus": ["Not an opportunity or risk you can open."]}}`
-  - Metered as purpose `pipelines` ("Ask Revenact on Pipelines"). A `429` reads the existing budget message.
+  - Metered as purpose `pipelines` ("Ask Alfred on Pipelines"). A `429` reads the existing budget message.
 - **Coming backend fix** (built separately, now). For a mentioned reader whose reply is withheld, a user turn comes back with its Ask `context` stripped (`null`), and the conversation's `origin` is `null`. Such a turn shows no chip, and such a conversation has no History tag and no reopen. Task 8 confirms that the shared rail already handles this, and pins it with tests.
 - **Spec §3, frontend:**
   - The ✦ rail sits on the List and the Board.
@@ -379,7 +379,7 @@ import { PIPELINE_KINDS } from './pipelineKinds';
 import { boardPipelineParams, parsePipelineParams, pipelineUrlSearch, type PipelineParams, type PipelineView } from './pipelineParams';
 import type { PipelineFilterOptions, PipelineKindKey, PipelineRow } from './pipelineTypes';
 
-// Ask Revenact on Pipelines (spec 2026-09-30 §3): the context a question
+// Ask Alfred on Pipelines (spec 2026-09-30 §3): the context a question
 // carries, its live chip, the page a History pick reopens, and the item
 // "Ask about this" focuses on. Filters go through the page's own URL writer
 // and parser, so the question, the chip and the restore read them as the
@@ -1243,9 +1243,9 @@ import { stubPipelinesAsk } from './testPipelinesAsk';
 // answers the book and the Copilot in the backend's shapes
 // (feat/pipelines-ask, #79). `filters` carry only the set keys; the kind is
 // always sent; a focus only from "Ask about this".
-const rail = () => screen.queryByRole('complementary', { name: 'Ask Revenact' });
-const composer = () => screen.getByPlaceholderText('Ask Revenact');
-const log = () => screen.getByRole('log', { name: 'Ask Revenact messages' });
+const rail = () => screen.queryByRole('complementary', { name: 'Ask Alfred' });
+const composer = () => screen.getByPlaceholderText('Ask Alfred');
+const log = () => screen.getByRole('log', { name: 'Ask Alfred messages' });
 const views = () => screen.getByRole('navigation', { name: 'Pipelines views' });
 const kinds = () => screen.getByRole('navigation', { name: 'Opportunities or risks' });
 const pill = () => within(screen.getByTestId('nav-actions'));
@@ -1255,7 +1255,7 @@ async function findColumn(key: string): Promise<HTMLElement> {
   return column(key);
 }
 
-describe('Ask Revenact on the Pipelines List and Board', () => {
+describe('Ask Alfred on the Pipelines List and Board', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
     resetViewport();
@@ -1266,7 +1266,7 @@ describe('Ask Revenact on the Pipelines List and Board', () => {
     renderPipelines('/pipelines/list', { ask: true });
     await screen.findByRole('button', { name: 'EMEA seats' });
     expect(rail()).toHaveClass('w-[320px]');
-    expect(within(rail()!).getByRole('region', { name: 'Ask Revenact conversation' })).toHaveClass('rv-card-glass');
+    expect(within(rail()!).getByRole('region', { name: 'Ask Alfred conversation' })).toHaveClass('rv-card-glass');
     expect(pill().getByRole('button', { name: 'New chat' })).toBeInTheDocument();
     expect(pill().getByRole('button', { name: 'History' })).toBeInTheDocument();
     expect(pill().getByRole('button', { name: 'Hide Copilot' })).toHaveAttribute('aria-pressed', 'true');
@@ -1336,7 +1336,7 @@ describe('Ask Revenact on the Pipelines List and Board', () => {
     expect(rail()).not.toBeInTheDocument();
     expect(column('negotiation')).toHaveClass('w-72');
     await userEvent.click(pill().getByRole('button', { name: 'Show Copilot' }));
-    expect(await screen.findByRole('complementary', { name: 'Ask Revenact' })).toBeInTheDocument();
+    expect(await screen.findByRole('complementary', { name: 'Ask Alfred' })).toBeInTheDocument();
     expect(column('negotiation')).toHaveClass('w-64');
     await userEvent.click(within(column('negotiation')).getByRole('button', { name: 'EMEA seats' }));
     expect(await screen.findByRole('heading', { name: 'Edit EMEA seats' })).toBeInTheDocument();
@@ -1359,7 +1359,7 @@ describe('Ask Revenact on the Pipelines List and Board', () => {
     await screen.findByRole('button', { name: 'EMEA seats' });
     expect(rail()).not.toBeInTheDocument();
     await userEvent.click(pill().getByRole('button', { name: 'Show Copilot' }));
-    expect(await screen.findByRole('dialog', { name: 'Ask Revenact' })).toHaveAttribute('aria-modal', 'true');
+    expect(await screen.findByRole('dialog', { name: 'Ask Alfred' })).toHaveAttribute('aria-modal', 'true');
     // The sheet is a visit, not a saved choice.
     expect(localStorage.getItem(PIPELINES_ASK_KEY)).toBeNull();
   });
@@ -1399,7 +1399,7 @@ Expected:
 `src/pages/pipelines/List.tsx`: import `useReportPipelineOptions` from `./ask/pipelinesNames`. Directly after `const options = book.data?.filters ?? null;` add:
 
 ```ts
-  // Ask Revenact (spec §3): the chip names owners, organisations and
+  // Ask Alfred (spec §3): the chip names owners, organisations and
   // accounts from this read's options. Opening an item narrows nothing
   // (plan Decision 8).
   useReportPipelineOptions(kind.key, options);
@@ -1464,7 +1464,7 @@ Expected: PASS.
 
 ```bash
 git add src/pages/pipelines src/components/pipelines/portfolio src/components/layout/Navbar.tsx
-git commit -m "feat(pipelines): Ask Revenact beside the Pipelines List and Board
+git commit -m "feat(pipelines): Ask Alfred beside the Pipelines List and Board
 
 Co-Authored-By: Claude Opus 5.5 (1M context) <noreply@anthropic.com>"
 ```
@@ -1608,8 +1608,8 @@ import { stubPipelinesAsk } from './testPipelinesAsk';
 // Integration tier: "Ask about this" on the real List and Board under
 // PipelinesAskLayout, the real rail and sheet, store and router; fetch
 // answers the book and the Copilot (feat/pipelines-ask, #79).
-const rail = () => screen.getByRole('complementary', { name: 'Ask Revenact' });
-const composer = () => screen.getByPlaceholderText('Ask Revenact') as HTMLInputElement;
+const rail = () => screen.getByRole('complementary', { name: 'Ask Alfred' });
+const composer = () => screen.getByPlaceholderText('Ask Alfred') as HTMLInputElement;
 const kinds = () => screen.getByRole('navigation', { name: 'Opportunities or risks' });
 const LIST = { surface: 'pipelines', kind: 'opportunities', view: 'list', filters: {} };
 
@@ -1654,9 +1654,9 @@ describe('Ask about this on Pipelines', () => {
     stubPipelinesAsk();
     renderPipelines('/pipelines/list', { ask: true, width: 375 });
     await userEvent.click(await screen.findByRole('button', { name: 'Ask about this: Globex uplift' }));
-    const sheet = await screen.findByRole('dialog', { name: 'Ask Revenact' });
+    const sheet = await screen.findByRole('dialog', { name: 'Ask Alfred' });
     expect(within(sheet).getByText('Pipelines · Opportunities · This opportunity')).toBeInTheDocument();
-    expect(within(sheet).getByPlaceholderText('Ask Revenact')).toHaveValue('What should I know about this opportunity?');
+    expect(within(sheet).getByPlaceholderText('Ask Alfred')).toHaveValue('What should I know about this opportunity?');
   });
 
   it('drops an unsent focus and its untouched question when the kind changes', async () => {
@@ -1715,7 +1715,7 @@ import { AskAboutButton } from '../../copilot/AskAboutButton';
         )}
 ```
 
-- In the component's doc comment, add: "Under Ask Revenact its line ends with "Ask about this", which narrows one question to the item."
+- In the component's doc comment, add: "Under Ask Alfred its line ends with "Ask about this", which narrows one question to the item."
 
 `src/components/pipelines/portfolio/PipelineCard.tsx`:
 - Add the same two imports.
@@ -1726,7 +1726,7 @@ import { AskAboutButton } from '../../copilot/AskAboutButton';
         <AskAboutButton name={row.title} question={pipelineAskQuestion(focus)} focus={focus} className="ml-auto" />
 ```
 
-- In its doc comment, add: "Under Ask Revenact the facts row ends with "Ask about this"."
+- In its doc comment, add: "Under Ask Alfred the facts row ends with "Ask about this"."
 
 - [ ] **Step 5: Run the tests**
 
@@ -1766,7 +1766,7 @@ import { resetViewport } from '../../../test/viewport';
 import { renderPipelines } from '../testPages';
 import { stubPipelinesAsk } from './testPipelinesAsk';
 
-const log = () => screen.getByRole('log', { name: 'Ask Revenact messages' });
+const log = () => screen.getByRole('log', { name: 'Ask Alfred messages' });
 const where = () => screen.getByTestId('where');
 const history = () => within(screen.getByTestId('nav-actions')).getByRole('button', { name: 'History' });
 
@@ -2028,8 +2028,8 @@ import { resetViewport } from '../test/viewport';
 // under PipelinesAskLayout, with the real Navbar, rail and pill, store and
 // router. Only fetch is stubbed: the Pipelines book and the Copilot's
 // (stubPipelinesAsk), in the backend's shapes (feat/pipelines-ask, #79).
-const rail = () => screen.getByRole('complementary', { name: 'Ask Revenact' });
-const composer = () => screen.getByPlaceholderText('Ask Revenact');
+const rail = () => screen.getByRole('complementary', { name: 'Ask Alfred' });
+const composer = () => screen.getByPlaceholderText('Ask Alfred');
 const where = () => screen.getByTestId('where').textContent;
 const views = () => screen.getByRole('navigation', { name: 'Pipelines views' });
 const kinds = () => screen.getByRole('navigation', { name: 'Opportunities or risks' });
@@ -2044,7 +2044,7 @@ const ASKED = {
   origin: { surface: 'pipelines', kind: 'opportunities', view: 'list', filters: { owner: '2' }, label: 'Pipelines · Opportunities · Owner: Carl CSM' },
 };
 
-describe('Ask Revenact on Pipelines, end to end (spec 2026-09-30 §3)', () => {
+describe('Ask Alfred on Pipelines, end to end (spec 2026-09-30 §3)', () => {
   beforeEach(() => {
     Element.prototype.scrollIntoView = vi.fn();
   });
@@ -2129,7 +2129,7 @@ Run: `npx vitest run --maxWorkers=2 src/e2e/pipelinesAsk.test.tsx`. Expected: PA
       - History reopens `/pipelines/<view>?<kind=risks&…filters>`, never `/pipelines`.
     - "4.5 Pipelines": replace "Ask on Pipelines is delivery 2." with a step 5 summarising the above in one paragraph. Include that a view or kind switch keeps the conversation and drops an unsent focus.
   - **`.agents/workflows/repo-architecture.md`:**
-    - Add `pages/pipelines/ask/` to the "Ask Revenact" heading and a table row: `PipelinesAskLayout` (the layout route above `pipelines/list` and `pipelines/board`: one `AskProvider` with the `pipelines` surface and `revenact_pipelines_ask`, `OrganizationsFrame`'s `rail` slot holding `AskRail`, `scrollKey` per view and kind), `pipelinesNames.ts` (`PipelinesNamesContext`/`useReportPipelineOptions`) and `testPipelinesAsk` (`stubPipelinesAsk`).
+    - Add `pages/pipelines/ask/` to the "Ask Alfred" heading and a table row: `PipelinesAskLayout` (the layout route above `pipelines/list` and `pipelines/board`: one `AskProvider` with the `pipelines` surface and `revenact_pipelines_ask`, `OrganizationsFrame`'s `rail` slot holding `AskRail`, `scrollKey` per view and kind), `pipelinesNames.ts` (`PipelinesNamesContext`/`useReportPipelineOptions`) and `testPipelinesAsk` (`stubPipelinesAsk`).
     - Add a row for `features/pipelines/askContext.ts`: context, chip, restore and the focus helpers, all through `pipelineUrlSearch`/`parsePipelineParams`/`pipelineChips`.
     - Add a row for `components/copilot/AskAboutButton.tsx`: the shared "Ask about this", used by `StoryItemRow`, `PipelineItem` and `PipelineCard`.
     - In the `AskProvider` row, add "Pipelines' via `PipelinesAskLayout`". In the `useCopilotThread` row, add the Pipelines `focus` copy. In the `surfaceLabels` row, add the Pipelines tag.

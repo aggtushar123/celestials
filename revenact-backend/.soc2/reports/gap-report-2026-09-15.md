@@ -1,6 +1,6 @@
 # SOC 2 Gap Report — 2026-09-15
 
-**System:** Revenact (revenact-backend, react-ts-app, revenact-infra)
+**System:** Alfred (revenact-backend, react-ts-app, revenact-infra)
 **Scope:** Security, Confidentiality. Availability, Processing Integrity and Privacy deferred (product in development; organisational policies out of scope for now).
 **Prepared by:** soc2-dev skill (heuristic scan + manual review of entry points, settings, auth, tenancy, webhooks, WebSockets, frontend token handling, Terraform/Compose).
 
@@ -117,6 +117,6 @@ First version of `CONTROL_MAP.md` written today; no drift. No `SOC2:<ID>` annota
 
 1. Land the XS/S items in one "security defaults" PR: #5, #6, #11, #12, #13, #17, throttling (#1). Roughly a day of work, moves 8 requirements to met.
 2. Build the audit log primitive (#2) and wire it into accounts + settings views; annotate with `# SOC2:LOG-01`.
-3. Run `python3 .claude/skills/soc2-dev/scripts/soc2_init.py . --company Revenact --owner @aggtushar123` in backend and frontend for CI gates, PR template, CODEOWNERS, SECURITY.md; add GitHub rulesets.
+3. Run `python3 .claude/skills/soc2-dev/scripts/soc2_init.py . --company Alfred --owner @aggtushar123` in backend and frontend for CI gates, PR template, CODEOWNERS, SECURITY.md; add GitHub rulesets.
 4. Backups and SSH lock-down in `revenact-infra` (#4, #6).
 5. Decide on MFA timing; if deferred, record an EXCEPTIONS row with an expiry.

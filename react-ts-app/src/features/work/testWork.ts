@@ -45,6 +45,8 @@ import type {
 } from './workTypes';
 
 export interface WorkStub {
+  /** POST /tasks/<id>/ask-alfred/ answers 400 with this sentence. */
+  refuseAskAlfred?: string;
   /** Default WORK_TASKS (copied). */
   tasks?: TaskDetail[];
   /** Who is reading. Default ALICE (the store's user). */
@@ -120,7 +122,7 @@ const NO_SETTINGS = "You don't have permission to change organisation settings."
 const DISMISS_CODES: readonly DismissReason[] = ['already_handled', 'not_relevant', 'wrong_person', 'other'];
 const SOURCE_FIELDS: Record<RecKind, readonly string[]> = {
   renewal_due: ['days'],
-  health_drop: ['drop', 'window_days'],
+  health_drop: ['drop', 'window_days', 'quiet_days'],
   urgent_tickets: ['min'],
   anomaly: [],
 };
@@ -396,7 +398,7 @@ export function stubWork(stub: WorkStub = {}) {
       created_by: me,
       created_at: NOW,
       source,
-      description: `Recommended by Revenact:\n${facts.map((fact) => `- ${fact}`).join('\n')}`,
+      description: `Recommended by Alfred:\n${facts.map((fact) => `- ${fact}`).join('\n')}`,
       events: [
         taskEvent(nextEvent++, 'created', me, {
           source,
@@ -624,6 +626,15 @@ export function stubWork(stub: WorkStub = {}) {
         return json(200, { ...task, editable: editableOf(task) });
       }
       if (method === 'PATCH') return patch(task, body);
+    }
+    const asked = /^\/tasks\/(\d+)\/ask-alfred\/$/.exec(path);
+    if (asked && method === 'POST') {
+      const task = tasks.get(Number(asked[1]));
+      if (!task || !canRead(task)) return json(404, NO_TASK);
+      if (stub.refuseAskAlfred) return json(400, { detail: stub.refuseAskAlfred });
+      const had = Boolean(task.agent_item);
+      task.agent_item = task.agent_item ?? { bundle_id: 77, title: `Pizza Hut: ${task.title}`, question: 'Should I diagnose what is going on with Pizza Hut?' };
+      return json(had ? 200 : 201, task.agent_item);
     }
     const comments = /^\/tasks\/(\d+)\/comments\/$/.exec(path);
     if (comments && method === 'POST') {

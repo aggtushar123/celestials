@@ -284,6 +284,115 @@ class TaskKindsTests(AgentsFixture):
     def v(self, kind, payload, row=None):
         return kind.validate(payload, row or row_for(self.pizza), self.ctx(), [])
 
+    def reassigned(self):
+        action = self.action(
+            "task.reassign",
+            {"task_id": self.call.pk, "assignee_id": self.mona.pk},
+            before=self.csm.pk,
+        )
+        return action
+
+    def test_an_overdue_to_do_handed_over_is_due_two_working_days_on(self):
+        from services.work.clock import add_working_days, today_for, working_days_for
+
+        today = today_for(self.org)
+        fresh = add_working_days(today, 2, working_days_for(self.org))
+        overdue = today - timedelta(days=4)
+        Task.objects.filter(pk=self.call.pk).update(due_date=overdue)
+        action = self.reassigned()
+        self.assertEqual(
+            tasks.REASSIGN.preview(action)["to"], f"{self.mona.name}, due {fresh.day} {fresh:%b}"
+        )
+        action.after, action.result = tasks.REASSIGN.apply(action, None)
+        self.call.refresh_from_db()
+        self.assertEqual((self.call.assignee_id, self.call.due_date), (self.mona.pk, fresh))
+        self.assertGreater(fresh, today)
+        self.assertIn(fresh.weekday(), working_days_for(self.org))
+        self.assertEqual(
+            action.result, {"due_before": overdue.isoformat(), "due_after": fresh.isoformat()}
+        )
+        # Undo gives back the person and the date.
+        tasks.REASSIGN.undo(action, self.mona)
+        self.call.refresh_from_db()
+        self.assertEqual((self.call.assignee_id, self.call.due_date), (self.csm.pk, overdue))
+
+    def test_a_to_do_not_overdue_keeps_its_date_when_handed_over(self):
+        due = self.call.due_date
+        action = self.reassigned()
+        self.assertEqual(tasks.REASSIGN.preview(action)["to"], self.mona.name)
+        action.after, action.result = tasks.REASSIGN.apply(action, None)
+        self.call.refresh_from_db()
+        self.assertEqual((self.call.due_date, action.result), (due, {}))
+
+    def test_undo_leaves_a_date_someone_changed_since(self):
+        Task.objects.filter(pk=self.call.pk).update(due_date=self.today - timedelta(days=4))
+        action = self.reassigned()
+        action.after, action.result = tasks.REASSIGN.apply(action, None)
+        later = self.today + timedelta(days=20)
+        Task.objects.filter(pk=self.call.pk).update(due_date=later)
+        tasks.REASSIGN.undo(action, self.mona)
+        self.call.refresh_from_db()
+        self.assertEqual((self.call.assignee_id, self.call.due_date), (self.csm.pk, later))
+
+    def redate_old(self):
+        from importlib import import_module
+
+        from services.work.models import WorkSettings
+
+        module = import_module("services.metrics.migrations.0025_reassigned_overdue_dates")
+        return module.redate(AgentAction, Task, TaskEvent, WorkSettings)
+
+    def handed_over(self, *, due_days_before=4, status="applied"):
+        """Mona got the call by an applied reassign yesterday, the old way."""
+        from django.utils import timezone
+
+        yesterday = timezone.now() - timedelta(days=1)
+        due = yesterday.date() - timedelta(days=due_days_before)
+        Task.objects.filter(pk=self.call.pk).update(assignee=self.mona, due_date=due)
+        action = self.reassigned()
+        AgentAction.objects.filter(pk=action.pk).update(status=status, applied_at=yesterday)
+        return action, due
+
+    def test_the_backfill_moves_a_to_do_handed_over_overdue(self):
+        from services.work.clock import add_working_days, today_for, working_days_for
+
+        _, was = self.handed_over()
+        self.assertEqual(self.redate_old(), 1)
+        self.call.refresh_from_db()
+        fresh = add_working_days(today_for(self.org), 2, working_days_for(self.org))
+        self.assertEqual(self.call.due_date, fresh)
+        event = TaskEvent.objects.filter(task=self.call, kind="due_changed").latest("id")
+        self.assertEqual(event.data, {"from": was.isoformat(), "to": fresh.isoformat()})
+        # A second run finds nothing left to move.
+        self.assertEqual(self.redate_old(), 0)
+
+    def test_the_backfill_leaves_everything_else(self):
+        cases = {
+            "undone": lambda: self.handed_over(status="undone"),
+            "done": lambda: (
+                self.handed_over(),
+                Task.objects.filter(pk=self.call.pk).update(status="completed"),
+            ),
+            "someone else's now": lambda: (
+                self.handed_over(),
+                Task.objects.filter(pk=self.call.pk).update(assignee=self.csm),
+            ),
+            "not overdue when handed over": lambda: self.handed_over(due_days_before=-1),
+            "re-dated since": lambda: (
+                self.handed_over(),
+                TaskEvent.objects.create(task=self.call, kind="due_changed", data={}),
+            ),
+        }
+        for name, arrange in cases.items():
+            with self.subTest(name):
+                AgentAction.objects.all().delete()
+                TaskEvent.objects.filter(task=self.call).delete()
+                Task.objects.filter(pk=self.call.pk).update(status="pending")
+                arrange()
+                before = Task.objects.get(pk=self.call.pk).due_date
+                self.assertEqual(self.redate_old(), 0)
+                self.assertEqual(Task.objects.get(pk=self.call.pk).due_date, before)
+
     def test_reassign_validate_refuses_someone_who_cannot_open_the_record(self):
         with self.assertRaises(Invalid):
             self.v(tasks.REASSIGN, {"task_id": self.call.pk, "assignee_id": self.other.pk})

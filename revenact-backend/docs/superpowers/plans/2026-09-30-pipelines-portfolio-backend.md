@@ -2427,7 +2427,7 @@ def _owner(row):
 def fields_for(kind):
     return (
         Field("title", "Title", lambda row: row["title"]),
-        Field("revenactId", "Revenact ID", lambda row: row["id"]),
+        Field("revenactId", "Alfred ID", lambda row: row["id"]),
         Field("organizations", "Organizations", _organisations),
         Field("account", "Account", _account),
         Field("owner", "Owner", _owner),
@@ -4405,7 +4405,7 @@ the detail endpoints' own rule. Every filter narrows that scope. Unknown paramet
 ### `GET /api/v1/pipelines/{opportunities,risks}/export.csv`
 
 Auth: `IsAuthenticated`. Same parameters (`cursor`/`limit` ignored); every row the list would page through, in list
-order. `text/csv`, `Content-Disposition: attachment; filename="<kind>-<date>.csv"`. Columns: Title, Revenact ID,
+order. `text/csv`, `Content-Disposition: attachment; filename="<kind>-<date>.csv"`. Columns: Title, Alfred ID,
 Organizations (the openable ones, `; `-joined), Account (blank for an organisation-level item), Owner, Stage, Priority,
 Department, MRR, Expected Close (risks: Due By), Stage Changed At, Created Date, then `Currency` — every field. Text
 cells beginning with `= + - @`, tab or CR are prefixed with `'`. An error response renders as a two-row CSV. Audited

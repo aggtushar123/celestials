@@ -85,7 +85,7 @@ function PipelinesBoard() {
   const searchRef = useRef<HTMLInputElement>(null);
   const currency = book.data?.currency ?? orgCurrency;
   const options = book.data?.filters ?? null;
-  // Ask Revenact (spec §3): the chip names owners, organisations and
+  // Ask Alfred (spec §3): the chip names owners, organisations and
   // accounts from this read's options on the Board. Opening a card narrows
   // nothing (plan Decision 8).
   useReportPipelineOptions(kind.key, options);

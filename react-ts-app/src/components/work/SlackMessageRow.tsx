@@ -8,13 +8,15 @@ import { useSubmitOnce } from '../plans/useSubmitOnce';
 import { BUTTON, FORM_ALERT, FORM_OK, INPUT, NUM, QUIET, TYPE } from '../ui';
 import type { Settle } from './FeedDecideRows';
 import { handedToText } from '../../features/work/feed';
+import { CHOICE, askDraft } from '../../features/agents/messageChoice';
+import { askAbout } from './askAbout';
 import { FeedRowMeta, KIND_ICON, ROW_FOCUS } from './FeedRowParts';
 
 const AREA = `${INPUT} min-h-20 py-2`;
 const SECTION = 'flex max-w-[68ch] flex-col gap-1.5 border-t border-line-subtle pt-2';
 
-/** A Slack message the person sent to Revenact themselves (connections spec
- *  2026-10-16 §3, Send to Revenact): the agent's one-line summary, who sent
+/** A Slack message the person sent to Alfred themselves (connections spec
+ *  2026-10-16 §3, Send to Alfred): the agent's one-line summary, who sent
  *  it, the message itself, the customer's context, and its two things, each
  *  one click (owner, 2026-10-16): the drafted Jira issue and the drafted,
  *  editable reply to the sender, or both at once (the issue first, so the
@@ -229,6 +231,10 @@ export function SlackMessageRow({
               {SLACK_ROW.BOTH}
             </button>
           ) : null}
+          {/* Slack message choices (CH-5): any message, matched to a customer or not, can be talked through. */}
+          <button type="button" onClick={() => askAbout(askDraft(d.sender, d.text || d.excerpt), item.record?.name ?? null)} aria-describedby={titleId} className={BUTTON}>
+            {CHOICE.CHAT}
+          </button>
           {d.permalink ? (
             <a href={d.permalink} target="_blank" rel="noreferrer" aria-describedby={titleId} className={BUTTON}>
               <ExternalLink className="h-4 w-4" aria-hidden="true" />

@@ -155,8 +155,7 @@ class SlackLinkRouteTests(OutsideFixture):
     def test_an_account_in_another_slack_workspace_is_refused_and_revoked(self):
         self.assertEqual(
             slack_link_views.OTHER_TEAM,
-            "Your Slack account is in a different Slack workspace"
-            " from Revenact's Slack connection.",
+            "Your Slack account is in a different Slack workspace from Alfred's Slack connection.",
         )
         self.api.authed_team = "T0OTHER"
         client, query = self.start(self.csm)

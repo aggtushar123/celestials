@@ -83,7 +83,7 @@ describe('StoryStream (spec §1.6 "Stream")', () => {
     // An organisation's own item says nothing of the organisation (spec §7).
     expect(within(row('call:12')).queryByText('Organization')).toBeNull();
     expect(within(row('call:12')).getByText('The admin left and usage fell. Agreed a retraining session.')).toBeInTheDocument();
-    // Logged in Revenact: no "via".
+    // Logged in Alfred: no "via".
     expect(within(row('call:12')).getByText('Call · Carl CSM')).toBeInTheDocument();
     expect(within(row('ticket:88')).getByText('Ticket · Sam Admin · via Zendesk')).toBeInTheDocument();
     expect(within(row('health:3')).getByText('Health change')).toBeInTheDocument();
@@ -122,7 +122,7 @@ describe('StoryStream (spec §1.6 "Stream")', () => {
     clipSummaries();
     const onDay = { occurred_at: '2026-09-20T00:00:00+00:00', all_day: true };
     const items: StoryItem[] = [
-      { ...STORY_ITEMS[0], id: 59, title: 'Logged email', summary: 'Typed in Revenact.', source: 'revenact', link: { thread_id: null, url: null } },
+      { ...STORY_ITEMS[0], id: 59, title: 'Logged email', summary: 'Typed in Alfred.', source: 'revenact', link: { thread_id: null, url: null } },
       { ...STORY_ITEMS[1], id: 60, title: 'Recorded call', link: { thread_id: null, url: 'http://rec.example/60' } },
       { ...STORY_ITEMS[3], ...onDay, id: 61, kind: 'note', title: 'Odd link', summary: 'x', link: { thread_id: null, url: 'javascript:alert(1)' } },
       { ...STORY_ITEMS[3], id: 62, kind: 'task', title: 'Bare task', summary: '', link: { thread_id: null, url: null } },

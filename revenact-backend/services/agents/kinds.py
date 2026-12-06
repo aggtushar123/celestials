@@ -118,7 +118,7 @@ class Kind:
     texts: Callable | None = None
     #: Can't be undone once it ran (contract §3).
     irreversible: bool = False
-    #: Acts outside Revenact: always irreversible and always Ask (D21).
+    #: Acts outside Alfred: always irreversible and always Ask (D21).
     outside: bool = False
     #: The payload keys a person may change in the bundle panel (D11).
     editable: tuple = ()

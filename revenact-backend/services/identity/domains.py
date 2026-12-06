@@ -185,7 +185,7 @@ class StaffVerifyRefused(Exception):
 
 
 def verify_by_staff(domain: OrganizationDomain, *, reason: str, request=None, actor=None) -> bool:
-    """Revenact staff vouch for a domain that cannot carry a TXT record.
+    """Alfred staff vouch for a domain that cannot carry a TXT record.
 
     A Google-owned `*.onworkspace.com` address is the case: the company runs
     the Workspace but nobody can publish DNS there. Staff check ownership out

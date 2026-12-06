@@ -93,7 +93,7 @@ export function List() {
   const options = portfolio.data?.filters ?? null;
   const failed = !portfolio.data && portfolio.error !== null;
   const countLine = useFilterCount(params, options, portfolio.data?.count ?? null, portfolio.total, failed);
-  // Ask Revenact (spec §3): the chips name owners and products from this
+  // Ask Alfred (spec §3): the chips name owners and products from this
   // read's options, and an opened row narrows the next question to it.
   useReportPortfolioOptions(options);
   useAskFocusOnOpen(openRow?.id ?? null);

@@ -89,7 +89,7 @@ Create `services/agents/tests/test_outside_kinds.py`:
 ```python
 """Outside kinds are always Ask (contract D21, §2): the grid reads Ask
 whatever is stored, shows the kind locked, and refuses auto or never. No
-D1 kind acts outside Revenact, so a test-only kind stands in."""
+D1 kind acts outside Alfred, so a test-only kind stands in."""
 
 import dataclasses
 from unittest.mock import patch
@@ -193,7 +193,7 @@ At the end of the `Kind` dataclass add:
 ```python
     #: Can't be undone once it ran (contract §3).
     irreversible: bool = False
-    #: Acts outside Revenact: always irreversible and always Ask (D21).
+    #: Acts outside Alfred: always irreversible and always Ask (D21).
     outside: bool = False
     #: The payload keys a person may change in the bundle panel (D11).
     editable: tuple = ()
@@ -2493,7 +2493,7 @@ class Refused(Exception):
 
 
 def _name(user):
-    return "Revenact" if user is None else user.name
+    return "Alfred" if user is None else user.name
 
 
 def ran_sentence(bundle, now):
@@ -2518,7 +2518,7 @@ def conflict(bundle, reader, now):
         rejecter = (
             bundle.steps.exclude(decided_by=None).values_list("decided_by__name", flat=True).first()
         )
-        body = {"code": "BUNDLE_REJECTED", "detail": f"{rejecter or 'Revenact'} rejected this."}
+        body = {"code": "BUNDLE_REJECTED", "detail": f"{rejecter or 'Alfred'} rejected this."}
     elif bundle.status == B.EXPIRED:
         reason = (
             bundle.steps.exclude(expired_reason="").values_list("expired_reason", flat=True).first()

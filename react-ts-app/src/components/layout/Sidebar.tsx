@@ -134,8 +134,8 @@ export function Sidebar({ isOpen = false, onClose = () => {} }: { isOpen?: boole
       >
         {/* Header section with Logo, and the phone-only close button */}
         <div className="flex items-center justify-between md:justify-center h-[60px] shrink-0 mt-3 mb-6 px-2">
-          <div className="w-8 h-8 shrink-0 bg-brand rounded-[8px] shadow-sm flex items-center justify-center text-on-brand font-extrabold text-[15px] tracking-tighter" aria-label="Revenact">
-            R
+          <div className="w-8 h-8 shrink-0 bg-brand rounded-[8px] shadow-sm flex items-center justify-center text-on-brand font-extrabold text-[15px] tracking-tighter" aria-label="Alfred">
+            A
           </div>
           <button
             type="button"

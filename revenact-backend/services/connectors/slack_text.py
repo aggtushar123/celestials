@@ -1,6 +1,6 @@
 """Slack's message markup read as the person saw it in Slack: people by name,
 channels by name, links with their address, common emoji as emoji. Used by
-Send to Revenact (Connections spec §3) before a message is summarised and
+Send to Alfred (Connections spec §3) before a message is summarised and
 kept, so the Work item reads like the message, not like Slack's wire format."""
 
 import re

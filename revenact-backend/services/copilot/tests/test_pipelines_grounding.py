@@ -348,7 +348,7 @@ class DigestTests(GroundingFixture):
     def test_the_prompt_confines_the_answer_and_names_the_page(self):
         prompt = pipelines_system_prompt("Be concise.", self.ground(self.context()).summary)
 
-        self.assertIn("You are Ask Revenact, the assistant on the Revenact Pipelines page", prompt)
+        self.assertIn("You are Ask Alfred, the assistant on the Alfred Pipelines page", prompt)
         self.assertIn("Answer only from that data", prompt)
         self.assertIn("\n\nPipelines data:\n<dashboard_data>\n", prompt)
 

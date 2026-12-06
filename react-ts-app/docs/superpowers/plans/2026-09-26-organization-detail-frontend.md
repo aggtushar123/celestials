@@ -52,9 +52,9 @@
 | 8 | Six tabs; the Accounts tab is not among them. | The Accounts tab holds account Add/Edit (`AccountFormModal`), a banner, a spreadsheet table with dead controls and a drill to `/accounts/:id`, which falls back to mock data on refresh (spec §6). | The Accounts tab goes, but no account detail is lost (**owner's decision, 2026-09-26**). The chips stay on the Story tab as the filter; the chip row ends with **Add account** (`AccountFormModal` create, then the accounts reload) and, while an account chip is chosen, **Edit <account>** (`AccountFormModal` edit). The Details tab opens with an **Accounts** section (`AccountsSection`, Task 15): one list item per connected account, not a table, with its name linking to `/accounts/:id`, owner, domain, pulse dots, "AI n" with the AI label and the AI reason (every one a field `GET /customers/{id}/accounts/` serves; `Account` gains the served `ai_pulse_value`), Edit on each and Add account, with designed loading, error and empty states. `/accounts/:id` still falls back to mock data on refresh (spec §6); that page is its own work. |
 | 9 | "Success Plans, Custom Objects and Canvases become tabs when built." | Custom Objects and Canvas List are real tabs today; `/accounts/:id` renders the same components. | They leave this page with the rest of the old tab bar. `CustomObjectsTab` and `CanvasListTab` stay in `components/shared/` for `/accounts/:id`. |
 | 10 | §2 names the story fields but not their values. | The backend plan (`2026-09-26-organization-story-backend.md`) and its code on `feat/organization-story` (`services/organizations/story/params.py`, `cursor.py`, `items.py`, `health.py`, `scope.py`, `sources.py`, `attention.py`, `build.py`, and `OrganizationStoryView` in `views.py`, commit f2cf6b0) fix them; the code wins where the two differ. | Task 1 mirrors the backend exactly. `kind` ∈ {activity, calendar_event, call, email, health, note, survey, task, ticket} (a Call is its own kind, its `summary` is `Call.summary`); groups: conversations = activity, call, email, calendar_event; tickets = ticket; tasks = task, note; feedback = survey; health = health. `id` is the record's own pk (unique with `kind`). `source` is the provider in lower case: a connector's (`zendesk`, `jira`, `freshdesk`, `webhook`, `intercom`, `salesforce`, `hubspot`, `slack`, `gmail`, `ms_teams`, `zoom`, `github`, `figma`), a mailbox's (`google`, `microsoft`, `imap`), or `revenact` for anything logged in the app; the page names it with `sourceName`. `occurred_at` is always an ISO 8601 UTC timestamp; `all_day: true` marks a date-only record (activity, calendar event, ticket, note, survey, health), whose date is the date part of `occurred_at` (midnight UTC), not a moment. `actor` is `{id, name}` with `id` a user id when the row links a user and `null` when only a name is stored, or `null` (activity, calendar event, survey, health). `link` is `{thread_id, url}`: `thread_id` is an email's thread (null when blank); `url` is a ticket's `external_url` or a call's `recording_url`, sent only when it starts with `http://` or `https://`, else null. `attention` (`story/attention.py`) is exactly `{renewal: {date, days, overdue} \| null, tickets: {count, oldest_days} \| null, overdue_tasks: {count, oldest_days} \| null, questions: {count} \| null, anomaly: {id, title, first_seen_at, last_seen_at} \| null}`, each null when nothing needs attention: renewal only when overdue or due within 30 days and never for a churned organization; tickets are open High or Critical; `anomaly.title` is always a string (withheld as "Similar reports across 1 of your companies" unless the viewer sees everything). |
-| 11 | Filters: All · Conversations · Tickets · Tasks & notes · Feedback · Health & usage, a Sources picker (exact types) and search. "A source with no real data never appears." | The feed's 13 chips include placeholders (Pulse, Conversations, Revenact Support), a fake Slack filter and browser-only Sessions. | `STORY_GROUPS` and `STORY_KINDS` (Task 1) list only the nine real kinds. The Sources picker offers the chosen group's kinds that have data (`counts.by_kind[kind] > 0`, the backend's answer to "a source with no real data never appears in Sources"), plus any already chosen; choosing a group drops sources outside it. `group`, `source` and `q` live in the URL too, so a filtered story survives refresh and Back; search writes `q` 300ms after typing stops (or on Enter), with `replace`. Filters with a zero count still show. |
+| 11 | Filters: All · Conversations · Tickets · Tasks & notes · Feedback · Health & usage, a Sources picker (exact types) and search. "A source with no real data never appears." | The feed's 13 chips include placeholders (Pulse, Conversations, Alfred Support), a fake Slack filter and browser-only Sessions. | `STORY_GROUPS` and `STORY_KINDS` (Task 1) list only the nine real kinds. The Sources picker offers the chosen group's kinds that have data (`counts.by_kind[kind] > 0`, the backend's answer to "a source with no real data never appears in Sources"), plus any already chosen; choosing a group drops sources outside it. `group`, `source` and `q` live in the URL too, so a filtered story survives refresh and Back; search writes `q` 300ms after typing stops (or on Enter), with `replace`. Filters with a zero count still show. |
 | 12 | "+ Add: Log activity, New task, New note, Log survey. These are the existing create flows." | Each flow is an inline form toggled inside its own tab (`TasksTab`, `NotesTab`, `SurveysTab`, `CallSenseTab`). `Activity` has no create endpoint (`CustomerActivityListView` is list-only; backend pre-flight 22). A call create endpoint does exist: `_CallListView` is a `ListCreateAPIView` behind `POST /customers/{id}/calls/` and `POST /customers/{id}/accounts/{account_id}/calls/`, which CallSense's "Log a call" uses. | Task 12 lifts each form out as an exported component (`TaskForm`, `NoteForm`, `CallForm`, `LogSurveyForm`), leaving the tabs' behaviour and labels unchanged. `AddFlow` (Task 13) shows the chosen one in a `Sheet`; the menu reads **Log a call · New task · New note · Log survey**. It creates on the organization, or on the chosen account when an account chip is active. On success the sheet closes, the story reloads and a polite status says "Added to the story." |
-| 13 | "Opening an email shows its thread." | `EmailThreadPanel` invents a kickoff message for every logged email (`buildThread`), loads pravatar avatars, and its Reply, Forward, quick-reply and emoji controls do nothing. | The backend has no thread endpoint; it adds `thread=<thread_id>` to the story (backend pre-flight 14): that thread's emails only, across the organization and its accounts, under the same rules, newest first; it narrows `items`, not `counts` or `attention`. A new `EmailThread` (Task 11) reads `GET /organizations/{id}/story/?thread=<link.thread_id>&limit=100` (every page, through `fetchThread`) and shows the messages oldest first, each with its sender (`actor`), time and summary (the backend's one-line, 240-character `summary`; the full message stays in Communications). An email whose `link.thread_id` is null (logged in Revenact) has no thread and opens in place like any other item. No reply controls on this page; replying stays in Communications. `EmailThreadPanel` stays for `/accounts/:id`. |
+| 13 | "Opening an email shows its thread." | `EmailThreadPanel` invents a kickoff message for every logged email (`buildThread`), loads pravatar avatars, and its Reply, Forward, quick-reply and emoji controls do nothing. | The backend has no thread endpoint; it adds `thread=<thread_id>` to the story (backend pre-flight 14): that thread's emails only, across the organization and its accounts, under the same rules, newest first; it narrows `items`, not `counts` or `attention`. A new `EmailThread` (Task 11) reads `GET /organizations/{id}/story/?thread=<link.thread_id>&limit=100` (every page, through `fetchThread`) and shows the messages oldest first, each with its sender (`actor`), time and summary (the backend's one-line, 240-character `summary`; the full message stays in Communications). An email whose `link.thread_id` is null (logged in Alfred) has no thread and opens in place like any other item. No reply controls on this page; replying stays in Communications. `EmailThreadPanel` stays for `/accounts/:id`. |
 | 14 | "Other items open their existing detail." | Tasks, notes, activities, calendar events and health changes have no detail page; a ticket has its `external_url`, a call its `recording_url`; surveys are edited on `/surveys`. | A non-email item's title toggles it open in place (the full summary) and, when the server sends `link.url`, an "Open in <source>" link (external, new tab, `rel="noopener noreferrer"`, `http(s)://` only, as the backend already guarantees). The backend sends no in-app paths, so there are no in-app links. |
 | 15 | Calls carry their CallSense summary. | CallSense is a feed sub-tab listing calls with recording, participants and transcript. | The story shows a call's summary (the backend's `summary`). The full CallSense list moves to the **Files** tab under a "Calls" heading, beside the files, as "current content". |
 | 16 | Knowledge is today's Company View. | Headlines (an AI digest with Regenerate) and AI attributes are real and have no place in the six tabs. | Headlines go under Company View on the Knowledge tab. `AIAttributesPanel` goes under the six panels on the Details tab. |
@@ -189,7 +189,7 @@ describe('story groups and kinds (spec §1.6 and "Where today\'s 13 feed filters
     expect(offeredSources('tasks', null, [])).toEqual(['task', 'note']);
   });
 
-  it('names where a record came from, and nothing for a record logged in Revenact', () => {
+  it('names where a record came from, and nothing for a record logged in Alfred', () => {
     expect(sourceName('zendesk')).toBe('Zendesk');
     expect(sourceName('google')).toBe('Gmail');
     expect(sourceName('ms_teams')).toBe('Microsoft Teams');
@@ -402,7 +402,7 @@ export const GROUP_KEYS: StoryGroup[] = ['conversations', 'tickets', 'tasks', 'f
 
 /** Every exact kind the story reads today, with its group (spec §1, "Where
  *  today's 13 feed filters go"). A source with no real data (Slack, in-app
- *  conversations, Revenact Support) is not listed until it is real. */
+ *  conversations, Alfred Support) is not listed until it is real. */
 export const STORY_KINDS: { kind: StoryKind; label: string; group: StoryGroup }[] = [
   { kind: 'call', label: 'Calls', group: 'conversations' },
   { kind: 'activity', label: 'Activities', group: 'conversations' },
@@ -457,7 +457,7 @@ export function offeredSources(
 
 /** Where a record came from, in words: the provider values of the backend's
  *  `Connector.Provider` and `MailboxConnection.Provider`. A record logged in
- *  Revenact names no source (''); an unknown provider reads as it came. */
+ *  Alfred names no source (''); an unknown provider reads as it came. */
 const SOURCE_NAMES: Record<string, string> = {
   revenact: '',
   zendesk: 'Zendesk',
@@ -3892,7 +3892,7 @@ describe('StoryStream (spec §1.6 "Stream")', () => {
     expect(within(row('email:41')).getByText('Email · Dana Buyer · via Gmail')).toBeInTheDocument();
     expect(within(row('call:12')).getByText('Organization')).toBeInTheDocument();
     expect(within(row('call:12')).getByText('The admin left and usage fell. Agreed a retraining session.')).toBeInTheDocument();
-    // Logged in Revenact: no "via".
+    // Logged in Alfred: no "via".
     expect(within(row('call:12')).getByText('Call · Carl CSM')).toBeInTheDocument();
     expect(within(row('ticket:88')).getByText('Ticket · Sam Admin · via Zendesk')).toBeInTheDocument();
     expect(within(row('health:3')).getByText('Health change')).toBeInTheDocument();
@@ -3927,7 +3927,7 @@ describe('StoryStream (spec §1.6 "Stream")', () => {
   it('opens an email with no thread in place, links only http(s), and has no toggle with nothing to show', async () => {
     const onDay = { occurred_at: '2026-09-20T00:00:00+00:00', all_day: true };
     const items: StoryItem[] = [
-      { ...STORY_ITEMS[0], id: 59, title: 'Logged email', summary: 'Typed in Revenact.', source: 'revenact', link: { thread_id: null, url: null } },
+      { ...STORY_ITEMS[0], id: 59, title: 'Logged email', summary: 'Typed in Alfred.', source: 'revenact', link: { thread_id: null, url: null } },
       { ...STORY_ITEMS[1], id: 60, title: 'Recorded call', link: { thread_id: null, url: 'http://rec.example/60' } },
       { ...STORY_ITEMS[3], ...onDay, id: 61, kind: 'note', title: 'Odd link', summary: 'x', link: { thread_id: null, url: 'javascript:alert(1)' } },
       { ...STORY_ITEMS[3], id: 62, kind: 'task', title: 'Bare task', summary: '', link: { thread_id: null, url: null } },
@@ -7683,7 +7683,7 @@ with:
    (`ChurnOrganizationModal`). A tile jumps to its Details panel; Health opens
    its breakdown. An id that is not a number, or one the viewer cannot see,
    says "Organization not found".
-6. Ask Revenact on this page is delivery 3 of that spec; there is no Ask link
+6. Ask Alfred on this page is delivery 3 of that spec; there is no Ask link
    here meanwhile.
 ```
 
@@ -7701,13 +7701,13 @@ chips.
 In the placeholders table, replace:
 ```markdown
 | Success Plans tab on both detail pages | "Coming Soon" |
-| Activity feed: Pulse, Conversations, Revenact Support | "coming soon" |
+| Activity feed: Pulse, Conversations, Alfred Support | "coming soon" |
 | Activity feed: search box, "Add Action", filter icon | No handler |
 ```
 with:
 ```markdown
 | Success Plans tab on the account page | "Coming Soon" |
-| Account page feed: Pulse, Conversations, Revenact Support | "coming soon" |
+| Account page feed: Pulse, Conversations, Alfred Support | "coming soon" |
 | Account page feed: search box, "Add Action", filter icon | No handler |
 ```
 

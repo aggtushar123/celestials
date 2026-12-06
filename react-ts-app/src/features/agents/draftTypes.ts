@@ -1,5 +1,5 @@
 // Reply drafts (Agents delivery 2 contract, "Reply drafts:
-// /communications/drafts/"). A draft is a Revenact row: no provider holds
+// /communications/drafts/"). A draft is an Alfred row: no provider holds
 // it. No em dash.
 import type { PersonRef } from '../work/workTypes';
 import type { ActionRecord, AgentKind } from './agentTypes';
@@ -24,7 +24,7 @@ export interface TicketDraftSource {
   id: number;
   number: string;
   title: string;
-  /** Null, with `source_name`, for a ticket raised in Revenact. */
+  /** Null, with `source_name`, for a ticket raised in Alfred. */
   external_url: string | null;
   source_name: string | null;
 }

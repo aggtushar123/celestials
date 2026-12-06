@@ -1,12 +1,12 @@
-# Revenact product documents
+# Alfred product documents
 
-Six reference documents describing Revenact as it exists. Each lives next to the
+Six reference documents describing Alfred as it exists. Each lives next to the
 code it describes: the two frontend ones are here, the other four are in
 `revenact-backend/docs/product/`.
 
 | # | Document | Repository | Answers |
 |---|---|---|---|
-| 1 | [PRD](../../revenact-backend/docs/product/01-prd.md) | backend | Who Revenact is for, what it solves, what is built, what is next |
+| 1 | [PRD](../../revenact-backend/docs/product/01-prd.md) | backend | Who Alfred is for, what it solves, what is built, what is next |
 | 2 | [TRD](../../revenact-backend/docs/product/02-trd.md) | backend | Architecture, stack, security, deployment, non-functional requirements |
 | 3 | [UI/UX Design](03-ui-ux-design.md) | **here** | Design system, components, interaction rules, accessibility bar, design debt |
 | 4 | [App Flow](04-app-flow.md) | **here** | Every route and user journey, with the files and endpoints involved |

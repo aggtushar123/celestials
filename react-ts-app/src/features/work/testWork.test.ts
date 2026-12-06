@@ -149,7 +149,7 @@ describe('stubWork: delivery 2 (contract 2026-10-07-work-recommended-api.md)', (
       assignee: { id: 1, name: 'Alice', active: true },
     });
     const task = tasks.get(answer.task.id)!;
-    expect(task.description).toBe('Recommended by Revenact:\n- Renews in 9 days\n- Renewal date 16 Oct');
+    expect(task.description).toBe('Recommended by Alfred:\n- Renews in 9 days\n- Renewal date 16 Oct');
     expect(task.events.map((event) => event.kind)).toEqual(['created', 'recommended']);
     expect((await post('/work/recommendations/5/dismiss/', { reason: 'not_relevant' })).body).toEqual({
       code: 'ALREADY_DECIDED',
@@ -185,7 +185,7 @@ describe('stubWork: delivery 2 (contract 2026-10-07-work-recommended-api.md)', (
     });
     const saved = (await patch('/work/settings/', { recommend_to: 'owner', sources: { health_drop: { enabled: false, drop: 1.25 } } })).body as WorkSettings;
     expect(saved.recommend_to).toBe('owner');
-    expect(saved.sources.health_drop).toEqual({ enabled: false, drop: 1.3, window_days: 14 });
+    expect(saved.sources.health_drop).toEqual({ enabled: false, drop: 1.3, window_days: 14, quiet_days: 30 });
     expect(settings.recommend_to).toBe('owner');
     expect((await post('/work/recommendations/refresh/')).body).toEqual({ created: 2, updated: 5, expired: 1, unrouted: 0, notified: 2, failed: [] });
     vi.unstubAllGlobals();

@@ -6,7 +6,7 @@ Agreed with the owner on 2026-09-29.
 
 `/accounts` is a five-column table with stat cards: account, organisation, owner, lifecycle and health. Most of what an account carries never shows. `/accounts/:id` is the old tabbed page: General, Company View, Organizations, Contacts, Pipelines, Custom Objects, Success Plans and Canvas List, with a pinned-attributes panel.
 
-The Organizations pages and Contacts have since been redesigned: portfolio rows instead of a table, filters in the URL, the organisation's story, and the ✦ Ask rail. The owner chose to **mirror Organizations** (2026-09-29). The Accounts list and Board become a portfolio, `/accounts/:id` becomes the account's story, and Ask Revenact follows.
+The Organizations pages and Contacts have since been redesigned: portfolio rows instead of a table, filters in the URL, the organisation's story, and the ✦ Ask rail. The owner chose to **mirror Organizations** (2026-09-29). The Accounts list and Board become a portfolio, `/accounts/:id` becomes the account's story, and Ask Alfred follows.
 
 The owner's standing rules apply: app-ready (phones included), never spreadsheet-like, and no information lost.
 
@@ -61,7 +61,7 @@ Every account field appears exactly once:
 |---|---|
 | Commercial | ARR; renewal date on a timeline with a "today" marker, danger-coloured when overdue |
 | Voice of the customer | NPS (promoter/passive/detractor bar), CSAT, AI pulse reason as a quote |
-| Profile | Revenact ID, domain, industry, email, phone, address, organisation(s) as links |
+| Profile | Alfred ID, domain, industry, email, phone, address, organisation(s) as links |
 | History | Created, updated, pulse recorded on |
 
 These fields sit in the row header rather than a panel: name, owner, lifecycle, health, pulse (AI and CSM), ARR, renewal.
@@ -143,7 +143,7 @@ Two-line cards, the opened row as a bottom sheet, and 44px targets. Layouts for 
   - Only records with `account_id` = this account are included.
 - **The `/accounts/<id>/…` endpoints** (contacts, opportunities, risks, files, calls, surveys, tasks, notes, canvases) serve the tabs and the create flows. An account filter or field is added only where one is missing.
 
-## 3. Ask Revenact on Accounts (delivery 3)
+## 3. Ask Alfred on Accounts (delivery 3)
 
 The ✦ rail and pill on the list, the Board and the account page. There is one conversation across all three, as on Organizations.
 
@@ -154,7 +154,7 @@ The ✦ rail and pill on the list, the Board and the account page. There is one 
   - An account or item the asker cannot open is a 400 that reads the same whether it exists or not.
   - Record text is fenced as untrusted.
   - Shared replies snapshot the customer ids, every account covered, and every record quoted (`grounded_records`) and ticket counted. A mentioned-only reader who cannot see them all has the reply withheld; the check fails closed.
-  - It is its own `accounts` surface and purpose, "Ask Revenact on Accounts", with a `Skill`.
+  - It is its own `accounts` surface and purpose, "Ask Alfred on Accounts", with a `Skill`.
 - **Frontend:** `AccountsAskLayout` wraps the three routes with one `AskProvider`, using the shared `AskRail`, pill and sheet. History reopens `/accounts?<filters>`, `/accounts/board?<filters>` or `/accounts/:id`.
 
 ## 4. Delivery

@@ -162,7 +162,7 @@ DEMO_CUSTOMER_EMAILS = [
     },
     {
         "customer_name": "Notion Labs",
-        "subject": "Welcome to Revenact — Onboarding Kickoff",
+        "subject": "Welcome to Alfred — Onboarding Kickoff",
         "sender_name": "Edgar Holmes",
         "recipient_name": "Notion Team",
         "body": "Excited to get Notion Labs onboarded — kickoff call scheduled for next week.",

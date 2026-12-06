@@ -13,14 +13,14 @@ import { resetViewport } from '../test/viewport';
 // the view's own default (backend ruling).
 const where = () => new URL(`http://x${screen.getByTestId('where').textContent}`);
 const views = () => screen.getByRole('navigation', { name: 'Organizations views' });
-const rail = () => screen.getByRole('complementary', { name: 'Ask Revenact' });
-const composer = () => screen.getByPlaceholderText('Ask Revenact');
+const rail = () => screen.getByRole('complementary', { name: 'Ask Alfred' });
+const composer = () => screen.getByPlaceholderText('Ask Alfred');
 
 // lifecycle is the Board's own default group, so it is left out here.
 const origin = { surface: 'organizations', view: 'board', filters: { owner: '2' }, labels: ['Owner: Carl CSM'] };
 const earlier = { id: 9, title: 'Which renewals slipped?', created_at: '', updated_at: '', origin };
 
-describe('Ask Revenact on Organizations', () => {
+describe('Ask Alfred on Organizations', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
     resetViewport();

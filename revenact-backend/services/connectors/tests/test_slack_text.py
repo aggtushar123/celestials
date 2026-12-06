@@ -1,4 +1,4 @@
-"""Slack's message markup read as the person saw it (Send to Revenact,
+"""Slack's message markup read as the person saw it (Send to Alfred,
 2026-10-16 live test: the Work item showed ":wave: Hi <@U0C9D7CCLQJ>")."""
 
 from django.test import SimpleTestCase

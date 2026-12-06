@@ -10,8 +10,8 @@ describe('OrganizationsFrame', () => {
   });
 
   it('puts a rail beside the content when given one', () => {
-    render(<OrganizationsFrame rail={<aside aria-label="Ask Revenact" />}><p>List</p></OrganizationsFrame>);
-    const rail = screen.getByRole('complementary', { name: 'Ask Revenact' });
+    render(<OrganizationsFrame rail={<aside aria-label="Ask Alfred" />}><p>List</p></OrganizationsFrame>);
+    const rail = screen.getByRole('complementary', { name: 'Ask Alfred' });
     expect(screen.getByText('List').parentElement!.nextElementSibling).toBe(rail);
   });
 

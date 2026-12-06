@@ -20,8 +20,8 @@ K = AgentAction.Kind
 LINK = "/settings/connections"
 SLACK_GONE = "The Slack connection this posts through is gone."
 SLACK_RECONNECT = "Reconnect Slack to post this."
-SLACK_ALLOW = "Allow Revenact to post in Slack."
-SLACK_ASK = "Ask an admin to allow Revenact to post in Slack."
+SLACK_ALLOW = "Allow Alfred to post in Slack."
+SLACK_ASK = "Ask an admin to allow Alfred to post in Slack."
 JIRA_GONE = "The Jira connection this uses is gone."
 JIRA_RECONNECT = "Reconnect Jira to do this."
 JIRA_ALLOW = "Allow agents to act in Jira."
@@ -133,12 +133,12 @@ def blocked(step, reader):
         name = payload.get("channel_name")
         return Blocked(f"You can't post in {f'#{name}' if name else channel_name(connector)}.")
     if slack and payload.get("unsynced") and payload.get("channel_private"):
-        # SOC2:AUTH-02 only an admin posts in a private channel Revenact doesn't read (R2D2-15)
+        # SOC2:AUTH-02 only an admin posts in a private channel Alfred doesn't read (R2D2-15)
         if not reader.has_capability(Capability.MANAGE_INTEGRATIONS):
             name = payload.get("channel_name")
             where = f"#{name}" if name else "the channel"
             return Blocked(
-                f"Only an admin can post in {where}, a private channel Revenact doesn't read.",
+                f"Only an admin can post in {where}, a private channel Alfred doesn't read.",
                 link=None,
             )
     return None

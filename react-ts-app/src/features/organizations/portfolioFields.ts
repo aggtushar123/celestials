@@ -109,7 +109,7 @@ const defs: Record<ColumnId, Def> = {
   cesPercentage: { label: 'CES', short: 'CES', place: 'voice', value: (r) => pct(r.details.voice.ces_percentage) },
   aiPulseReason: { label: 'AI pulse reason', short: 'Why', place: 'voice', value: (r) => text(r.details.voice.ai_pulse_reason) },
 
-  revenactId: { label: 'Revenact ID', short: 'ID', place: 'profile', value: (r) => String(r.details.profile.revenact_id) },
+  revenactId: { label: 'Alfred ID', short: 'ID', place: 'profile', value: (r) => String(r.details.profile.revenact_id) },
   domain: { label: 'Domain', short: 'Domain', place: 'profile', value: (r) => text(r.details.profile.domain) },
   nameAddress: { label: 'Address', short: 'Address', place: 'profile', value: (r) => text(r.details.profile.address) },
   topSourceChannel: { label: 'Top source channel', short: 'Source', place: 'profile', value: (r) => text(r.details.profile.top_source_channel) },

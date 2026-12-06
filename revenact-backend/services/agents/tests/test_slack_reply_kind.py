@@ -119,7 +119,7 @@ class SlackReplyTests(OutsideFixture):
             bad.json(),
             {
                 "steps": {
-                    str(self.step.pk): {"connector_id": ["Choose a Slack channel Revenact reads."]}
+                    str(self.step.pk): {"connector_id": ["Choose a Slack channel Alfred reads."]}
                 }
             },
         )
@@ -140,7 +140,7 @@ class SlackReplyTests(OutsideFixture):
         self.step.refresh_from_db()
         self.assertEqual(
             (self.step.status, self.step.error),
-            ("failed", "Ask an admin to allow Revenact to post in Slack."),
+            ("failed", "Ask an admin to allow Alfred to post in Slack."),
         )
         self.assertEqual(self.slack.posts, [])
 
@@ -331,19 +331,17 @@ class UnsyncedChannelTests(OutsideFixture):
             },
         )
         self.assertEqual(refused(self.csm, 6), ["Choose a Slack channel from the list."])
-        self.assertEqual(
-            refused(self.csm, f"{pk + 99}"), ["Choose a Slack channel Revenact reads."]
-        )
+        self.assertEqual(refused(self.csm, f"{pk + 99}"), ["Choose a Slack channel Alfred reads."])
         # An existing Slack connector Carl can't read (another department's channel).
         theirs = self.slack_connector(department="engineering", channel="C0ENG", name="eng")
         self.assertEqual(
-            refused(self.csm, str(theirs.pk)), ["Choose a Slack channel Revenact reads."]
+            refused(self.csm, str(theirs.pk)), ["Choose a Slack channel Alfred reads."]
         )
         self.assertEqual(
-            refused(self.csm, f"{theirs.pk}:C0ESCALATE"), ["Choose a Slack channel Revenact reads."]
+            refused(self.csm, f"{theirs.pk}:C0ESCALATE"), ["Choose a Slack channel Alfred reads."]
         )
         self.assertEqual(
-            refused(self.csm, f"{pk}:C0NOPE"), ["Choose a channel the Revenact app is in."]
+            refused(self.csm, f"{pk}:C0NOPE"), ["Choose a channel the Alfred app is in."]
         )
         # A channel another connection of the workspace syncs is its row alone (R2D2-15).
         self.api.names["C0ENG"] = "eng"
@@ -351,13 +349,13 @@ class UnsyncedChannelTests(OutsideFixture):
         self.api.members.add("C0ENG")
         cache.clear()
         self.assertEqual(
-            refused(self.csm, f"{pk}:C0ENG"), ["Choose a channel the Revenact app is in."]
+            refused(self.csm, f"{pk}:C0ENG"), ["Choose a channel the Alfred app is in."]
         )
         # The thread's own channel is a synced row of the connection (SC3-18).
         self.assertEqual(self.save(self.csm, f"{pk}:C0SUPPORT").status_code, 200)
         self.assertEqual(
             refused(self.csm, f"{pk}:G0LEADS"),
-            ["Only an admin can choose a private channel Revenact doesn't read."],
+            ["Only an admin can choose a private channel Alfred doesn't read."],
         )
         self.assertEqual(self.save(self.admin, f"{pk}:G0LEADS").status_code, 200)
 
@@ -401,7 +399,7 @@ class UnsyncedChannelTests(OutsideFixture):
         answer = self.save(self.csm, f"{self.support.pk}:C0ESCALATE")
         self.assertEqual(
             answer.json()["steps"][str(self.step.pk)]["channel_choice"],
-            ["Choose a channel the Revenact app is in."],
+            ["Choose a channel the Alfred app is in."],
         )
 
     def test_a_channel_a_legacy_connector_syncs_since_the_choice_refuses_the_run(self):
@@ -429,7 +427,7 @@ class UnsyncedChannelTests(OutsideFixture):
         step = bundle["steps"][0]
         self.assertEqual(
             step["disabled_reason"],
-            "Only an admin can post in #leads, a private channel Revenact doesn't read.",
+            "Only an admin can post in #leads, a private channel Alfred doesn't read.",
         )
         # No link: nothing to fix in Settings; Carl may still reject (D3-10).
         self.assertEqual((step["can_run"], step["disabled_link"]), (False, None))
@@ -442,7 +440,7 @@ class UnsyncedChannelTests(OutsideFixture):
             (self.step.status, self.step.error),
             (
                 "failed",
-                "Only an admin can post in #leads, a private channel Revenact doesn't read.",
+                "Only an admin can post in #leads, a private channel Alfred doesn't read.",
             ),
         )
         self.assertEqual(self.slack.posts, [])

@@ -122,16 +122,18 @@ class DailyCheckTests(SalesReviewFixture):
         self.assertEqual(made.metadata["source"], "meeting")
         self.assertNotIn("Weekly", json.dumps(made.metadata))
 
-    def test_only_titles_with_the_phrase_and_only_tomorrow_in_the_workspace_zone(self):
+    def test_only_titles_with_the_phrase_later_today_or_tomorrow_in_the_workspace_zone(self):
         self.meeting("Pipeline sync")
-        self.meeting("Sales review", day=0, at=time(23, 0))
+        # Already under way at 20:00: too late to prepare for.
+        self.meeting("Sales review", day=0, at=time(19, 0))
+        later = self.meeting("Sales review", day=0, at=time(23, 0))
         self.meeting("Sales review", day=2)
         # 03:00 tomorrow in Kolkata is still today in UTC: the workspace's zone decides.
         early = self.meeting("Sales review", at=time(3, 0))
         self.meeting("Sales review all day", all_day=True)
-        self.assertEqual(self.check()["made"], 1)
-        step = AgentAction.objects.get(kind="report.sales")
-        self.assertEqual(step.payload["meeting_id"], early.pk)
+        self.assertEqual(self.check()["made"], 2)
+        made = AgentAction.objects.filter(kind="report.sales").values_list("payload", flat=True)
+        self.assertEqual({p["meeting_id"] for p in made}, {later.pk, early.pk})
 
     def test_it_is_idempotent_and_one_event_on_two_calendars_is_one_bundle(self):
         from services.mail.tests.gmail_fixtures import google_connection
@@ -189,7 +191,7 @@ class DailyCheckTests(SalesReviewFixture):
         out = StringIO()
         with patch("django.utils.timezone.now", return_value=self.now):
             call_command("deliver_pending", stdout=out)
-        self.assertIn("Sales reviews: 1 report bundle(s) made", out.getvalue())
+        self.assertIn("Meeting preps: 1 bundle(s) made", out.getvalue())
 
 
 class ReadRuleTests(SalesReviewFixture):

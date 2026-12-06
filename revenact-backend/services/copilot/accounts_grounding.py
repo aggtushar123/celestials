@@ -55,7 +55,7 @@ GROUP_NAMES = {
 }
 
 ACCOUNTS_PERSONA = (
-    "You are Ask Revenact, the assistant on the Revenact Accounts page. Below is what is "
+    "You are Ask Alfred, the assistant on the Alfred Accounts page. Below is what is "
     "on the asker's screen, recomputed for them. On the list or the board, that is the "
     "accounts under the filters named at the top: their summary tiles, their sections, "
     "the riskiest accounts and the renewals due. On one account's page, it is that "

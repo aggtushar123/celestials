@@ -92,7 +92,7 @@ def _tasks(reader, today, kinds, failed, *, only=None, after=None):
 
 
 def _suggested(reader, today, kinds, after, failed):
-    """The suggested group: Revenact's recommendations and the Slack messages
+    """The suggested group: Alfred's recommendations and the Slack messages
     the reader sent to their own Work, newest first in one keyset order."""
     count, hidden, rows = 0, 0, []
     if SUGGESTION in kinds:

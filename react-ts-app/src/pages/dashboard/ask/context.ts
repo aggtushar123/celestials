@@ -4,7 +4,7 @@ import { isStoryFocus } from '../../../features/organizations/detailAskContext';
 import { pipelineFocusFor } from '../../../features/pipelines/askContext';
 import type { AskFocus, Conversation, SurfaceContext, SurfaceName } from '../../copilot/types';
 
-/** One page's side of Ask Revenact: which surface it is, where the person is
+/** One page's side of Ask Alfred: which surface it is, where the person is
  *  on it now (null off a real view, e.g. mid-redirect), and how it words a
  *  question's context as a chip. */
 export interface AskSurface {

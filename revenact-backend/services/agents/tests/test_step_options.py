@@ -65,7 +65,7 @@ class StepOptionsTests(OutsideFixture):
         people = self.get(self.assign, "jira_assignees", query="erin").json()["options"]
         self.assertEqual([p["id"] for p in people], ["acc-erin"])
 
-    def test_slack_channels_are_the_ones_revenact_reads(self):
+    def test_slack_channels_are_the_ones_alfred_reads(self):
         escalations = self.slack_connector(channel="C0ESCALATE", name="escalations")
         self.slack_connector(department="engineering", channel="C0ENG", name="eng")
         rows = self.get(self.reply, "slack_channels").json()["options"]

@@ -100,7 +100,7 @@ export function Board() {
   const options = portfolio.data?.filters ?? null;
   const failed = !portfolio.data && portfolio.error !== null;
   const countLine = useFilterCount(params, options, portfolio.data?.count ?? null, portfolio.total, failed);
-  // Ask Revenact (spec §3): chips named from this read's options; an opened
+  // Ask Alfred (spec §3): chips named from this read's options; an opened
   // card (side panel or sheet) narrows the next question to it.
   useReportPortfolioOptions(options);
   useAskFocusOnOpen(openRow?.id ?? null);

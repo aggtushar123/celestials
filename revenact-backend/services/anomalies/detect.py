@@ -192,7 +192,7 @@ def is_shared(record) -> bool:
     could read. Otherwise a name drawn from one person's mailbox would be
     handed to colleagues who may not open that mailbox."""
     if getattr(record, "mailbox_owner_id", None):
-        # Mail from a mailbox is private unless its owner added it to Revenact.
+        # Mail from a mailbox is private unless its owner added it to Alfred.
         return getattr(record, "shared_at", None) is not None
     return not (getattr(record, "department", "") or "")
 

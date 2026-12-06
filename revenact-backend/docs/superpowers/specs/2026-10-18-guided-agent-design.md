@@ -25,7 +25,7 @@ from his Gmail. Owner chose to build this ("B") and skip a Slack-DM phone ping.
 - Mail: the person's own mailbox (`services/mail`) with drafts (`MailDraft`)
   and sending through Gmail (`outbox`); `mail.send_reply` kind replies in a
   thread. Private-mail rule: only the reader's own mail or mail shared to
-  Revenact (`services/mail/visibility.py`).
+  Alfred (`services/mail/visibility.py`).
 
 ## 2. New step kinds
 
@@ -74,7 +74,7 @@ the bundle's decider.
 - Irreversible ("Can't be undone"), unless the outbox already supports a
   delayed send; if it does, use it and offer Undo during the delay.
 - On success the sent message is filed on the record (existing filing) and
-  **shared to Revenact** (it is a customer email the agent wrote on the
+  **shared to Alfred** (it is a customer email the agent wrote on the
   record's behalf: `services/mail/sharing.set_shared`), so it shows on the
   record's timeline.
 

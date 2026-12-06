@@ -9,11 +9,11 @@ import { stubContactsAsk } from './testContactsAsk';
 // Integration tier: the real Contacts page under ContactsAskLayout, the real
 // rail and pill, store and router; fetch answers the Contacts API and the
 // Copilot with contract-shaped bodies (backend #72).
-const rail = () => screen.queryByRole('complementary', { name: 'Ask Revenact' });
-const composer = () => screen.getByPlaceholderText('Ask Revenact');
+const rail = () => screen.queryByRole('complementary', { name: 'Ask Alfred' });
+const composer = () => screen.getByPlaceholderText('Ask Alfred');
 const pill = () => within(screen.getByTestId('nav-actions'));
 
-describe('Ask Revenact on Contacts', () => {
+describe('Ask Alfred on Contacts', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
     resetViewport();
@@ -82,7 +82,7 @@ describe('Ask Revenact on Contacts', () => {
     await screen.findByText('Lukas Vermeer');
     expect(rail()).not.toBeInTheDocument();
     await userEvent.click(pill().getByRole('button', { name: 'Show Copilot' }));
-    expect(await screen.findByRole('dialog', { name: 'Ask Revenact' })).toBeInTheDocument();
+    expect(await screen.findByRole('dialog', { name: 'Ask Alfred' })).toBeInTheDocument();
   });
 
   it('"Why this sentiment?" types the question in, names the focus, and sends nothing until asked', async () => {
@@ -106,8 +106,8 @@ describe('Ask Revenact on Contacts', () => {
     renderContactsPage('/contacts/41', { ask: true, width: 375 });
     await screen.findByRole('heading', { name: 'Lukas Vermeer' });
     await userEvent.click(screen.getByRole('button', { name: 'Why this sentiment?' }));
-    const sheet = await screen.findByRole('dialog', { name: 'Ask Revenact' });
-    expect(within(sheet).getByPlaceholderText('Ask Revenact')).toHaveValue("Why is Lukas's sentiment neutral?");
+    const sheet = await screen.findByRole('dialog', { name: 'Ask Alfred' });
+    expect(within(sheet).getByPlaceholderText('Ask Alfred')).toHaveValue("Why is Lukas's sentiment neutral?");
   });
 });
 

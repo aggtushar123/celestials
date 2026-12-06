@@ -72,7 +72,7 @@ describe('OkfExportButton', () => {
 
     await waitFor(() => expect(toast).toHaveBeenCalledWith({ message: OKF_SAY.DONE }));
     expect(apiFetchBlob).toHaveBeenCalledWith('/knowledge/okf/');
-    expect(saveUrl).toHaveBeenCalledWith('blob:okf', 'revenact-knowledge-okf.zip');
+    expect(saveUrl).toHaveBeenCalledWith('blob:okf', 'alfred-knowledge-okf.zip');
   });
 
   it('is busy while exporting, then ready again', async () => {

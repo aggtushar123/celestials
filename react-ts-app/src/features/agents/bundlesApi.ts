@@ -11,6 +11,9 @@ export const saveStep = (bundleId: number, stepId: number, body: StepSave) =>
 /** Guided agent: run the one step asked now, with its edited fields when any. */
 export const runStep = (bundleId: number, stepId: number, fields?: StepFields) =>
   apiFetch<BundleAnswer>(`/agents/bundles/${bundleId}/steps/${stepId}/run/`, { method: 'POST', body: fields && Object.keys(fields).length > 0 ? { fields } : {} });
+/** Jira project choice: make a Jira project as the runner; it becomes the step's project (201). */
+export const createJiraProject = (bundleId: number, stepId: number, body: { name: string; key: string }) =>
+  apiFetch<BundleAnswer>(`/agents/bundles/${bundleId}/steps/${stepId}/jira-project/`, { method: 'POST', body });
 /** Guided agent: "Not now" skips every waiting step. */
 export const stopBundle = (bundleId: number) => apiFetch<BundleAnswer>(`/agents/bundles/${bundleId}/stop/`, { method: 'POST', body: {} });
 export const refreshBundle = (id: number) => apiFetch<BundleAnswer>(`/agents/bundles/${id}/refresh/`, { method: 'POST' });

@@ -59,7 +59,7 @@ def _post(url: str, payload: dict):
     request = urllib.request.Request(
         url,
         data=body,
-        headers={"Content-Type": "application/json", "User-Agent": "Revenact-Briefs/1.0"},
+        headers={"Content-Type": "application/json", "User-Agent": "Alfred-Briefs/1.0"},
         method="POST",
     )
     try:

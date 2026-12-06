@@ -111,7 +111,7 @@ from the preload URL (owner's answer, section 11).
 | Constant | Class string | Use |
 |---|---|---|
 | `NUM` | `tabular-nums` | Every figure: money, counts, scores, percentages, dates in tables, durations ("17d"). Body font. |
-| `CODE` | `font-mono-brand` | Revenact IDs, API keys and prefixes, endpoints, webhook URLs, raw JSON. Nothing else. |
+| `CODE` | `font-mono-brand` | Alfred IDs, API keys and prefixes, endpoints, webhook URLs, raw JSON. Nothing else. |
 
 Rules:
 - Only the figure is wrapped, never the phrase: `Closes in <span class={NUM}>17d</span>`,

@@ -133,7 +133,7 @@ def _recent_texts(customer):
 
     Read as the customer's **owner** would read it — the same principal the
     nightly AI-attribute pass uses — so a scenario never matches on another
-    department's tickets — and only on mail its owner added to Revenact
+    department's tickets — and only on mail its owner added to Alfred
     (mail is owner-only, 2026-10-17). A customer with no owner sees only the records
     nobody owns personally.
 

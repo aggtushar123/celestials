@@ -1,5 +1,5 @@
 """The Slack messages a reader sent to their own Work with the "Send to
-Revenact" shortcut (Connections spec §3, option A), as rows of the feed's
+Alfred" shortcut (Connections spec §3, option A), as rows of the feed's
 suggested group. The reader's own alone: no Team scope, no chain, no
 company reach ever reads them."""
 

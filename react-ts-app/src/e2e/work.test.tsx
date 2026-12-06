@@ -179,7 +179,7 @@ describe('Work at phone width', () => {
   });
 });
 
-describe('Work: a member decides what Revenact suggests', () => {
+describe('Work: a member decides what Alfred suggests', () => {
   it('adds one to their work, finds it in This week, and dismisses another for a reason of its own', { timeout: 30000 }, async () => {
     const { spy } = stubFeed();
     renderWork('/work/recommended', { nav: true });
@@ -201,7 +201,7 @@ describe('Work: a member decides what Revenact suggests', () => {
     await userEvent.click(screen.getByRole('button', { name: 'All' }));
     const week = await screen.findByRole('region', { name: 'This week 3' });
     expect(within(week).getByRole('link', { name: "Prepare Pizza Hut's renewal" })).toBeInTheDocument();
-    expect(week).toHaveTextContent('Recommended by Revenact');
+    expect(week).toHaveTextContent('Recommended by Alfred');
     // Suggestions live on their chip, not in the brief (owner, 2026-10-18).
     expect(screen.queryByRole('region', { name: /^Suggested/ })).toBeNull();
   });

@@ -108,7 +108,7 @@ class JiraLinkRouteTests(OutsideFixture):
         self.assertEqual(
             landed["detail"],
             "Your Atlassian account can't open acme.atlassian.net,"
-            " the site Revenact's Jira connection uses.",
+            " the site Alfred's Jira connection uses.",
         )
         self.assertFalse(JiraLink.objects.exists())
 
@@ -128,7 +128,7 @@ class JiraLinkRouteTests(OutsideFixture):
         client, state = self.start(self.csm)
         self.assertEqual(
             self.finish(client, state)["detail"],
-            "Atlassian didn't allow Revenact to stay linked. Try again.",
+            "Atlassian didn't allow Alfred to stay linked. Try again.",
         )
 
     def test_a_refused_code_and_a_denied_consent(self):
@@ -138,7 +138,7 @@ class JiraLinkRouteTests(OutsideFixture):
             "Atlassian didn't accept the sign-in. Try again.",
         )
         answer = self.client_for(self.csm).get(CALLBACK, {"error": "access_denied"})
-        self.assertIn("didn%27t+allow+Revenact", answer["Location"])
+        self.assertIn("didn%27t+allow+Alfred", answer["Location"])
 
     def test_relinking_replaces_the_link(self):
         self.link_for(self.csm, account_id="acc-old")

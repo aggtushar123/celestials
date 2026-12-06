@@ -223,6 +223,61 @@ class BundleStepView(APIView):
         return Response({"bundle": bundle_payload(bundle, request.user)})
 
 
+def _meeting_step(request, pk, step_pk, kind):
+    """The bundle and its `kind` step, for the meeting's organiser alone; 404 otherwise."""
+    bundle = bundle_for(request.user, pk)
+    step = bundle.steps.select_related("organisation").filter(pk=step_pk, kind=kind).first()
+    # SOC2:AUTH-02 the report was read as the meeting's organiser: theirs alone
+    if (
+        step is None
+        or bundle.source != AgentBundle.Source.MEETING
+        or bundle.routed_user_id != request.user.pk
+    ):
+        raise no_such_bundle()
+    return bundle, step
+
+
+def _downloaded(request, bundle, step, action):
+    audit.record(  # SOC2:LOG-01 ids only: never a deal, a figure or the summary
+        action,
+        actor=request.user,
+        organisation=bundle.organisation,
+        target=step,
+        target_repr=f"Action {step.pk}",
+        metadata={"bundle": bundle.pk, "agent_step": step.pk},
+        request=request,
+    )
+
+
+class OnePagerView(APIView):
+    """GET /api/v1/agents/bundles/<id>/steps/<step_id>/one-pager/ (meeting one
+    pager, 2026-10-19): the stored page as a one-slide .pptx attachment. Only
+    the bundle's person; anything else is 404."""
+
+    permission_classes = [IsAuthenticated]
+
+    @extend_schema(responses={(200, "application/octet-stream"): OpenApiTypes.BINARY})
+    def get(self, request, pk, step_pk):
+        from django.http import HttpResponse
+        from django.utils.text import slugify
+
+        from . import one_pager_file
+
+        bundle, step = _meeting_step(request, pk, step_pk, AgentAction.Kind.REPORT_ONEPAGER)
+        page = one_pager_file.render(bundle, step)
+        if page is None:
+            raise no_such_bundle()
+        data, day = page
+        _downloaded(request, bundle, step, "one_pager.downloaded")
+        name = slugify((bundle.record.name if bundle.record else "") or "customer")[:60]
+        response = HttpResponse(data, content_type=one_pager_file.CONTENT_TYPE)
+        response["Content-Disposition"] = f'attachment; filename="{name}-one-pager-{day}.pptx"'
+        # SOC2:DATA-01 the preparer's view of the customer: never cached
+        response["Cache-Control"] = "no-store"
+        response["X-Content-Type-Options"] = "nosniff"
+        return response
+
+
 class SalesReportView(APIView):
     """GET /api/v1/agents/bundles/<id>/steps/<step_id>/report/ (sales review
     report spec §5): the stored report as a one-page printable HTML page.
@@ -236,35 +291,44 @@ class SalesReportView(APIView):
 
         from . import report_page
 
-        bundle = bundle_for(request.user, pk)
-        step = (
-            bundle.steps.select_related("organisation")
-            .filter(pk=step_pk, kind=AgentAction.Kind.REPORT_SALES)
-            .first()
-        )
-        # SOC2:AUTH-02 the report was read as the meeting's organiser: theirs alone
-        if (
-            step is None
-            or bundle.source != AgentBundle.Source.MEETING
-            or bundle.routed_user_id != request.user.pk
-        ):
-            raise no_such_bundle()
+        bundle, step = _meeting_step(request, pk, step_pk, AgentAction.Kind.REPORT_SALES)
         page = report_page.render(bundle, step)
         if page is None:
             raise no_such_bundle()
         html, day = page
-        audit.record(  # SOC2:LOG-01 ids only: never a deal, a figure or the summary
-            "report.downloaded",
-            actor=request.user,
-            organisation=bundle.organisation,
-            target=step,
-            target_repr=f"Action {step.pk}",
-            metadata={"bundle": bundle.pk, "agent_step": step.pk},
-            request=request,
-        )
+        _downloaded(request, bundle, step, "report.downloaded")
         response = HttpResponse(html, content_type="text/html; charset=utf-8")
         response["Content-Disposition"] = f'inline; filename="sales-report-{day}.html"'
         # SOC2:DATA-01 a page of the organiser's deals: never cached, no script may run
         response["Cache-Control"] = "no-store"
         response["Content-Security-Policy"] = "default-src 'none'; style-src 'unsafe-inline'"
+        return response
+
+
+class PortfolioDeckView(APIView):
+    """GET /api/v1/agents/bundles/<id>/steps/<step_id>/deck/ (portfolio review
+    deck spec §5): the stored brief as a .pptx attachment. Only the bundle's
+    person; anything else is 404."""
+
+    permission_classes = [IsAuthenticated]
+
+    @extend_schema(responses={(200, "application/octet-stream"): OpenApiTypes.BINARY})
+    def get(self, request, pk, step_pk):
+        from django.http import HttpResponse
+
+        from . import portfolio_deck_file
+
+        bundle, step = _meeting_step(request, pk, step_pk, AgentAction.Kind.REPORT_PORTFOLIO)
+        deck = portfolio_deck_file.render(bundle, step)
+        if deck is None:
+            raise no_such_bundle()
+        data, day = deck
+        _downloaded(request, bundle, step, "deck.downloaded")
+        response = HttpResponse(data, content_type=portfolio_deck_file.CONTENT_TYPE)
+        response["Content-Disposition"] = (
+            f'attachment; filename="portfolio-health-renewals-brief-{day}.pptx"'
+        )
+        # SOC2:DATA-01 the organiser's book: never cached
+        response["Cache-Control"] = "no-store"
+        response["X-Content-Type-Options"] = "nosniff"
         return response

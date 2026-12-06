@@ -17,11 +17,11 @@ import {
 
 describe('refusalCopy (contract §1)', () => {
   it('says each callback refusal in the contract words', () => {
-    expect(refusalCopy('GOOGLE_DENIED', null)).toBe("Google didn't grant access. Either you cancelled, or this Google account isn't on Revenact's test-user list yet: ask Revenact support.");
-    expect(refusalCopy('SCOPES_MISSING', null)).toBe('Revenact needs all the Gmail permissions on the consent screen. Connect again and leave them all ticked.');
-    expect(refusalCopy('ADDRESS_IN_USE', null)).toBe('This Google account is already connected by someone else in Revenact.');
+    expect(refusalCopy('GOOGLE_DENIED', null)).toBe("Google didn't grant access. Either you cancelled, or this Google account isn't on Alfred's test-user list yet: ask Alfred support.");
+    expect(refusalCopy('SCOPES_MISSING', null)).toBe('Alfred needs all the Gmail permissions on the consent screen. Connect again and leave them all ticked.');
+    expect(refusalCopy('ADDRESS_IN_USE', null)).toBe('This Google account is already connected by someone else in Alfred.');
     expect(refusalCopy('NO_SEAT', null)).toBe('You need a seat in this workspace to connect Gmail. Ask an admin.');
-    expect(refusalCopy('GMAIL_NOT_ENABLED', null)).toBe("Your workspace isn't enabled for Gmail yet: ask Revenact support.");
+    expect(refusalCopy('GMAIL_NOT_ENABLED', null)).toBe("Your workspace isn't enabled for Gmail yet: ask Alfred support.");
   });
 
   it('asks a forwarded connect link to be finished from the starting browser (contract decision 33)', () => {
@@ -47,7 +47,7 @@ describe('refusalCopy (contract §1)', () => {
 
 describe('the connection words', () => {
   it('says why sync is paused, leaving token_revoked to the banner', () => {
-    expect(pausedLine('workspace_off')).toBe("Sync is paused: your workspace isn't enabled for Gmail. Ask Revenact support.");
+    expect(pausedLine('workspace_off')).toBe("Sync is paused: your workspace isn't enabled for Gmail. Ask Alfred support.");
     expect(pausedLine('suspended')).toBe('Sync is paused: your access to this workspace is suspended. Ask an admin.');
     expect(pausedLine('no_seat')).toBe('Sync is paused: you no longer hold a seat in this workspace. Ask an admin.');
     expect(pausedLine('token_revoked')).toBeNull();
@@ -84,7 +84,7 @@ describe('pausedSendMessage (contract §3)', () => {
     new ApiError(409, { code: 'MAILBOX_PAUSED', detail, paused_reason: reason }, detail);
 
   it('adds the next step to the server sentence', () => {
-    expect(pausedSendMessage(paused('workspace_off'))).toBe("Your Gmail connection is paused: your workspace isn't enabled for Gmail. Ask Revenact support to turn Gmail back on.");
+    expect(pausedSendMessage(paused('workspace_off'))).toBe("Your Gmail connection is paused: your workspace isn't enabled for Gmail. Ask Alfred support to turn Gmail back on.");
     expect(pausedSendMessage(paused('token_revoked', 'Paused.'))).toBe('Paused. Reconnect Google in Settings › Connections.');
     expect(pausedSendMessage(paused('no_seat', 'Paused.'))).toBe('Paused. Ask an admin for a seat.');
     expect(pausedSendMessage(paused('suspended', 'Paused.'))).toBe('Paused. Ask an admin.');
@@ -96,6 +96,6 @@ describe('pausedSendMessage (contract §3)', () => {
     expect(pausedSendMessage(paused('constructor', 'Paused.'))).toBe('Paused.');
     expect(sendFailure(new ApiError(502, { detail: 'Gmail is down.' }, 'Gmail is down.'), 'fallback')).toBe('Gmail is down.');
     expect(sendFailure(new Error('x'), 'Could not send.')).toBe('Could not send.');
-    expect(sendFailure(paused('workspace_off'), 'x')).toContain('Ask Revenact support');
+    expect(sendFailure(paused('workspace_off'), 'x')).toContain('Ask Alfred support');
   });
 });

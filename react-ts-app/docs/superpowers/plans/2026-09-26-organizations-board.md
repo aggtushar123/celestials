@@ -15,7 +15,7 @@ The overlay is pure (`boardMove.ts`). It ends for each read when that read's fre
 
 **Tech Stack:** React 19, TypeScript, react-router 7 (`useSearchParams`, `NavLink`), Redux Toolkit (the existing `auth`/`customers` slices; `updateCustomer` for the move), Tailwind v4 tokens, lucide-react, Vitest + Testing Library + user-event (jsdom).
 
-**Spec:** `docs/superpowers/specs/2026-09-25-organizations-portfolio-design.md`. This plan covers §1 "Board (`PortfolioBoard`)" with its owner decisions dated 2026-09-26, the Board's parts of §1 "House rules" and "Phones", §4 item 2 and the Board parts of §5. The List (delivery 1, merged and deployed) is the base. Ask Revenact on Organizations (§3, delivery 3) is out of scope.
+**Spec:** `docs/superpowers/specs/2026-09-25-organizations-portfolio-design.md`. This plan covers §1 "Board (`PortfolioBoard`)" with its owner decisions dated 2026-09-26, the Board's parts of §1 "House rules" and "Phones", §4 item 2 and the Board parts of §5. The List (delivery 1, merged and deployed) is the base. Ask Alfred on Organizations (§3, delivery 3) is out of scope.
 
 **Branch:** `feat/organizations-board` (it already exists and holds the spec's 2026-09-26 decisions commit). Frontend only: the portfolio endpoint's `group_value` and cursor already page each column (spec §4).
 
@@ -2893,7 +2893,7 @@ describe('Organizations board (portfolio)', () => {
     renderBoard();
     await ready();
     expect(screen.getByRole('group', { name: 'Health' })).toBeInTheDocument();
-    expect(screen.getByRole('searchbox', { name: 'Search by name or Revenact ID' })).toBeInTheDocument();
+    expect(screen.getByRole('searchbox', { name: 'Search by name or Alfred ID' })).toBeInTheDocument();
     expect(screen.getByText('2 organizations')).toBeInTheDocument();
     const [frame] = portfolioQueries(spy);
     expect(frame.get('group')).toBe('lifecycle');
@@ -3412,7 +3412,7 @@ Expected: FAIL. The board's header is still the bordered one, the tabs have no q
 In `src/components/layout/Navbar.tsx`, replace:
 ```tsx
   // The Organizations list wears the dashboard's frame (portfolio spec §1):
-  // the transparent top bar, the actions slot (empty until Ask Revenact
+  // the transparent top bar, the actions slot (empty until Ask Alfred
   // lands on Organizations), and no avatar. The board keeps today's header
   // until it moves onto the portfolio (delivery 2).
   const isOrgList = location.pathname === '/organizations/list';
@@ -3422,7 +3422,7 @@ with:
 ```tsx
   // The Organizations list and board wear the dashboard's frame (portfolio
   // spec §1, owner decisions 2026-09-26): the transparent top bar, the
-  // actions slot (empty until Ask Revenact lands on Organizations), and no
+  // actions slot (empty until Ask Alfred lands on Organizations), and no
   // avatar.
   const isOrgView = location.pathname === '/organizations/list' || location.pathname === '/organizations/board';
   const isFramed = isDashboard || isOrgView;
@@ -3746,14 +3746,14 @@ Replace the heading `### Portfolio rows (Organizations list)` with `### Portfoli
 - Frame: the Navbar on `/organizations/list` is the dashboard's transparent top
   bar ("Organizations", List/Board, the actions slot, the bell, no avatar);
   `OrganizationsFrame` is `DashboardFrame`'s body with an empty `rail` slot that
-  Ask Revenact on Organizations fills later.
+  Ask Alfred on Organizations fills later.
 ```
 with:
 ```markdown
 - Frame: the Navbar on `/organizations/list` and `/organizations/board` is the
   dashboard's transparent top bar ("Organizations", List/Board carrying the
   query, the actions slot, the bell, no avatar); `OrganizationsFrame` is
-  `DashboardFrame`'s body with an empty `rail` slot that Ask Revenact on
+  `DashboardFrame`'s body with an empty `rail` slot that Ask Alfred on
   Organizations fills later.
 - Board: columns sit on the canvas with no surface of their own, and cards
   (`bg-surface`, ring, name, owner, ARR, signal, trend) are the items, so there

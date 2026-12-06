@@ -27,7 +27,7 @@ Copied from the spec (quoted text is verbatim):
 - ARR: "in the workspace's currency (the tenant `Organisation.currency`, as on Organizations)."
 - Pulse: ""AI n · CSM n", with "pulses disagree" as text when they differ by 2 or more."
 - Signal: "at most one, from `signal_for`. Priority is renewal overdue, then risk ≥ 40 ("Risk NN"), then open High/Critical tickets ("N open tickets")."
-- Panels: "Commercial: ARR; renewal date … Voice of the customer: NPS …, CSAT, AI pulse reason … Profile: Revenact ID, domain, industry, email, phone, address, organisation(s) as links … History: Created, updated, pulse recorded on". "Every account field appears exactly once."
+- Panels: "Commercial: ARR; renewal date … Voice of the customer: NPS …, CSAT, AI pulse reason … Profile: Alfred ID, domain, industry, email, phone, address, organisation(s) as links … History: Created, updated, pulse recorded on". "Every account field appears exactly once."
 - Board: "Every stage gets a column, empty ones included. Each column is one paged read (`group_value`) that loads its next page as it scrolls, and its header shows the count and ARR." "The move is optimistic, saved through the single-account update" (the existing `PATCH /customers/<cid>/accounts/<id>/`, which this plan does not change except for the inactive-owner rule, see Task 10).
 - `GET /api/v1/accounts/portfolio/`: "Returns rows (the header fields), details (the panel fields), groups (key, label, count, ARR), a summary (the five tiles over the whole filtered set) and filter options (organisations and owners the viewer may see)." "Cursor pages, with `group_value` for a Board column."
 - `GET /api/v1/accounts/portfolio/export.csv`: "The filtered set with every field." "Formula cells are neutralised, and the export is audited as `accounts.exported`."
@@ -1806,7 +1806,7 @@ def _organisations(row):
 
 FIELDS = (
     Field("account", "Account", lambda row: row["name"]),
-    Field("revenactId", "Revenact ID", _detail("profile", "revenact_id")),
+    Field("revenactId", "Alfred ID", _detail("profile", "revenact_id")),
     Field("organizations", "Organizations", _organisations),
     Field("owner", "Owner", lambda row: row["owner"]["name"] if row["owner"] else "Unassigned"),
     Field("lifecycleStage", "Lifecycle Stage", lambda row: row["lifecycle"]["label"]),
@@ -3872,7 +3872,7 @@ archive or churn does not hide its accounts. Unknown parameter values are ignore
 
 | Param | Meaning |
 |---|---|
-| `search` | name or Revenact ID (the row id as text), case-insensitive contains |
+| `search` | name or Alfred ID (the row id as text), case-insensitive contains |
 | `organisation` | comma list of organisation (`Customer`) ids; an account linked to any of them. An id the viewer cannot open matches nothing |
 | `owner` | user id or `unassigned` |
 | `lifecycle` | comma list of `LifecycleStage` values (`churn` included) |
@@ -3962,7 +3962,7 @@ archive or churn does not hide its accounts. Unknown parameter values are ignore
 ### `GET /api/v1/accounts/portfolio/export.csv`
 
 Auth: `IsAuthenticated`. Same parameters (`cursor`/`limit` ignored); every row in list order. `text/csv`,
-`Content-Disposition: attachment; filename="accounts-<date>.csv"`. Columns: Account, Revenact ID, Organizations
+`Content-Disposition: attachment; filename="accounts-<date>.csv"`. Columns: Account, Alfred ID, Organizations
 (the openable ones, `; `-joined), Owner, Lifecycle Stage, Health, Pulse, AI Pulse Score, AI Pulse Value, CSM Pulse
 Score, CSM Pulse Modified At, AI Pulse Reason, NPS, CSAT Score, Renewal Date, ARR, Domain, Industry, Email, Phone,
 Address, Created Date, Modified Date, Pulse Recorded On, then `Currency` — every Account field. Text cells beginning

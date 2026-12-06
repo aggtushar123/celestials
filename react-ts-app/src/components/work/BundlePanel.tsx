@@ -36,6 +36,7 @@ import { feedChanged, taskChanged } from './taskChanges';
 import { useBundle } from './useBundle';
 import { GuidedAnswerBar, GuidedConversation } from './GuidedConversation';
 import { useGuided } from './useGuided';
+import { projectFieldsOf } from '../../features/agents/jiraProject';
 
 const NO_REFUSAL: RunRefusal = { form: null, fields: {}, bundle: null, lost: false };
 
@@ -484,6 +485,14 @@ export function BundlePanel({ id, isSm, onClose, fallbackFocus }: { id: number; 
                 void saveIt(step.id, true, entry);
               }}
               onField={(key, value) => edit(step.id, (entry) => ({ ...entry, fields: { ...entry.fields, [key]: value } }))}
+              onBundle={(next) => {
+                // The made project is the step's now: the draft takes it, so Run sends no stale one.
+                latest.current = next;
+                load.replace(next);
+                edit(step.id, (entry) => ({ ...entry, fields: { ...entry.fields, ...projectFieldsOf(next, step.id) } }));
+              }}
+              onLost={load.lose}
+              onStale={load.retry}
               onUndone={(_action, text) => {
                 say(text);
                 load.retry();

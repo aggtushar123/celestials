@@ -98,7 +98,7 @@ export interface OrgRow {
 
 export const ALL_COLUMNS: ColumnDef[] = [
   { id: 'organization', label: 'Organization', isCompulsory: true },
-  { id: 'revenactId', label: 'Revenact ID' },
+  { id: 'revenactId', label: 'Alfred ID' },
   { id: 'owner', label: 'Owner' },
   { id: 'lifecycleStage', label: 'Lifecycle Stage' },
   { id: 'health', label: 'Health' },

@@ -22,6 +22,10 @@ export interface HealthComponent {
   /** 0..1, or null when the component couldn't be measured. */
   ratio: number | null;
   available: boolean;
+  /** True when the scorecard's missing-data rule stood in for a reading
+   *  rather than a reading existing — "no data, counted as zero" rather than
+   *  a measured zero. Optional: an older backend does not send it. */
+  imputed?: boolean;
 }
 
 /** One band of `Customer.csat_breakdown` — see the backend's CSAT_BANDS. */
@@ -124,6 +128,13 @@ export interface Customer {
   /** True when someone pinned `health_score` by hand instead of letting the
    *  rubric decide it. */
   health_score_is_overridden: boolean;
+  /** Which scorecard produced `health_score`, from Settings › Health scoring.
+   *
+   *  Null for two different reasons, and the UI treats both the same way by
+   *  showing nothing (FD-9): this workspace has published no scorecard, so
+   *  the shipped defaults scored it; or the score is a person's override, so
+   *  no scorecard produced it at all. Optional: an older backend omits it. */
+  health_rubric?: { id: number; name: string; version: number } | null;
   ai_pulse_reason: string;
   /** How the relationship feels right now — pulse.py over the organisation's own signals plus its accounts'. Optional: older fixtures omit it. */
   account_pulse?: AccountPulse;
@@ -214,6 +225,16 @@ export interface Account {
   lifecycle_stage: Customer['lifecycle_stage'];
   health_score: string;
   health_category: 'good' | 'average' | 'poor';
+  /** True when someone pinned `health_score` by hand. Optional: older fixtures omit it. */
+  health_score_is_overridden?: boolean;
+  /** The components behind `health_score`, from the workspace's published
+   *  Account scorecard. Detail endpoint only (`GET /accounts/<id>/`), so
+   *  absent on list rows. `[]` while the workspace has not published one:
+   *  the stored score was not computed, so there is nothing to break down. */
+  health_breakdown?: HealthComponent[];
+  /** Which Account scorecard produced `health_score`; null while none is
+   *  published or when the score is pinned. Detail endpoint only. */
+  health_rubric?: { id: number; name: string; version: number } | null;
   pulse: number[];
   ai_pulse_score: 'very_satisfied' | 'satisfied' | 'moderate' | 'high_risk' | '';
   ai_pulse_reason: string;
@@ -268,7 +289,7 @@ export interface Email {
   thread_id?: string;
   /** Whose mailbox it came through — readable by them alone unless shared (2026-10-17). */
   mailbox_owner?: { id: number; name: string } | null;
-  /** When its owner added it to Revenact; then anyone who can open the record reads it. */
+  /** When its owner added it to Alfred; then anyone who can open the record reads it. */
   shared_at?: string | null;
 }
 

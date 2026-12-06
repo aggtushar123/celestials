@@ -10,8 +10,8 @@ import { resetViewport } from '../test/viewport';
 // under PipelinesAskLayout, with the real Navbar, rail and pill, store and
 // router. Only fetch is stubbed: the Pipelines book and the Copilot's
 // (stubPipelinesAsk), in the backend's shapes (feat/pipelines-ask, #79).
-const rail = () => screen.getByRole('complementary', { name: 'Ask Revenact' });
-const composer = () => screen.getByPlaceholderText('Ask Revenact');
+const rail = () => screen.getByRole('complementary', { name: 'Ask Alfred' });
+const composer = () => screen.getByPlaceholderText('Ask Alfred');
 const where = () => screen.getByTestId('where').textContent;
 const views = () => screen.getByRole('navigation', { name: 'Pipelines views' });
 const kinds = () => screen.getByRole('group', { name: 'Opportunities or risks' });
@@ -26,7 +26,7 @@ const ASKED = {
   origin: { surface: 'pipelines', kind: 'opportunities', view: 'list', filters: { owner: '2' }, label: 'Pipelines · Opportunities · Owner: Carl CSM' },
 };
 
-describe('Ask Revenact on Pipelines, end to end (spec 2026-09-30 §3)', () => {
+describe('Ask Alfred on Pipelines, end to end (spec 2026-09-30 §3)', () => {
   beforeEach(() => {
     Element.prototype.scrollIntoView = vi.fn();
   });

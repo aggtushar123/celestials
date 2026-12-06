@@ -128,7 +128,7 @@ def rows(step, reader, *, query):
             continue
         for ch in members:
             # SOC2:AUTH-02 a synced channel is only its connector's row, for its readers;
-            # a private channel Revenact doesn't read is an admin's choice (R2D2-15)
+            # a private channel Alfred doesn't read is an admin's choice (R2D2-15)
             if ch["id"] in taken or (ch["private"] and not may_private):
                 continue
             if needle in ch["name"].casefold():

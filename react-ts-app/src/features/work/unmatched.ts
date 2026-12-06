@@ -70,7 +70,7 @@ export const UNMATCHED = {
   DISMISS: 'Dismiss',
   DISMISSING: 'Dismissing…',
   DISMISS_TITLE: 'Dismiss this message?',
-  DISMISS_MESSAGE: "It leaves this list and its text is deleted now. Revenact won't list it again.",
+  DISMISS_MESSAGE: "It leaves this list and its text is deleted now. Alfred won't list it again.",
   DISMISSED: 'Dismissed.',
   SHOW_ALL: 'Show all',
   SHOW_LESS: 'Show less',

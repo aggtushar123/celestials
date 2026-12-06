@@ -2,7 +2,8 @@ import { useState, useEffect, type FormEvent } from 'react';
 import { useNavigate, useLocation, Link } from 'react-router-dom';
 import { Eye, EyeOff, AlertCircle, Loader2 } from 'lucide-react';
 import { useAppDispatch, useAppSelector } from '../../hooks';
-import { login, loginWithMfa, clearError } from '../../features/auth/authSlice';
+import { login, loginAsDemo, loginWithMfa, clearError } from '../../features/auth/authSlice';
+import { fetchDemoSeats, type DemoSeat } from '../../features/auth/demoLogin';
 import { loginSchema } from '../../features/auth/loginSchema';
 import {
   fetchOAuthProviders,
@@ -11,7 +12,7 @@ import {
   errorCodeOf,
   type OAuthProvider,
 } from '../../features/auth/oauth';
-import { RevenactMark } from '../../components/shared/RevenactMark';
+import { AlfredMark } from '../../components/shared/AlfredMark';
 import { ProviderLogo } from './ProviderLogo';
 import './Login.css';
 
@@ -30,6 +31,12 @@ export function Login() {
   const [redirecting, setRedirecting] = useState<string | null>(null);
   const [providerError, setProviderError] = useState<string | null>(null);
 
+  // Demo seats for a prototype link: none unless the backend lists some.
+  const [seats, setSeats] = useState<DemoSeat[]>([]);
+  const [signingInAs, setSigningInAs] = useState<string | null>(null);
+  // Busy only while that sign-in runs; a failure frees the buttons again.
+  const seatBusy = isLoading && signingInAs !== null;
+
   const [showEmailForm, setShowEmailForm] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -44,6 +51,16 @@ export function Login() {
       // With no provider configured the password form is the only way in,
       // so open it rather than hiding it behind a toggle.
       if (list.length === 0) setShowEmailForm(true);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetchDemoSeats().then((list) => {
+      if (!cancelled) setSeats(list);
     });
     return () => {
       cancelled = true;
@@ -108,7 +125,7 @@ export function Login() {
       <div className="auth-page">
         <main className="auth-card" aria-labelledby="auth-heading">
           <header className="flex flex-col items-center text-center mb-6">
-            <RevenactMark size="lg" className="mb-4" />
+            <AlfredMark size="lg" className="mb-4" />
             <h1 id="auth-heading" className="font-display text-[24px] tracking-tight text-ink mb-2">
               Enter your code
             </h1>
@@ -163,7 +180,7 @@ export function Login() {
           </form>
 
           <p className="text-[11px] text-ink-faint leading-relaxed mt-6 text-center max-w-[20rem]">
-            Lost the app and the recovery codes? Ask another Revenact staff member to reset your
+            Lost the app and the recovery codes? Ask another Alfred staff member to reset your
             second factor.
           </p>
         </main>
@@ -175,9 +192,9 @@ export function Login() {
     <div className="auth-page">
       <main className="auth-card" aria-labelledby="auth-heading">
         <header className="flex flex-col items-center text-center mb-7">
-          <RevenactMark size="lg" className="mb-4" />
+          <AlfredMark size="lg" className="mb-4" />
           <h1 id="auth-heading" className="font-display text-[26px] tracking-tight text-ink mb-2">
-            Sign in to Revenact
+            Sign in to Alfred
           </h1>
           <p className="text-[13px] text-ink-muted leading-relaxed max-w-[19rem]">
             Your accounts, health scores and the conversations waiting on you, in one place.
@@ -192,6 +209,56 @@ export function Login() {
             <AlertCircle className="w-4 h-4 shrink-0 mt-px" aria-hidden="true" />
             <span>{providerError ?? error}</span>
           </div>
+        )}
+
+        {seats.length > 0 && (
+          <section aria-labelledby="auth-demo-heading" className="w-full mb-5">
+            <h2 id="auth-demo-heading" className="text-[13px] font-semibold text-ink mb-1">
+              Try the prototype
+            </h2>
+            <p className="text-[11px] text-ink-muted mb-3">
+              Pick a seat to sign in. Each one sees Alfred as that role.
+            </p>
+            <ul className="space-y-2">
+              {seats.map((seat) => (
+                <li key={seat.email}>
+                  <button
+                    type="button"
+                    className="auth-seat-btn"
+                    onClick={() => {
+                      setSigningInAs(seat.email);
+                      dispatch(loginAsDemo(seat.email));
+                    }}
+                    disabled={seatBusy}
+                    aria-label={`Sign in as ${seat.name}${seat.role ? `, ${seat.role}` : ''}`}
+                  >
+                    <span
+                      aria-hidden="true"
+                      className="w-8 h-8 shrink-0 rounded-full bg-subtle text-ink-muted flex items-center justify-center text-[13px] font-semibold"
+                    >
+                      {seat.name.charAt(0).toUpperCase()}
+                    </span>
+                    <span className="flex-1 min-w-0 flex flex-col">
+                      <span className="text-[13px] font-semibold text-ink">{seat.name}</span>
+                      <span className="text-[11px] text-ink-muted truncate">{seat.email}</span>
+                    </span>
+                    {seatBusy && signingInAs === seat.email ? (
+                      <Loader2 className="w-4 h-4 animate-spin text-ink-faint" aria-label="Signing in" />
+                    ) : seat.role ? (
+                      <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-subtle text-ink-muted">
+                        {seat.role}
+                      </span>
+                    ) : null}
+                  </button>
+                </li>
+              ))}
+            </ul>
+            <div className="mt-5 flex items-center gap-3 text-[11px] text-ink-faint">
+              <span className="flex-1 h-px bg-line" />
+              <span>or sign in with your own account</span>
+              <span className="flex-1 h-px bg-line" />
+            </div>
+          </section>
         )}
 
         {loadingProviders && (
@@ -323,7 +390,7 @@ export function Login() {
         )}
 
         <p className="text-[11px] text-ink-faint leading-relaxed mt-6 text-center max-w-[20rem]">
-          New here? Continue with your work account. If your company already uses Revenact
+          New here? Continue with your work account. If your company already uses Alfred
           you will be sent to its administrator; if not, you will set up the workspace.
         </p>
       </main>

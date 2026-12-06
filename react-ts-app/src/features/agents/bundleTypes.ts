@@ -54,7 +54,7 @@ export interface Placeholder {
 export type Department = UserFunction;
 
 /** Where a bundle came from (contract §3.1). */
-export type BundleSource = MessageSource | SlackMessageSource | MeetingSource;
+export type BundleSource = MessageSource | SlackMessageSource | MeetingSource | TaskSource;
 
 /** The nightly review, or a filed thread or ticket. */
 export interface MessageSource {
@@ -101,6 +101,19 @@ export interface MeetingSource {
   ends_at: string;
   meeting_id: number;
   /** Only its organiser ever sees it. */
+  private: boolean;
+  /** No signal channel: kept so `source.channel` reads on any source. */
+  channel?: null;
+}
+
+/** Ask Alfred on a task (2026-12-06): the task its asker asked Alfred to work
+ *  on. The bundle is theirs alone. Once the task is deleted, `task_id` is
+ *  null and `title` ''. */
+export interface TaskSource {
+  kind: 'task';
+  label: string;
+  task_id: number | null;
+  title: string;
   private: boolean;
   /** No signal channel: kept so `source.channel` reads on any source. */
   channel?: null;

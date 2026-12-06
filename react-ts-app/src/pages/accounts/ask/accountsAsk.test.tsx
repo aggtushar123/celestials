@@ -12,13 +12,13 @@ import { stubAccountsAsk } from './testAccountsAsk';
 // the Copilot in the backend's shapes (feat/accounts-ask). `filters` carry
 // only the set keys; a view's own default group is never sent, and neither is
 // a focus.
-const rail = () => screen.queryByRole('complementary', { name: 'Ask Revenact' });
-const composer = () => screen.getByPlaceholderText('Ask Revenact');
-const log = () => screen.getByRole('log', { name: 'Ask Revenact messages' });
+const rail = () => screen.queryByRole('complementary', { name: 'Ask Alfred' });
+const composer = () => screen.getByPlaceholderText('Ask Alfred');
+const log = () => screen.getByRole('log', { name: 'Ask Alfred messages' });
 const views = () => screen.getByRole('navigation', { name: 'Accounts views' });
 const column = (key: string) => document.querySelector(`[data-column="${key}"]`) as HTMLElement;
 
-describe('Ask Revenact on the Accounts List and Board', () => {
+describe('Ask Alfred on the Accounts List and Board', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
     resetViewport();
@@ -29,7 +29,7 @@ describe('Ask Revenact on the Accounts List and Board', () => {
     renderAccounts('/accounts/list', { ask: true });
     await screen.findByRole('link', { name: 'Pizza EMEA' });
     expect(rail()).toHaveClass('w-[320px]');
-    expect(within(rail()!).getByRole('region', { name: 'Ask Revenact conversation' })).toHaveClass('rv-card-glass');
+    expect(within(rail()!).getByRole('region', { name: 'Ask Alfred conversation' })).toHaveClass('rv-card-glass');
     const bar = within(screen.getByTestId('nav-actions'));
     expect(bar.getByRole('button', { name: 'New chat' })).toBeInTheDocument();
     expect(bar.getByRole('button', { name: 'History' })).toBeInTheDocument();
@@ -107,7 +107,7 @@ describe('Ask Revenact on the Accounts List and Board', () => {
     expect(column('live')).toHaveClass('w-72');
 
     await userEvent.click(within(screen.getByTestId('nav-actions')).getByRole('button', { name: 'Show Copilot' }));
-    expect(await screen.findByRole('complementary', { name: 'Ask Revenact' })).toBeInTheDocument();
+    expect(await screen.findByRole('complementary', { name: 'Ask Alfred' })).toBeInTheDocument();
     expect(screen.queryByRole('complementary', { name: 'Pizza EMEA' })).not.toBeInTheDocument();
     expect(screen.queryByRole('dialog', { name: 'Pizza EMEA' })).not.toBeInTheDocument();
     expect(column('live')).toHaveClass('w-64');
@@ -134,7 +134,7 @@ describe('Ask Revenact on the Accounts List and Board', () => {
     await screen.findByRole('link', { name: 'Pizza EMEA' });
     expect(rail()).not.toBeInTheDocument();
     await userEvent.click(within(screen.getByTestId('nav-actions')).getByRole('button', { name: 'Show Copilot' }));
-    expect(await screen.findByRole('dialog', { name: 'Ask Revenact' })).toHaveAttribute('aria-modal', 'true');
+    expect(await screen.findByRole('dialog', { name: 'Ask Alfred' })).toHaveAttribute('aria-modal', 'true');
     // The sheet is a visit, not a saved choice.
     expect(localStorage.getItem(ACCOUNTS_ASK_KEY)).toBeNull();
   });

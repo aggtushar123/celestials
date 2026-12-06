@@ -668,7 +668,7 @@ def fetch_threads(self, config, creds, *, known, now):
             ts = str(raw.get("ts", ""))
             if raw.get("subtype") or (raw.get("thread_ts") and raw["thread_ts"] != ts):
                 continue
-            # D3-26: a bot's post (Revenact's own, say) never starts a conversation.
+            # D3-26: a bot's post (Alfred's own, say) never starts a conversation.
             if raw.get("bot_id") or not raw.get("user") or not raw.get("text"):
                 continue
             tops.append(raw)

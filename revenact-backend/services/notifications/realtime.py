@@ -15,7 +15,7 @@ from .serializers import NotificationSerializer
 logger = logging.getLogger(__name__)
 
 
-def notify(*, recipient, actor, kind, message, link="", push_on_commit=False):
+def notify(*, recipient, actor, kind, message, link="", push_on_commit=False, mobile=None):
     """The one real entry point every trigger site calls — see
     Notification's own docstring for why `message` is rendered here,
     once, rather than derived again later.
@@ -32,7 +32,17 @@ def notify(*, recipient, actor, kind, message, link="", push_on_commit=False):
         transaction.on_commit(lambda: _broadcast(notification))
     else:
         _broadcast(notification)
+    # The member's phone and watch (services/mobile/push.py), once the row is
+    # committed. `mobile` is `{"ref": "suggestion:12"}` when the notification
+    # is about one item that can be answered Yes or No from the push itself.
+    transaction.on_commit(lambda: _to_devices(notification, mobile))
     return notification
+
+
+def _to_devices(notification, data):
+    from services.mobile import push
+
+    push.deliver(notification, data)
 
 
 def _broadcast(notification):

@@ -64,7 +64,7 @@ class TickViewTests(TestCase):
         )
 
     def test_every_loop_has_a_task(self):
-        self.assertEqual(set(ticks.TASKS), {"mail", "deliver", "tickets", "agents"})
+        self.assertEqual(set(ticks.TASKS), {"mail", "deliver", "tickets", "agents", "health"})
 
     def test_the_command_tasks_run_their_management_command(self):
         for task, command in (

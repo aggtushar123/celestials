@@ -1,6 +1,6 @@
-# Revenact
+# Alfred
 
-Revenact is a customer-success intelligence platform frontend: a single-page application for CSM teams to monitor account health, manage organizations and contacts, automate playbooks, and query a company-wide knowledge base ("Company Brain").
+Alfred is a customer-success intelligence platform frontend: a single-page application for CSM teams to monitor account health, manage organizations and contacts, automate playbooks, and query a company-wide knowledge base ("Company Brain").
 
 ## Features
 

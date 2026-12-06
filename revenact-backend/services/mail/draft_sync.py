@@ -1,4 +1,4 @@
-"""Gmail's drafts back into Revenact (D3 contract §5 "Incoming drafts",
+"""Gmail's drafts back into Alfred (D3 contract §5 "Incoming drafts",
 decisions 8, 26, 27).
 
 History names messages, not drafts, and every Gmail edit replaces a draft's
@@ -7,7 +7,7 @@ reconcile or import touched a draft (a DRAFT label before or after, or a
 deleted id that was a draft's), on the first tick after the import, and
 with every send-as refresh (plan gap 12). It runs after history, so the
 rows it points at are stored. A draft with a live draft row is skipped:
-Revenact's unsent edit wins, and the flush overwrites Gmail's (decision 8).
+Alfred's unsent edit wins, and the flush overwrites Gmail's (decision 8).
 A `sending` draft is never settled here: its owner confirms or reopens it.
 A sent or discarded one keeps its Gmail id (a draft_delete may be on its
 way) and is never touched. Before a vanished draft is taken as discarded,
@@ -104,7 +104,7 @@ def reconcile(connection, session, now):
             if row is not None and not _has_draft(row):
                 _adopt(connection, gmail_id, row)
         elif draft.status != Status.OPEN or draft.pk in live or not message_id:
-            continue  # sent, discarded or sending; or a Revenact edit on its way
+            continue  # sent, discarded or sending; or an Alfred edit on its way
         elif draft.gmail_message_id == message_id:
             if draft.message is None or draft.message.provider_message_id != message_id:
                 _repoint(draft, now)
@@ -116,7 +116,7 @@ def reconcile(connection, session, now):
 
 
 def _adopt(connection, gmail_id, row):
-    """A Gmail draft Revenact does not know: an open draft on its stored row,
+    """A Gmail draft Alfred does not know: an open draft on its stored row,
     a reply when its References name a held message in its thread (plan gap
     25), filed on the suggestion."""
     source = None
@@ -202,7 +202,7 @@ def _repoint(draft, now):
 
 
 def _take(draft, row, now):
-    """Edited in Gmail, no Revenact edit on its way: Gmail's version is the
+    """Edited in Gmail, no Alfred edit on its way: Gmail's version is the
     draft's, at a new revision, mirrored to a linked ReplyDraft. Its
     forwarded files are Gmail's own parts now (plan gap 13)."""
     with transaction.atomic():

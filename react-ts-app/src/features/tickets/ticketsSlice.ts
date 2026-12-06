@@ -17,7 +17,7 @@ export interface TicketBucket {
 
 export interface TicketOrigin extends TicketBucket {
   provider: string;
-  /** Null for tickets raised in Revenact itself rather than pulled
+  /** Null for tickets raised in Alfred itself rather than pulled
    * from a connected system. */
   connector_id: number | null;
 }

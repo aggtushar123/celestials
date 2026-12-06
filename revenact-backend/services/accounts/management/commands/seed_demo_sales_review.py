@@ -1,14 +1,16 @@
 """The sales review report's demo (spec §6): a meeting "Sales review"
-tomorrow at 10:00 (workspace time) organised by Tushar, and a pipeline with
+tomorrow at 10:00 (workspace time) organised by Faiz, Alfred's salesperson
+(the fixed cast, seed_alfee), and a Sales pipeline with
 deals won and lost in the last 30 days, open deals across the stages and
-some closing in the next 30. Then the daily check runs for the workspace, so
-Tushar's proposal and its priority notice appear at once.
+some closing in the next 30. Then the meeting check runs for the workspace, so
+Faiz's proposal and its priority notice appear at once.
 
-Alfred only: anchored on tushar@tryalfred.onworkspace.com's workspace and
+Alfred only: anchored on Faiz's (seed_alfee.FAIZ) workspace and
 refused unless it is named Alfred. The meeting is a local demo row
-(`google_event_id` "revenact-demo-sales-review-<date>") on Tushar's connected
-calendar; without a mailbox connection it is left out and said so. The deals
-are fictional, on existing Alfred customers. Idempotent: deals are matched by
+(`google_event_id` "revenact-demo-sales-review-<date>") on no calendar
+connection, so no Google sign-in is needed and no sync touches it. The deals
+are fictional Sales deals on existing Alfred customers, each of which Faiz
+is the sales owner of (seed_alfee), so his report reads them all. Idempotent: deals are matched by
 title, the meeting by its demo id. A dry run by default; `--apply` writes.
 
     python manage.py seed_demo_sales_review            # counts only
@@ -25,9 +27,9 @@ from django.utils import timezone
 from services.accounts.models import User
 from services.customers.models import Customer, Opportunity
 
-from .seed_alfee import ORG_NAME, WORKSPACE_DOMAIN
+from .seed_alfee import FAIZ, ORG_NAME
 
-OWNER_EMAIL = f"tushar@{WORKSPACE_DOMAIN}"
+OWNER_EMAIL = FAIZ
 MEETING_TITLE = "Sales review"
 MEETING_AT = time(10, 0)
 MEETING_MINUTES = 30
@@ -135,19 +137,18 @@ class Command(BaseCommand):
     @staticmethod
     def _meeting(organisation, owner, today, zone):
         from services.calendar.models import Meeting
-        from services.mail.models import MailboxConnection
 
-        connection = MailboxConnection.objects.filter(user=owner).first()
-        if connection is None:
-            return "meeting: none (Tushar has no connected mailbox to hold it)"
         day = today + timedelta(days=1)
         starts = datetime.combine(day, MEETING_AT, tzinfo=zone)
+        event_id = DEMO_ID.format(day=day.isoformat())
+        # A local row on no connection: no sync reads, updates or removes it.
         _row, made = Meeting.objects.update_or_create(
-            connection=connection,
-            google_event_id=DEMO_ID.format(day=day.isoformat()),
+            owner=owner,
+            google_event_id=event_id,
             defaults={
                 "organisation": organisation,
-                "owner": owner,
+                "connection": None,
+                "ical_uid": event_id,
                 "title": MEETING_TITLE,
                 "description": "A demo meeting made by seed_demo_sales_review.",
                 "starts_at": starts,

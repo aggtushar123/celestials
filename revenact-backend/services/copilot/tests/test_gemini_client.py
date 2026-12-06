@@ -194,3 +194,218 @@ class GeminiProviderTests(TestCase):
     def test_no_project_raises_copilot_not_configured(self):
         with self.assertRaises(CopilotNotConfigured):
             get_completion(system="You are Copilot.", messages=[{"role": "user", "content": "Hi"}])
+
+
+@override_settings(
+    COPILOT_LLM_PROVIDER="gemini",
+    GOOGLE_CLOUD_PROJECT="revenact-test",
+    GEMINI_TIERS=TIERS,
+    GEMINI_PURPOSE_TIERS=PURPOSE_TIERS,
+    GEMINI_IMPATIENT_SECONDS={"a2a": 8.0},
+    GEMINI_IMPATIENT_LOCATION="global",
+)
+class ImpatientRoundTests(TestCase):
+    """A round Google keeps queued is asked again instead of waited for."""
+
+    def setUp(self):
+        anthropic_client._gemini_client.cache_clear()
+
+    def _clients(self, mock_client_cls, here, elsewhere):
+        by_location = {"asia-south1": here, "global": elsewhere}
+        mock_client_cls.side_effect = lambda **kwargs: by_location[kwargs["location"]]
+
+    def _ask(self, purpose="a2a"):
+        return get_completion(
+            system="You are Alfred.",
+            messages=[{"role": "user", "content": "What needs me?"}],
+            purpose=purpose,
+        )
+
+    @patch("google.genai.Client")
+    def test_a_quick_round_is_asked_once_with_the_limit(self, mock_client_cls):
+        here, elsewhere = _client(), _client()
+        self._clients(mock_client_cls, here, elsewhere)
+        self.assertEqual(self._ask(), "A real reply.")
+        config = here.models.generate_content.call_args.kwargs["config"]
+        self.assertEqual(config.http_options.timeout, 8000)
+        elsewhere.models.generate_content.assert_not_called()
+
+    @patch("google.genai.Client")
+    def test_a_stuck_round_is_asked_again_elsewhere(self, mock_client_cls):
+        import httpx
+
+        here, elsewhere = _client(error=httpx.ReadTimeout("slow")), _client()
+        self._clients(mock_client_cls, here, elsewhere)
+        self.assertEqual(self._ask(), "A real reply.")
+        self.assertEqual(here.models.generate_content.call_count, 1)
+        self.assertEqual(elsewhere.models.generate_content.call_count, 1)
+        self.assertEqual(ModelCall.objects.latest("id").outcome, "ok")
+
+    @patch("google.genai.Client")
+    def test_stuck_everywhere_it_waits_as_long_as_it_takes(self, mock_client_cls):
+        import httpx
+
+        here = MagicMock()
+        here.models.generate_content.side_effect = [httpx.ReadTimeout("slow"), _fake_response()]
+        elsewhere = _client(error=httpx.ReadTimeout("slow"))
+        self._clients(mock_client_cls, here, elsewhere)
+        self.assertEqual(self._ask(), "A real reply.")
+        last = here.models.generate_content.call_args.kwargs["config"]
+        self.assertIsNone(last.http_options)
+
+    @patch("google.genai.Client")
+    @override_settings(
+        GEMINI_IMPATIENT_SECONDS={"agent_diagnose_search": 8.0},
+        GEMINI_BUDGET_SECONDS={"agent_diagnose_search": 12.0},
+    )
+    def test_work_that_can_be_done_without_is_given_up_on(self, mock_client_cls):
+        import httpx
+
+        here = _client(error=httpx.ReadTimeout("slow"))
+        elsewhere = _client(error=httpx.ReadTimeout("slow"))
+        self._clients(mock_client_cls, here, elsewhere)
+        with self.assertRaises(CopilotRequestFailed):
+            self._ask(purpose="agent_diagnose_search")
+        # Once here, once elsewhere, and never the wait without a limit.
+        self.assertEqual(here.models.generate_content.call_count, 1)
+        self.assertEqual(elsewhere.models.generate_content.call_count, 1)
+
+    @patch("google.genai.Client")
+    @override_settings(
+        GEMINI_IMPATIENT_SECONDS={"agent_diagnose_search": 8.0},
+        GEMINI_BUDGET_SECONDS={"agent_diagnose_search": 12.0},
+    )
+    def test_its_attempts_share_one_budget(self, mock_client_cls):
+        import httpx
+
+        now = [0.0]
+
+        def stuck_until(seconds):
+            def stuck(**_):
+                now[0] = seconds
+                raise httpx.ReadTimeout("slow")
+
+            return stuck
+
+        here, elsewhere = MagicMock(), _client()
+        here.models.generate_content.side_effect = stuck_until(9.0)
+        self._clients(mock_client_cls, here, elsewhere)
+        with patch.object(anthropic_client.time, "monotonic", lambda: now[0]):
+            self.assertEqual(self._ask(purpose="agent_diagnose_search"), "A real reply.")
+            # Nine of its twelve seconds went here: elsewhere gets the three left.
+            config = elsewhere.models.generate_content.call_args.kwargs["config"]
+            self.assertEqual(config.http_options.timeout, 3000)
+            # With under a second left nothing more is asked.
+            now[0] = 0.0
+            elsewhere.models.generate_content.reset_mock()
+            here.models.generate_content.side_effect = stuck_until(11.5)
+            with self.assertRaises(CopilotRequestFailed):
+                self._ask(purpose="agent_diagnose_search")
+            elsewhere.models.generate_content.assert_not_called()
+
+    @patch("google.genai.Client")
+    def test_other_purposes_wait_as_before(self, mock_client_cls):
+        here, elsewhere = _client(), _client()
+        self._clients(mock_client_cls, here, elsewhere)
+        self._ask(purpose="copilot")
+        config = here.models.generate_content.call_args.kwargs["config"]
+        self.assertIsNone(config.http_options)
+
+    @patch("google.genai.Client")
+    def test_a_real_failure_is_not_asked_again(self, mock_client_cls):
+        here, elsewhere = _client(error=RuntimeError("denied")), _client()
+        self._clients(mock_client_cls, here, elsewhere)
+        with self.assertRaises(CopilotRequestFailed):
+            self._ask()
+        elsewhere.models.generate_content.assert_not_called()
+
+    @patch("google.genai.Client")
+    def test_googles_own_deadline_answer_counts_as_stuck(self, mock_client_cls):
+        from google.genai import errors
+
+        late = errors.ServerError(504, {"error": {"message": "Deadline expired", "status": "X"}})
+        here, elsewhere = _client(error=late), _client()
+        self._clients(mock_client_cls, here, elsewhere)
+        self.assertEqual(self._ask(), "A real reply.")
+        self.assertEqual(elsewhere.models.generate_content.call_count, 1)
+
+    @patch("google.genai.Client")
+    def test_another_answer_from_google_is_a_real_failure(self, mock_client_cls):
+        from google.genai import errors
+
+        denied = errors.ClientError(403, {"error": {"message": "No access", "status": "X"}})
+        here, elsewhere = _client(error=denied), _client()
+        self._clients(mock_client_cls, here, elsewhere)
+        with self.assertRaises(CopilotRequestFailed):
+            self._ask()
+        elsewhere.models.generate_content.assert_not_called()
+
+
+class ImpatientDefaultsTests(TestCase):
+    def test_the_guided_steps_a_person_waits_on_are_impatient(self):
+        from django.conf import settings
+
+        from services.agents import diagnose_search, diagnosis
+
+        waits = settings.GEMINI_IMPATIENT_SECONDS
+        for purpose in (diagnosis.DIAGNOSE, diagnosis.COMPOSE, diagnose_search.SEARCH, "a2a"):
+            self.assertGreaterEqual(waits[purpose], 8, purpose)
+
+
+@override_settings(
+    COPILOT_LLM_PROVIDER="gemini",
+    GOOGLE_CLOUD_PROJECT="revenact-test",
+    GEMINI_TIERS=TIERS,
+    GEMINI_PURPOSE_TIERS=PURPOSE_TIERS,
+    GEMINI_IMPATIENT_SECONDS={},
+)
+class GroundingTests(TestCase):
+    """A call asked to search the web says what its answer rests on."""
+
+    def setUp(self):
+        anthropic_client._gemini_client.cache_clear()
+
+    def _response(self):
+        response = _fake_response(text="- Twilio grew.")
+        page = MagicMock(web=MagicMock(title="twilio.com", uri="https://x.test/a"))
+        support = MagicMock(
+            segment=MagicMock(start_index=2, end_index=14), grounding_chunk_indices=[0, 9]
+        )
+        response.candidates = [
+            MagicMock(
+                grounding_metadata=MagicMock(grounding_chunks=[page], grounding_supports=[support])
+            )
+        ]
+        return response
+
+    @patch("google.genai.Client")
+    def test_the_search_tool_is_sent_and_the_pages_come_back(self, mock_client_cls):
+        client = _client(self._response())
+        mock_client_cls.return_value = client
+        grounding = []
+        text = get_completion(
+            system="Find news.",
+            messages=[{"role": "user", "content": "Company: Twilio"}],
+            purpose="news_scout",
+            grounding=grounding,
+        )
+        self.assertEqual(text, "- Twilio grew.")
+        config = client.models.generate_content.call_args.kwargs["config"]
+        self.assertIsNotNone(config.tools[0].google_search)
+        self.assertEqual(
+            grounding,
+            [
+                {
+                    "start": 2,
+                    "end": 14,
+                    "sources": [{"title": "twilio.com", "url": "https://x.test/a"}],
+                }
+            ],
+        )
+
+    @patch("google.genai.Client")
+    def test_a_call_that_did_not_ask_searches_nothing(self, mock_client_cls):
+        client = _client()
+        mock_client_cls.return_value = client
+        get_completion(system="Hi.", messages=[{"role": "user", "content": "Hi"}])
+        self.assertIsNone(client.models.generate_content.call_args.kwargs["config"].tools)

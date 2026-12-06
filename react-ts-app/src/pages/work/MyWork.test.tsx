@@ -229,7 +229,7 @@ describe('My work (spec §5)', () => {
   it('says nothing waits, with the quick-add still there', async () => {
     stubFeed({ tasks: [], todos: [], decide: [], recommendations: [] });
     renderPage(<MyWorkPage />, '/work?queue=mine');
-    expect(await screen.findByText("You're clear. Revenact will put new work here as it comes in.")).toBeInTheDocument();
+    expect(await screen.findByText("You're clear. Alfred will put new work here as it comes in.")).toBeInTheDocument();
     expect(screen.getByText('Nothing waits on you.')).toBeInTheDocument();
     expect(screen.getByLabelText('Add a to-do')).toBeInTheDocument();
   });

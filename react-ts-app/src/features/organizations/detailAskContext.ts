@@ -2,7 +2,7 @@ import type { AskFocus, OrganizationDetailContext, OrganizationDetailOrigin, Sto
 import { ACCOUNT_TABS, type DetailParams } from './detailParams';
 import { KIND_NAME, isStoryKind } from './storyKinds';
 
-// Ask Revenact on one organisation's page (spec 2026-09-26 §3): the context
+// Ask Alfred on one organisation's page (spec 2026-09-26 §3): the context
 // a question carries, its chip, the History tag and the path a restore opens.
 
 const SEPARATOR = ' · ';

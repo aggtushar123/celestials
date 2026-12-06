@@ -10,6 +10,7 @@ import { RenewalView } from './RenewalView';
 import { UNASSIGNED_KEY, UNASSIGNED_LABEL } from '../../../../features/health/toHealthDataRow';
 import healthReducer, {
   NO_FILTERS,
+  initialHealthState,
   pruneFilters,
   setHealthFilter,
 } from '../../../../features/health/healthSlice';
@@ -341,6 +342,7 @@ describe('healthSlice filters', () => {
   const loaded = (rows: typeof BOOK, owner: string | null) =>
     healthReducer(
       {
+        ...initialHealthState,
         rows: [],
         isLoading: false,
         error: null,

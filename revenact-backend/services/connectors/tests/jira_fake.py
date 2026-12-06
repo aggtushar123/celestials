@@ -143,11 +143,11 @@ class FakeJiraApi:
             self.types[data["key"]] = [{"id": "10001", "name": "Task", "subtask": False}]
             return {"id": 10500, "key": data["key"], "self": f"https://{self.host}"}
         if path == f"{api}/project/search":
-            words = query.get("query", "").lower()
+            words, keys = query.get("query", "").lower(), query.get("keys", "")
             rows = [
                 {"id": str(n), "key": k, "name": v}
                 for n, (k, v) in enumerate(self.projects.items())
-                if words in v.lower() or words in k.lower()
+                if (words in v.lower() or words in k.lower()) and (not keys or k == keys)
             ]
             return {"values": rows, "isLast": True}
         found = re.fullmatch(rf"{api}/issue/createmeta/([A-Z0-9_]+)/issuetypes", path)

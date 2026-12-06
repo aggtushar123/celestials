@@ -1,6 +1,6 @@
 """Who may read a draft reply's action (owner decision 2, 2026-10-08): a
 reader of its source, the email (its mailbox owner, or anyone once it is
-added to Revenact, `mail.visibility`) or
+added to Alfred, `mail.visibility`) or
 the ticket (its department, `personal.visible_tickets`). Anyone else,
 view-all readers included, has it counted in `hidden`, never named, and
 may not decide or undo it.

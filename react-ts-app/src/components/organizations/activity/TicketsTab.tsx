@@ -21,7 +21,7 @@ function getInitials(name: string) {
 // Abbreviated to a letter for the little source square, the way the old
 // mock hard-coded a "Z" for Zendesk on every ticket.
 function sourceOf(ticket: Ticket): { name: string; letter: string } {
-  const name = ticket.connector_name || 'Revenact';
+  const name = ticket.connector_name || 'Alfred';
   return { name, letter: name.charAt(0).toUpperCase() };
 }
 

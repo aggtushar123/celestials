@@ -17,7 +17,7 @@
 - **Unknown values are dropped, never a 400.**
 - **Params**: `group` ∈ {conversations, tickets, tasks, feedback, health}; `source` (comma list of exact kinds); `account` (an account id, or `none` for "Organisation"); `q`; `cursor`; `limit` (default 30, max 100). This plan adds one more, `thread` (pre-flight #14).
 - **Response**: `{items, next_cursor, counts: {by_group, by_account}, attention}`. "Each item is `{id, kind, source, occurred_at, account: {id, name} | null, title, summary, actor: {id, name} | null, link}`." "`counts` and `attention` cover the whole filtered set, not the page." This plan adds `all_day` to the item and `counts.by_kind` (pre-flight #8 and #15).
-- **Sources**: Activity (including calls with their summary), Email, CalendarEvent, Ticket, Task, Note, Survey, "health changes from HealthSnapshot", "pulse history only where the model stores it". "Slack, in-app conversations and Revenact Support are added when real." "A source with no real data never appears, either as a filter or in Sources."
+- **Sources**: Activity (including calls with their summary), Email, CalendarEvent, Ticket, Task, Note, Survey, "health changes from HealthSnapshot", "pulse history only where the model stores it". "Slack, in-app conversations and Alfred Support are added when real." "A source with no real data never appears, either as a filter or in Sources."
 - **Privacy (the twice-filter)**: "Each source then applies its own record rule: `visible_tickets` (departments), `visible_emails` (owner-only personal mail), `visible_notes`, activity gating, and the equivalents. Counts, attention and search obey the same rules." "The anomaly title in `attention` is withheld unless the viewer `sees_everything`, as on the Dashboard."
 - **Paging**: "One keyset cursor over `(occurred_at, kind, id)` across all sources, bound to the filters (a stale cursor means page one)."
 - **Performance**: "A constant number of queries per page, pinned by a test at two book sizes."
@@ -208,7 +208,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 
 #: The filter row's groups and the record kinds behind each. Only kinds with
-#: real data exist: Slack, in-app conversations and Revenact Support join
+#: real data exist: Slack, in-app conversations and Alfred Support join
 #: Conversations and Tickets when they are real (spec §6).
 GROUP_KINDS = {
     "conversations": ("activity", "call", "email", "calendar_event"),
@@ -1149,9 +1149,9 @@ Co-Authored-By: Claude Opus 5.5 (1M context) <noreply@anthropic.com>"
 **Interfaces:**
 - Consumes: `Scope.account_ref` (Task 3), `SOURCES[kind].all_day` and `.related` (Task 3), `StoryFixture` (Task 3).
 - Produces:
-  - `SUMMARY_CHARS = 240`, `REVENACT = "revenact"`.
+  - `SUMMARY_CHARS = 240`, `ALFRED = "revenact"`.
   - `clip(text, limit=SUMMARY_CHARS) -> str`, `person(user=None, name="") -> {"id", "name"} | None`, `safe_url(raw) -> str | None`.
-  - `make_item(scope, *, ident, kind, at, all_day, account_id, title, summary="", actor=None, source=REVENACT, thread_id="", url="") -> dict`: the contract's item, with keys `id, kind, source, occurred_at, all_day, account, title, summary, actor, link` (`link = {"thread_id", "url"}`). Task 5 builds health items with it.
+  - `make_item(scope, *, ident, kind, at, all_day, account_id, title, summary="", actor=None, source=ALFRED, thread_id="", url="") -> dict`: the contract's item, with keys `id, kind, source, occurred_at, all_day, account, title, summary, actor, link` (`link = {"thread_id", "url"}`). Task 5 builds health items with it.
   - `render(kind, row, scope) -> dict`: one row of a record source (annotated `_at`, with `SOURCES[kind].related` selected) as an item.
 
 - [ ] **Step 1: Write the failing tests**
@@ -1335,7 +1335,7 @@ from services.customers.models import Email, Survey
 from .sources import SOURCES
 
 SUMMARY_CHARS = 240
-REVENACT = "revenact"
+ALFRED = "revenact"
 
 
 def clip(text, limit=SUMMARY_CHARS) -> str:
@@ -1371,7 +1371,7 @@ def make_item(
     title,
     summary="",
     actor=None,
-    source=REVENACT,
+    source=ALFRED,
     thread_id="",
     url="",
 ):
@@ -1390,7 +1390,7 @@ def make_item(
 
 
 def _origin(connector):
-    return connector.provider if connector is not None else REVENACT
+    return connector.provider if connector is not None else ALFRED
 
 
 def _activity(row):
@@ -1423,7 +1423,7 @@ def _email(row):
         "title": row.subject,
         "summary": clip(row.body),
         "actor": person(row.mailbox_owner) if sent_by_owner else person(name=row.sender_name),
-        "source": row.mailbox.provider if row.mailbox_id else REVENACT,
+        "source": row.mailbox.provider if row.mailbox_id else ALFRED,
         "thread_id": row.thread_id,
     }
 
@@ -2838,7 +2838,7 @@ In the row that begins `| Organizations portfolio (`/organizations` list redesig
 
 - [ ] **Step 2: `docs/API_CONTRACTS.md`: the endpoint's section**
 
-Insert the following immediately above the line `### Ask Revenact on Organizations`:
+Insert the following immediately above the line `### Ask Alfred on Organizations`:
 
 ````text
 ### `GET /api/v1/organizations/<id>/story/`
@@ -2900,7 +2900,7 @@ churned organisations open). Unknown parameter values are ignored, never a 400.
   call's own summary), `email`, `calendar_event` (meetings up to today; upcoming ones stay on
   `/customers/<id>/calendar-events/`), `ticket`, `task` (from when it was created), `note`, `survey`, and `health`:
   a month-end `HealthSnapshot` whose health category, AI pulse or CSM pulse differs from the same parent's previous
-  one. Not sources: Slack, in-app conversations and Revenact Support (added when real), lifecycle changes (not
+  one. Not sources: Slack, in-app conversations and Alfred Support (added when real), lifecycle changes (not
   stored), and `Customer.pulse`'s undated dots.
 - **Scope.** A record is in the story when it is filed on this organisation (`account: null`) or on one of its
   accounts the viewer may open (`visible_accounts`, the per-account endpoints' rule; a shared account's records
@@ -2940,7 +2940,7 @@ In §5.2 Records, add this row directly under the `| Organizations portfolio (li
 | Organisation page Story (detail redesign) | Built (backend) | One endpoint for the Story tab: every record on the organisation and its accounts (activities, CallSense calls, emails, meetings, tickets, tasks, notes, surveys, health and pulse changes), newest first under one cursor; group, source, account, search and thread filters; counts per group, kind and account; Needs attention (renewal, urgent tickets, overdue tasks, open questions, latest anomaly). Every record read under its own rule |
 ```
 
-In the milestones table, add this row after the `| 2026-09-26 | Ask Revenact on Organizations (backend) |` row:
+In the milestones table, add this row after the `| 2026-09-26 | Ask Alfred on Organizations (backend) |` row:
 
 ```text
 | 2026-09-26 | Organisation page Story (backend): `GET /organizations/<id>/story/` |

@@ -1,5 +1,5 @@
 """Signatures (agent bundles round 2 D1 contract R2D1-15, R2D1-17): Gmail's
-send-as signature in HTML and text, an Outlook signature written in Revenact
+send-as signature in HTML and text, an Outlook signature written in Alfred
 in text, nothing for IMAP, nothing twice. Gmail and Graph are fakes."""
 
 import subprocess

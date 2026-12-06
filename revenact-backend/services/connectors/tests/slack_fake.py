@@ -267,6 +267,12 @@ class FakeSlackApi:
                 return {"ok": False, "error": "method_not_supported_for_channel_type"}, {}
             self.members.add(channel)
             return {"ok": True, "channel": {"id": channel, "name": self.names.get(channel, "")}}, {}
+        if name == "users.lookupByEmail":
+            # CH-10: the workspace's person with this email (`users`' profiles).
+            for user_id, user in self.users.items():
+                if (user.get("profile") or {}).get("email") == query.get("email"):
+                    return {"ok": True, "user": {"id": user_id, **user}}, {}
+            return {"ok": False, "error": "users_not_found"}, {}
         if name == "users.info":
             user = self.users.get(
                 query.get("user", ""),

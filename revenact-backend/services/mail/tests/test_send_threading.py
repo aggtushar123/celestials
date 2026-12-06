@@ -97,7 +97,7 @@ class GmailThreadingTests(GmailFixture):
         # Mail is owner-only (2026-10-17): Dana's manager can't answer her private mail.
         response = self.client.post(url, {"body": "Carl here."}, format="json")
         self.assertEqual(response.status_code, 404)
-        # Once Dana adds it to Revenact, Carl answers from his own mailbox.
+        # Once Dana adds it to Alfred, Carl answers from his own mailbox.
         Email.objects.filter(pk=self.filed.pk).update(shared_at=timezone.now())
         response = self.client.post(url, {"body": "Carl here."}, format="json")
         self.assertEqual(response.status_code, 201, response.data)

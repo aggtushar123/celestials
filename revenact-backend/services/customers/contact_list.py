@@ -1,6 +1,6 @@
 """The contacts list: which people a viewer sees under the page's filters,
 and the summary line over all of them. GET /api/v1/contacts/ and Ask
-Revenact on Contacts (copilot.contacts_grounding) both read people through
+Alfred on Contacts (copilot.contacts_grounding) both read people through
 here, so an answer is grounded on exactly the list the page shows."""
 
 from collections.abc import Mapping

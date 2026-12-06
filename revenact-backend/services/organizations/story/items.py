@@ -15,7 +15,7 @@ from services.customers.models import Email, Survey
 from .sources import SOURCES
 
 SUMMARY_CHARS = 240
-REVENACT = "revenact"
+ALFRED = "revenact"
 
 
 def clip(text, limit=SUMMARY_CHARS) -> str:
@@ -51,7 +51,7 @@ def make_item(
     title,
     summary="",
     actor=None,
-    source=REVENACT,
+    source=ALFRED,
     thread_id="",
     url="",
     extra=None,
@@ -73,7 +73,7 @@ def make_item(
 
 
 def _origin(connector):
-    return connector.provider if connector is not None else REVENACT
+    return connector.provider if connector is not None else ALFRED
 
 
 def _activity(row):
@@ -106,7 +106,7 @@ def _email(row):
         "title": row.subject,
         "summary": clip(row.body),
         "actor": person(row.mailbox_owner) if sent_by_owner else person(name=row.sender_name),
-        "source": row.mailbox.provider if row.mailbox_id else REVENACT,
+        "source": row.mailbox.provider if row.mailbox_id else ALFRED,
         "thread_id": row.thread_id,
     }
 

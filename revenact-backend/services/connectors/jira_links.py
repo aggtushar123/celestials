@@ -173,11 +173,13 @@ def connection_seat(connector):
     )
 
 
-def seat_for(connector, link):
+def seat_for(connector, link, *, refresh=True):
     """Who a call through `connector` acts as for the person whose link is
     `link` (None: no link). Raises LinkLost, LinkUnreachable. While linking
     is off (`configured()` false) nothing acts as a person, a lost link
-    included: the connection acts (contract, owner set-up)."""
+    included: the connection acts (contract, owner set-up). `refresh=False`
+    (a read for a page) never refreshes a token nor marks a link lost: a
+    token that would need refreshing raises LinkUnreachable instead."""
     if link is None or not configured():
         return connection_seat(connector)
     if link.status == JiraLink.Status.LOST:
@@ -187,7 +189,7 @@ def seat_for(connector, link):
         return connection_seat(connector)
     return Seat(
         config={**(connector.config or {}), "api_base": api_base(site["cloud_id"])},
-        creds={"access_token": fresh_token(link)},
+        creds={"access_token": fresh_token(link) if refresh else _unexpired(link)},
         person=True,
         name=link.name,
         link_id=link.pk,
@@ -284,6 +286,15 @@ def fresh_token(link, *, within=EXPIRY_MARGIN):
         # and never spends the token again (R2D2-9).
         lose(link, "invalid_grant")
     raise LinkLost()
+
+
+def _unexpired(link):
+    """The link's access token while it is good for EXPIRY_MARGIN more;
+    else LinkUnreachable (nothing refreshed, nothing marked)."""
+    creds = link.get_credentials()
+    if creds.get("expires_at", 0) > time.time() + EXPIRY_MARGIN:
+        return creds["access_token"]
+    raise LinkUnreachable()
 
 
 def warm(link):

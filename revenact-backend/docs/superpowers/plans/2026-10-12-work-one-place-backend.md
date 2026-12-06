@@ -1550,14 +1550,14 @@ class FeedTasksTests(FeedFixture):
         cases = {
             "agent": {"type": "agent", "label": "AI agent"},
             "rule": {"type": "rule", "label": "A rule"},
-            "recommendation": {"type": "revenact", "label": "Revenact"},
+            "recommendation": {"type": "revenact", "label": "Alfred"},
         }
         for source, expected in cases.items():
             task = self.due(self.csm, self.pizza, due_in=1, source=source)
             self.assertEqual(source_of(task), expected)
         seeded = self.due(self.csm, self.pizza, due_in=1)
         seeded.created_by = None
-        self.assertEqual(source_of(seeded), {"type": "revenact", "label": "Revenact"})
+        self.assertEqual(source_of(seeded), {"type": "revenact", "label": "Alfred"})
 
     def test_group_of_a_dateless_and_a_week_away_task(self):
         self.assertEqual(group_of(self.todo(self.csm), self.today), "no_date")
@@ -1607,9 +1607,9 @@ PRIORITY_RANK = Case(
 FROM_SOURCE = {
     Task.Source.AGENT: {"type": "agent", "label": "AI agent"},
     Task.Source.RULE: {"type": "rule", "label": "A rule"},
-    Task.Source.RECOMMENDATION: {"type": "revenact", "label": "Revenact"},
+    Task.Source.RECOMMENDATION: {"type": "revenact", "label": "Alfred"},
 }
-REVENACT = {"type": "revenact", "label": "Revenact"}
+ALFRED = {"type": "revenact", "label": "Alfred"}
 
 
 def group_q(group, today):
@@ -1645,7 +1645,7 @@ def source_of(task):
     if task.source in FROM_SOURCE:
         return FROM_SOURCE[task.source]
     if task.created_by_id is None:
-        return REVENACT
+        return ALFRED
     return {"type": "person", "label": task.created_by.name}
 
 
@@ -2538,7 +2538,7 @@ class SuggestionsTests(FeedFixture):
                 "id": rec.pk,
                 "title": "Prepare Dough Co's renewal",
                 "record": {"type": "customer", "id": self.dough.pk, "name": "Dough Co"},
-                "from": {"type": "revenact", "label": "Revenact"},
+                "from": {"type": "revenact", "label": "Alfred"},
                 "actions": ["add", "assign", "dismiss"],
                 "priority": None,
             },
@@ -2606,7 +2606,7 @@ from .recommendations import LIST_RELATED, Opens, row_payload
 
 K = Recommendation.Kind
 KINDS = (K.RENEWAL_DUE, K.HEALTH_DROP, K.URGENT_TICKETS, K.ANOMALY)
-FROM = {"type": "revenact", "label": "Revenact"}
+FROM = {"type": "revenact", "label": "Alfred"}
 ORDER = ("created_at", "id")
 
 

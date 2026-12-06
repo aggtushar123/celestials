@@ -2827,7 +2827,7 @@ const KIND_LABEL: Record<string, string> = {
   grant: 'Granted',
   consume: 'Model call',
   refund: 'Refunded',
-  adjust: 'Adjusted by Revenact',
+  adjust: 'Adjusted by Alfred',
   expire: 'Expired',
 };
 
@@ -2946,7 +2946,7 @@ export function PlanBillingPage() {
 
       <SettingsSection
         title="Plans"
-        description="Online checkout is coming. To change plans today, contact Revenact and it is applied to your account the same day."
+        description="Online checkout is coming. To change plans today, contact Alfred and it is applied to your account the same day."
         list="Plans"
         state={plans.length === 0 ? <EmptyState size="inline" title="No plans are published yet." /> : undefined}
       >
@@ -3587,7 +3587,7 @@ Why: spec §6.3, §4.2 (a list is one card of rows; a table of three records is 
 | Webhooks | Layout |
 |---|---|
 | Member | the frame with the lock note "You don't have permission to view or manage webhooks." and nothing else (unchanged behaviour: no fetch) |
-| Admin heading | intro "Get notified at a URL of your choosing when something happens in Revenact."; the frame's `action` BUTTON "Add webhook" while not adding |
+| Admin heading | intro "Get notified at a URL of your choosing when something happens in Alfred."; the frame's `action` BUTTON "Add webhook" while not adding |
 | New webhook | section shown while adding: stacked row "URL" (`INPUT`, `type="url"`, hint "Sends when: Organization created"), footer QUIET Cancel + PRIMARY Add |
 | Endpoints | section `list="Webhooks"`: each row a disclosure button (the URL in `CODE`, `aria-expanded`, a chevron), meta `MetaParts` of the event and "added 3 days ago"; trailing the `Switch` (name "Webhook for <url>", words On or Off); `ROW_ACTIONS` Delete (`ICON_BUTTON`, Trash2); expanded: "Recent deliveries" (`TYPE.label`) and one line per delivery: a success or danger icon, the time, "HTTP 200" (`NUM`), the error in `text-danger-ink` |
 
@@ -3724,7 +3724,7 @@ The admin return:
   return (
     <SettingsFrame
       title={title}
-      intro="Get notified at a URL of your choosing when something happens in Revenact."
+      intro="Get notified at a URL of your choosing when something happens in Alfred."
       action={
         showAddForm ? undefined : (
           <button type="button" onClick={() => setShowAddForm(true)} className={BUTTON}>
@@ -3856,7 +3856,7 @@ The admin return:
       {deleteTarget && (
         <ConfirmDialog
           title="Delete this webhook?"
-          message="This can't be undone: Revenact stops notifying this URL."
+          message="This can't be undone: Alfred stops notifying this URL."
           confirmLabel="Delete"
           danger
           onConfirm={async () => {
@@ -3880,7 +3880,7 @@ The admin return:
   return (
     <SettingsFrame
       title={settingsTitle('/settings/agent-access')}
-      intro="Let an agent read Revenact as you, over MCP. It sees exactly what you see in the app: your book, your mail, your department's tickets. It cannot change anything."
+      intro="Let an agent read Alfred as you, over MCP. It sees exactly what you see in the app: your book, your mail, your department's tickets. It cannot change anything."
       note={
         <SettingsNote>
           Point the agent at <code className={`${CODE} text-ink`}>/api/v1/mcp/</code> and give it the key as a bearer token.
@@ -5973,7 +5973,7 @@ Why: spec §9.2 row 4 ("Connections as a compact `divide-y` list"), §9.1 (categ
 
 | Part | Layout |
 |---|---|
-| Heading | `settingsTitle('/settings/connections')`, intro "Your mailbox and the tools Revenact reads from.", `width="wide"`; the OAuth outcome under it (`text-success-ink` "Source connected." / `FORM_ALERT` "Could not connect: …") |
+| Heading | `settingsTitle('/settings/connections')`, intro "Your mailbox and the tools Alfred reads from.", `width="wide"`; the OAuth outcome under it (`text-success-ink` "Source connected." / `FORM_ALERT` "Could not connect: …") |
 | Your mailbox | section "Your mailbox", description "Emails you send and receive with customers appear on their records. Only you and your management chain can read them."; connected: a row "Mailbox" (address, `MetaParts` provider · "Last synced 21 Sep 2026", or "Needs attention: …" in `text-danger-ink`) with BUTTON "Sync now" and `DANGER` "Disconnect"; not connected: a row "Connect" with one BUTTON per OAuth provider and BUTTON "Connect another mailbox (IMAP/SMTP)"; the IMAP form as stacked rows with labels above (Email address, Password or app password, IMAP host, IMAP port, SMTP host, SMTP port) and PRIMARY "Connect" in the footer |
 | Tools | section "Tools", `list="Tools"`, `header` = a `Toolbar` (search "Search tools", category `FilterChip`s All · CRM · Communication · Productivity · Support, count "13 tools") inside the card; one row per provider: a 36px `bg-subtle` logo tile, the name, `MetaParts` category · description, a status `Badge` (Connected: success `dot`; Needs attention: danger; Disabled, Not set up: neutral), BUTTON "Connect" / "Add another" (managers); the connect form under the row; the provider's connections as a nested list under it, indented to the name |
 | Connection row | the name; `MetaParts` scope · department (sources) · what it brought in (`NUM` figures) · "Disabled" when off; the source's sync line (neutral, or `text-danger-ink` "Needs attention: …"); one visible action ("Set up" for a source with no credentials) and `Actions for <name>` (`OverflowMenu`: Sync now, Reconnect, Enable or Disable, then Disconnect last in danger) |
@@ -6236,7 +6236,7 @@ function ProviderStatus({ connectors, tickets }: { connectors: Connector[]; tick
 ```tsx
   const q = search.trim();
   return (
-    <SettingsFrame title={settingsTitle('/settings/connections')} intro="Your mailbox and the tools Revenact reads from." width="wide">
+    <SettingsFrame title={settingsTitle('/settings/connections')} intro="Your mailbox and the tools Alfred reads from." width="wide">
       {outcome === 'connected' ? <p className="text-[13px] leading-5 text-success-ink">Source connected.</p> : null}
       {outcome === 'error' ? (
         <p role="alert" className={FORM_ALERT}>

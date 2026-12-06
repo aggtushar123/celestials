@@ -8,8 +8,8 @@ import { stubOrganizationPageAsk } from './testOrganizationsAsk';
 
 // Integration tier: "Ask about this" on a story item (spec §3), through the
 // real page, layout, rail, store and router.
-const rail = () => screen.getByRole('complementary', { name: 'Ask Revenact' });
-const composer = () => screen.getByPlaceholderText('Ask Revenact') as HTMLInputElement;
+const rail = () => screen.getByRole('complementary', { name: 'Ask Alfred' });
+const composer = () => screen.getByPlaceholderText('Ask Alfred') as HTMLInputElement;
 const page = { surface: 'organizations', view: 'detail', organization: 7 };
 
 describe('Ask about this', () => {
@@ -84,8 +84,8 @@ describe('Ask about this', () => {
     stubOrganizationPageAsk();
     renderOrganizationPage('/organizations/7', { ask: true, width: 375 });
     await userEvent.click(await screen.findByRole('button', { name: 'Ask about this: Quarterly check-in' }));
-    const sheet = await screen.findByRole('dialog', { name: 'Ask Revenact' });
+    const sheet = await screen.findByRole('dialog', { name: 'Ask Alfred' });
     expect(within(sheet).getByText('Pizza Hut · This call')).toBeInTheDocument();
-    expect(within(sheet).getByPlaceholderText('Ask Revenact')).toHaveValue('What should I know about this call?');
+    expect(within(sheet).getByPlaceholderText('Ask Alfred')).toHaveValue('What should I know about this call?');
   });
 });

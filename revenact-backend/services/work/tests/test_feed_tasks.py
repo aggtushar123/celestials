@@ -128,14 +128,14 @@ class FeedTasksTests(FeedFixture):
         cases = {
             "agent": {"type": "agent", "label": "AI agent"},
             "rule": {"type": "rule", "label": "A rule"},
-            "recommendation": {"type": "revenact", "label": "Revenact"},
+            "recommendation": {"type": "revenact", "label": "Alfred"},
         }
         for source, expected in cases.items():
             task = self.due(self.csm, self.pizza, due_in=1, source=source)
             self.assertEqual(source_of(task), expected)
         seeded = self.due(self.csm, self.pizza, due_in=1)
         seeded.created_by = None
-        self.assertEqual(source_of(seeded), {"type": "revenact", "label": "Revenact"})
+        self.assertEqual(source_of(seeded), {"type": "revenact", "label": "Alfred"})
 
     def test_group_of_a_dateless_and_a_week_away_task(self):
         self.assertEqual(group_of(self.todo(self.csm), self.today), "no_date")

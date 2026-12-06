@@ -32,21 +32,21 @@ describe('MailDetail: the open conversation (two-way Gmail D2)', () => {
     forgetInlineImages();
   });
 
-  it('a customer conversation says it is private, and offers Add to Revenact', () => {
+  it('a customer conversation says it is private, and offers Add to Alfred', () => {
     const { pane } = renderThread([{ ...MAIL_DETAIL, shared: false }]);
     expect(within(pane).getByText('Only you can read this.')).toBeInTheDocument();
-    expect(within(pane).getByRole('button', { name: 'Add to Revenact' })).toBeInTheDocument();
+    expect(within(pane).getByRole('button', { name: 'Add to Alfred' })).toBeInTheDocument();
   });
 
   it('a shared conversation says so, and offers Remove', () => {
     const { pane } = renderThread([{ ...MAIL_DETAIL, shared: true }]);
     expect(within(pane).getByText(/Shared on Pizza Hut/)).toBeInTheDocument();
-    expect(within(pane).getByRole('button', { name: 'Remove from Revenact' })).toBeInTheDocument();
+    expect(within(pane).getByRole('button', { name: 'Remove from Alfred' })).toBeInTheDocument();
   });
 
   it('no share control for mail on no customer', () => {
     const { pane } = renderThread([{ ...MAIL_DETAIL, account: null, shared: false }]);
-    expect(within(pane).queryByRole('button', { name: 'Add to Revenact' })).toBeNull();
+    expect(within(pane).queryByRole('button', { name: 'Add to Alfred' })).toBeNull();
   });
 
   it('names its keyboard shortcuts', () => {

@@ -621,7 +621,7 @@ class SeedDemoCallsTests(TestCase):
         providers = {call.connector.provider for call in Call.objects.all() if call.connector}
         self.assertEqual(providers, {Connector.Provider.ZOOM})
 
-    def test_without_connectors_the_calls_are_logged_in_revenact(self):
+    def test_without_connectors_the_calls_are_logged_in_alfred(self):
         """Null connector is a real case — a call logged by hand — not an error."""
         self._seed(volume=5)
 

@@ -27,7 +27,7 @@ def person(user):
 
 def notify_assigned(task, *, actor, working=None):
     """`task_assigned` to the task's assignee, unless they are `actor` or
-    not active for work (`work.standing`). `actor` None is Revenact. The
+    not active for work (`work.standing`). `actor` None is Alfred. The
     record and the title are named only to an assignee who may open the
     record (spec §4). `working`, when given, is the caller's active-for-work
     ids read once for many tasks (a rule's run), so none reads them again."""
@@ -53,7 +53,7 @@ def notify_assigned(task, *, actor, working=None):
     if record is None:
         # A to-do is always its maker's own: nobody to tell.
         return None
-    who = "Revenact" if actor is None else actor.name
+    who = "Alfred" if actor is None else actor.name
     # SOC2:AUTH-02 a record is named only to someone who may open it
     if can_open(assignee, record):
         message = f"{who} assigned you “{task.title}” on {record.name}."

@@ -69,7 +69,22 @@ export interface Connector {
   agents?: ConnectorAgents;
   /** Slack escalations D3 contract §2.1: a Slack connection's channels and Slack's last event; null for another tool, absent from an older backend. */
   slack_channels?: { synced: number; total: number; can_join: boolean; events_at?: string | null } | null;
+  /** Live health D4: whether the source can call us when a ticket changes, is set up to, and when it last did. Absent from an older backend. */
+  push?: ConnectorPush;
   created_at: string;
+}
+
+export interface ConnectorPush {
+  supported: boolean;
+  enabled: boolean;
+  last_push_at: string | null;
+}
+
+/** What turning push on answers: where the source calls, and its secret, once. */
+export interface PushSetup {
+  url: string;
+  token: string;
+  push: ConnectorPush;
 }
 
 /** What connect/ answers: the connector, plus the webhook's one-time secret. */
@@ -202,6 +217,32 @@ export const disconnectConnector = createAsyncThunk<number, number, { rejectValu
   }
 );
 
+/** Turn on (or replace the secret of) "the source tells us when a ticket
+ *  changes". The secret is returned to the caller and never kept in the store. */
+export const enableConnectorPush = createAsyncThunk<PushSetup & { id: number }, number, { rejectValue: string }>(
+  'connectors/pushEnable',
+  async (id, { rejectWithValue }) => {
+    try {
+      const setup = await apiFetch<PushSetup>(`/connectors/${id}/push-secret/`, { method: 'POST' });
+      return { ...setup, id };
+    } catch (err) {
+      return rejectWithValue(message(err, 'Could not turn on instant updates.'));
+    }
+  }
+);
+
+export const disableConnectorPush = createAsyncThunk<number, number, { rejectValue: string }>(
+  'connectors/pushDisable',
+  async (id, { rejectWithValue }) => {
+    try {
+      await apiFetch<void>(`/connectors/${id}/push-secret/`, { method: 'DELETE' });
+      return id;
+    } catch (err) {
+      return rejectWithValue(message(err, 'Could not turn off instant updates.'));
+    }
+  }
+);
+
 export const syncConnector = createAsyncThunk<
   Connector & { created: number; updated: number; unmatched: number },
   number,
@@ -283,6 +324,15 @@ const connectorsSlice = createSlice({
       // The credentials form shows these beside its Connect button.
       .addCase(connectConnector.rejected, (state) => {
         state.saving = false;
+      })
+      .addCase(enableConnectorPush.fulfilled, (state, action) => {
+        // Only the block: the secret stays with the component that asked.
+        const connector = state.items.find((c) => c.id === action.payload.id);
+        if (connector) connector.push = action.payload.push;
+      })
+      .addCase(disableConnectorPush.fulfilled, (state, action) => {
+        const connector = state.items.find((c) => c.id === action.payload);
+        if (connector?.push) connector.push = { ...connector.push, enabled: false };
       })
       .addCase(setConnectorAgents.fulfilled, (state, action) => {
         if ('connector' in action.payload) replace(state, action.payload.connector);

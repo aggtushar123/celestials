@@ -9,8 +9,8 @@ import { resetViewport } from '../test/viewport';
 // End-to-end tier (jsdom, no browser): the real Contacts page under
 // ContactsAskLayout, the real rail and pill, store and router. Only fetch is
 // stubbed: the Contacts endpoints and the Copilot's (stubContactsAsk).
-const rail = () => screen.getByRole('complementary', { name: 'Ask Revenact' });
-const composer = () => screen.getByPlaceholderText('Ask Revenact');
+const rail = () => screen.getByRole('complementary', { name: 'Ask Alfred' });
+const composer = () => screen.getByPlaceholderText('Ask Alfred');
 const pill = () => within(screen.getByTestId('nav-actions'));
 const where = () => screen.getByTestId('where').textContent;
 
@@ -25,7 +25,7 @@ const ON_LUKAS_SENTIMENT = {
   origin: { surface: 'contacts', view: 'person', contact: 41, label: 'Lukas Vermeer · Kraft Heinz' },
 };
 
-describe('Ask Revenact on Contacts, end to end (spec 2026-09-28)', () => {
+describe('Ask Alfred on Contacts, end to end (spec 2026-09-28)', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
     resetViewport();

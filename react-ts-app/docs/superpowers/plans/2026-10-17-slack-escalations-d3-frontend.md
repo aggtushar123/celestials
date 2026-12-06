@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** In Settings › Connections, the workspace's Slack connection says how many public channels it syncs ("syncs 12 of 14 public channels") and offers **Choose channels**: whether Slack's events arrive ("Events: receiving. The last one arrived 5 minutes ago." or "Events: not set up. ..."), then every public channel, each with a Sync switch (on by default, off for Slack Connect), its state (joined, joins on the next sync, Slack wouldn't let it join, someone removed Revenact, shared with another company) and **its customer** (the one each message names, or always one organisation or account). When Slack hasn't granted `channels:join` yet, the panel says so and offers to approve the app again.
+**Goal:** In Settings › Connections, the workspace's Slack connection says how many public channels it syncs ("syncs 12 of 14 public channels") and offers **Choose channels**: whether Slack's events arrive ("Events: receiving. The last one arrived 5 minutes ago." or "Events: not set up. ..."), then every public channel, each with a Sync switch (on by default, off for Slack Connect), its state (joined, joins on the next sync, Slack wouldn't let it join, someone removed Alfred, shared with another company) and **its customer** (the one each message names, or always one organisation or account). When Slack hasn't granted `channels:join` yet, the panel says so and offers to approve the app again.
 
 **Architecture:** One pure module `features/connectors/slackChannels.ts` (types, the two API calls, words, the row's meta line, the refusal reader) and one component `components/integrations/SlackChannelsPanel.tsx` (load, filter, switch, customer). D1's `ChannelCustomerForm` is generalised to choose the record of anything (a channel now) and reused per row. `WorkspaceToolRow` swaps "Choose its customer" for "Choose channels" and reads the connection's new `slack_channels` counts. No slice: the panel owns its list (as D2's `useMembers` pages do).
 
@@ -32,7 +32,7 @@ This plan replaces the D3 frontend plans written earlier on 2026-10-17 (the esca
 - **Load `revenact-design` first**: Kinso look, tokens only, monochrome primary, four type sizes through `TYPE.*`, `FIELD_ERROR`, `FORM_ALERT`; weights 400 and 600 only. **The UI ratchet** (`src/test/uiRatchet.test.ts`) ends each task with totals **equal** to `BASELINE`: new code adds zero offences; if a task removes offences, lower the baseline to match (the ratchet's own "keeps every baseline tight" test asks for that).
 - **Kinso look and the UI cleanup rules:** the panel is a bordered quiet list inside the row (`divide-y`), never a card in a card; ` · ` between meta items; one primary per surface (the panel's only primary is the open customer form's Save; the switches and the other buttons are quiet). Lucide icons only, `aria-hidden="true"`.
 - **44px targets** on phones: `Switch` (`min-h-11`), `QUIET`, `SearchInput`, the row's Customer button.
-- **No em dash (`—`)** in any file this plan creates or changes, nor in new copy. **Copy:** sentence case, plain words, word for word as this plan gives it; the product's name in copy is unchanged ("Revenact", spec decision 8).
+- **No em dash (`—`)** in any file this plan creates or changes, nor in new copy. **Copy:** sentence case, plain words, word for word as this plan gives it; the product's name in copy is unchanged ("Alfred", spec decision 8).
 - **States:** loading ("Loading channels…" through `LoadingState`), error (`ErrorState` "Couldn't load the channels." with Retry), empty ("No public channels yet" with "They appear after the next sync."), a row saving (`Switch busy`), a row refused (`FIELD_ERROR` under that row, `role="alert"`), a change done (a `role="status"` line: "Now syncing #random." / "Stopped syncing #random." / "#globex-escalations now files under Globex (QA)." / "#globex-escalations now files under the customer each message names.").
 - **Motion:** none added.
 - **Privacy:** the list shows channel names and counts only; no message text.
@@ -41,13 +41,13 @@ This plan replaces the D3 frontend plans written earlier on 2026-10-17 (the esca
 ## Decisions (frontend)
 
 1. **Where it lives.** The Slack row's menu item "Choose channels" (shown when the connection has credentials) opens the panel inside the row, where "Choose its customer" opened before; "Choose its customer" goes (a connection's own scope is no longer what files messages, SC3-8). Cost: trivial.
-2. **The panel.** A summary line ("Syncs 12 of 14 public channels. New ones are added on their own."), the join note when `can_join` is false ("Slack hasn't let Revenact join channels yet. Approve the app again so it can; until then it reads only the channels it is already in." with a `QUIET` "Approve again" that opens the row's Reconnect form), a "Find a channel" search when there are more than 8 channels, then one row per channel, by name. Cost: low.
-3. **A row.** `#name` (semibold), a meta line (`channelMeta`): the state ("Shared with another company", "Joins on the next sync", "Revenact isn't in it", "Slack wouldn't let Revenact join it", "Not synced"), "12 conversations", and the customer ("Files under Globex (QA)" or "Files under the customer each message names"); on the right a `Switch` named "Sync #name" and a `QUIET` "Customer" (named "Choose the customer of #name") that opens `ChannelCustomerForm` under the row. A switch press saves at once (`busy` while it saves, the answer replaces the row). Cost: low.
+2. **The panel.** A summary line ("Syncs 12 of 14 public channels. New ones are added on their own."), the join note when `can_join` is false ("Slack hasn't let Alfred join channels yet. Approve the app again so it can; until then it reads only the channels it is already in." with a `QUIET` "Approve again" that opens the row's Reconnect form), a "Find a channel" search when there are more than 8 channels, then one row per channel, by name. Cost: low.
+3. **A row.** `#name` (semibold), a meta line (`channelMeta`): the state ("Shared with another company", "Joins on the next sync", "Alfred isn't in it", "Slack wouldn't let Alfred join it", "Not synced"), "12 conversations", and the customer ("Files under Globex (QA)" or "Files under the customer each message names"); on the right a `Switch` named "Sync #name" and a `QUIET` "Customer" (named "Choose the customer of #name") that opens `ChannelCustomerForm` under the row. A switch press saves at once (`busy` while it saves, the answer replaces the row). Cost: low.
 4. **Slack Connect.** A shared channel shows "Shared with another company" and starts off; turning it on needs no extra confirmation (the server keeps the Jira link out of it, decision 11), but its meta line adds "Replies there never carry Jira links." Cost: trivial.
 5. **The state line.** With `slack_channels`: "syncs 12 of 14 public channels" replaces D1's "files each message under the customer it names" / "files messages under X"; without it (an older backend), D1's words. Cost: trivial.
 6. **No slice.** The panel fetches its list when it opens and keeps it in component state; the row's counts refresh through the existing `fetchConnectors` after a change (so the state line follows). Cost: trivial.
-7. **Events line** (contract SC3-30). Under the summary, one `TYPE.meta` line from the list's `events_at`: "Events: receiving. The last one arrived 5 minutes ago." (date-fns `formatDistanceStrict`), or, when null, "Events: not set up. Revenact checks one channel at each sync until they are." No colour, no badge: the admin reads the time. The panel only, not the row's state line (it would crowd it). Cost: trivial; if the owner wants a warning when events stop, that is a later change.
-8. **"Removed"** (contract SC3-3). A channel whose `join_error` is `"removed"` reads "Someone removed Revenact from it" (not "Slack wouldn't let Revenact join it"). Cost: trivial.
+7. **Events line** (contract SC3-30). Under the summary, one `TYPE.meta` line from the list's `events_at`: "Events: receiving. The last one arrived 5 minutes ago." (date-fns `formatDistanceStrict`), or, when null, "Events: not set up. Alfred checks one channel at each sync until they are." No colour, no badge: the admin reads the time. The panel only, not the row's state line (it would crowd it). Cost: trivial; if the owner wants a warning when events stop, that is a later change.
+8. **"Removed"** (contract SC3-3). A channel whose `join_error` is `"removed"` reads "Someone removed Alfred from it" (not "Slack wouldn't let Alfred join it"). Cost: trivial.
 
 ## File Structure
 
@@ -98,9 +98,9 @@ describe('channelMeta (frontend Decisions 3 and 4)', () => {
   });
   it('a channel the bot is not in yet', () => {
     expect(channelMeta(ESCALATIONS, true)[0]).toBe('Joins on the next sync');
-    expect(channelMeta(ESCALATIONS, false)[0]).toBe("Revenact isn't in it");
-    expect(channelMeta({ ...ESCALATIONS, join_error: 'method_not_supported_for_channel_type' }, true)[0]).toBe("Slack wouldn't let Revenact join it");
-    expect(channelMeta({ ...ESCALATIONS, join_error: 'removed' }, true)[0]).toBe('Someone removed Revenact from it');
+    expect(channelMeta(ESCALATIONS, false)[0]).toBe("Alfred isn't in it");
+    expect(channelMeta({ ...ESCALATIONS, join_error: 'method_not_supported_for_channel_type' }, true)[0]).toBe("Slack wouldn't let Alfred join it");
+    expect(channelMeta({ ...ESCALATIONS, join_error: 'removed' }, true)[0]).toBe('Someone removed Alfred from it');
   });
   it('a Slack Connect channel, off and on', () => {
     expect(channelMeta(SHARED, true).slice(0, 2)).toEqual(['Shared with another company', 'Not synced']);
@@ -125,7 +125,7 @@ describe('eventsLine (Decision 7, contract SC3-30)', () => {
     expect(eventsLine('2026-10-17T09:25:00Z', new Date('2026-10-17T09:30:00Z'))).toBe('Events: receiving. The last one arrived 5 minutes ago.');
     expect(eventsLine('2026-10-17T09:29:59Z', new Date('2026-10-17T09:30:00Z'))).toBe('Events: receiving. The last one arrived 1 second ago.');
     expect(eventsLine(null)).toBe(CHANNELS.EVENTS_OFF);
-    expect(CHANNELS.EVENTS_OFF).toBe('Events: not set up. Revenact checks one channel at each sync until they are.');
+    expect(CHANNELS.EVENTS_OFF).toBe('Events: not set up. Alfred checks one channel at each sync until they are.');
   });
 });
 
@@ -168,7 +168,7 @@ export interface SlackChannelRow {
   /** Without "#". */
   name: string;
   included: boolean;
-  /** The Revenact bot is in it. */
+  /** The Alfred bot is in it. */
   member: boolean;
   /** Slack Connect: people outside the company are in it. */
   shared: boolean;
@@ -211,11 +211,11 @@ export const CHANNELS = {
   FIND: 'Find a channel',
   FIND_PLACEHOLDER: 'Find a channel',
   NONE_FOUND: 'No channel has that name.',
-  CANT_JOIN: "Slack hasn't let Revenact join channels yet. Approve the app again so it can; until then it reads only the channels it is already in.",
+  CANT_JOIN: "Slack hasn't let Alfred join channels yet. Approve the app again so it can; until then it reads only the channels it is already in.",
   APPROVE: 'Approve again',
   CUSTOMER: 'Customer',
   SAVE_FAILED: "Couldn't change the channel. Try again.",
-  EVENTS_OFF: 'Events: not set up. Revenact checks one channel at each sync until they are.',
+  EVENTS_OFF: 'Events: not set up. Alfred checks one channel at each sync until they are.',
   summary: (synced: number, total: number) => `Syncs ${synced} of ${total} public ${total === 1 ? 'channel' : 'channels'}. New ones are added on their own.`,
   syncLabel: (name: string) => `Sync #${name}`,
   customerLabel: (name: string) => `Choose the customer of #${name}`,
@@ -230,7 +230,7 @@ export function channelMeta(row: SlackChannelRow, canJoin: boolean): string[] {
   const parts: string[] = [];
   if (row.shared) parts.push('Shared with another company');
   if (!row.included) parts.push('Not synced');
-  else if (!row.member) parts.push(row.join_error === 'removed' ? 'Someone removed Revenact from it' : row.join_error ? "Slack wouldn't let Revenact join it" : canJoin ? 'Joins on the next sync' : "Revenact isn't in it");
+  else if (!row.member) parts.push(row.join_error === 'removed' ? 'Someone removed Alfred from it' : row.join_error ? "Slack wouldn't let Alfred join it" : canJoin ? 'Joins on the next sync' : "Alfred isn't in it");
   if (row.included && row.shared) parts.push('Replies there never carry Jira links');
   parts.push(row.conversations === 0 ? 'No conversations yet' : `${row.conversations} ${row.conversations === 1 ? 'conversation' : 'conversations'}`);
   parts.push(row.record ? `Files under ${row.record.name}` : 'Files under the customer each message names');
@@ -649,7 +649,7 @@ describe('SlackChannelsPanel (frontend Decisions 2 to 4)', () => {
   it('says when events are not set up', async () => {
     stubSlackChannels({ eventsAt: null });
     renderPanel();
-    expect(await screen.findByText('Events: not set up. Revenact checks one channel at each sync until they are.')).toBeInTheDocument();
+    expect(await screen.findByText('Events: not set up. Alfred checks one channel at each sync until they are.')).toBeInTheDocument();
   });
 
   it('stops syncing a channel and says so', async () => {
@@ -690,8 +690,8 @@ describe('SlackChannelsPanel (frontend Decisions 2 to 4)', () => {
   it('says when it cannot join yet, and offers to approve the app again', async () => {
     stubSlackChannels({ canJoin: false });
     const { onReconnect } = renderPanel();
-    expect(await screen.findByText(/Slack hasn't let Revenact join channels yet/)).toBeInTheDocument();
-    expect(within(rowOf('globex-escalations')).getByText(/Revenact isn't in it/)).toBeInTheDocument();
+    expect(await screen.findByText(/Slack hasn't let Alfred join channels yet/)).toBeInTheDocument();
+    expect(within(rowOf('globex-escalations')).getByText(/Alfred isn't in it/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Approve again' }));
     expect(onReconnect).toHaveBeenCalled();
   });
@@ -1107,8 +1107,8 @@ Expected: PASS.
 
 - [ ] **Step 2: The docs**
 
-- `docs/03-ui-ux-design.md`: Settings › Connections › Slack: the state line with its channel counts; Choose channels (the summary, the events line, the join note with Approve again, the search over 8 channels, a row's meta parts including "Someone removed Revenact from it", the Sync switch, the Customer form under a row, the status line, the states).
-- `docs/04-app-flow.md`: an admin connects Slack once; Slack pushes each message as it is posted (Events API) and Revenact files it at once, with a slow catch-up when events are missing; every public channel syncs; new ones are joined when Slack announces them, after the app is approved with `channels:join`; excluding a channel; setting a channel's customer; Slack Connect channels start off; the owner's one-time Slack app set-up (Event Subscriptions, Request URL, `message.channels` and `channel_created`, `channels:join`, reinstall).
+- `docs/03-ui-ux-design.md`: Settings › Connections › Slack: the state line with its channel counts; Choose channels (the summary, the events line, the join note with Approve again, the search over 8 channels, a row's meta parts including "Someone removed Alfred from it", the Sync switch, the Customer form under a row, the status line, the states).
+- `docs/04-app-flow.md`: an admin connects Slack once; Slack pushes each message as it is posted (Events API) and Alfred files it at once, with a slow catch-up when events are missing; every public channel syncs; new ones are joined when Slack announces them, after the app is approved with `channels:join`; excluding a channel; setting a channel's customer; Slack Connect channels start off; the owner's one-time Slack app set-up (Event Subscriptions, Request URL, `message.channels` and `channel_created`, `channels:join`, reinstall).
 - `.agents/workflows/repo-architecture.md`: `features/connectors/slackChannels.ts`, `components/integrations/SlackChannelsPanel.tsx`; `ChannelCustomerForm` now takes any subject.
 
 - [ ] **Step 3: The full check**
@@ -1128,11 +1128,11 @@ Expected: every test passes (write the count into the hand-off), `tsc` clean, li
 
 Nothing real is sent. Slack can't reach this Mac, so the check posts Slack-shaped events, signed with a secret made for this run, straight to the local backend.
 
-1. **Copy the dev database, read only:** `createdb revenact_slackd3 && pg_dump --no-owner revenact | psql -q revenact_slackd3` (`pg_dump` only reads `revenact`; if `revenact_slackd3` exists from an earlier run, `dropdb revenact_slackd3` first). Migrate the copy only, from `revenact-backend-slackd3` at its head (backend D3 built): `DATABASE_URL=postgres:///revenact_slackd3 venv/bin/python manage.py migrate`. Check: connection 7 has one `SlackChannel` (`C0CA7PPRP7A`, `all-alfiee`, included, member, `read_at` set).
+1. **Copy the dev database, read only:** `createdb revenact_slackd3 && pg_dump --no-owner alfred | psql -q revenact_slackd3` (`pg_dump` only reads `revenact`; if `revenact_slackd3` exists from an earlier run, `dropdb revenact_slackd3` first). Migrate the copy only, from `revenact-backend-slackd3` at its head (backend D3 built): `DATABASE_URL=postgres:///revenact_slackd3 venv/bin/python manage.py migrate`. Check: connection 7 has one `SlackChannel` (`C0CA7PPRP7A`, `all-alfiee`, included, member, `read_at` set).
 2. **Make it safe**, in a `manage.py shell` against the copy: blank every `MailboxConnection` credential, replace every `Connector` credential with a fake one, delete every `JiraLink` and `SlackLink`; run the backend with `HTTPS_PROXY=http://127.0.0.1:9` (every Slack lookup fails at once, so posters' names come out blank: expected here). Never run `sync_tickets` against the copy.
 3. **Seed in the copy:** a QA password on `tushar@alfee.io` (copy only); on connection 7 add `SlackChannel` rows `C0RANDOM` "random" (member), `C0GLOBEX` "globex-escalations" (not a member), `C0SHARED` "globex-shared" (`external_shared`, excluded), `C0GONE` "old-team" (`join_error` `removed`), and twelve `team-n` rows (to see the search); leave `channels:join` out of connection 7's `granted_scopes` for the first look, then add it.
 4. **Servers:** make a secret for this run, `python3 -c "import secrets; print(secrets.token_hex(16))" > <scratchpad>/slackd3-fe-byeye/secret`; backend on :8019 (`revenact-backend-slackd3`, `DATABASE_URL` the copy, `HTTPS_PROXY` as above, `SLACK_SIGNING_SECRET="$(cat <scratchpad>/slackd3-fe-byeye/secret)"`), Vite on :5189 (`VITE_API_URL=http://localhost:8019`).
-5. **Before any event:** Choose channels says "Events: not set up. Revenact checks one channel at each sync until they are."
+5. **Before any event:** Choose channels says "Events: not set up. Alfred checks one channel at each sync until they are."
 6. **Post signed events** with this script, saved as `<scratchpad>/slackd3-fe-byeye/push.py` and run as `python3 -I push.py <secret file> <team id> <kind>` (the team id is connection 7's `config["team_id"]`, read in the shell; `kind` is `url`, `top`, `random` or `created`):
 
 ```python
@@ -1193,7 +1193,7 @@ with urllib.request.urlopen(request, timeout=10) as answer:
 ```
 
    `url` prints `200 b'{"challenge": "byeye-challenge"}'`. `top` prints `200 b''` and, after a refresh, Globex (QA) › Conversations shows the by-eye message and Choose channels says "Events: receiving. The last one arrived ... ago.". With `#random` switched off, `random` stores nothing (no new conversation anywhere). `created` adds `#byeye-new` to the list. With one character of the secret file changed, any kind answers 401.
-7. **Check in Chrome** (playwright-cli), 1440x900 and 390x844, light and dark, as Tushar: Settings › Connections › Slack reads "syncs N of M public channels"; Choose channels shows the summary, the events line, the join note with Approve again (before the scope) and none after, the search, every row's meta line ("Joins on the next sync" / "Revenact isn't in it", "Someone removed Revenact from it", "Shared with another company · Not synced"), the switches (44px tall on a phone), Customer opens the form under its row and saves, the status line, a refusal under a row (PATCH a channel to a customer the connection doesn't cover: scope connection 7 to Initech in the shell first); no horizontal scroll at 390px; the connect form asks for the token alone.
+7. **Check in Chrome** (playwright-cli), 1440x900 and 390x844, light and dark, as Tushar: Settings › Connections › Slack reads "syncs N of M public channels"; Choose channels shows the summary, the events line, the join note with Approve again (before the scope) and none after, the search, every row's meta line ("Joins on the next sync" / "Alfred isn't in it", "Someone removed Alfred from it", "Shared with another company · Not synced"), the switches (44px tall on a phone), Customer opens the form under its row and saves, the status line, a refusal under a row (PATCH a channel to a customer the connection doesn't cover: scope connection 7 to Initech in the shell first); no horizontal scroll at 390px; the connect form asks for the token alone.
 8. Write findings to `<scratchpad>/slackd3-fe-byeye/findings.md` with screenshots; fix should-fix items test first; stop the servers; leave `revenact_slackd3` for the owner to drop.
 
 - [ ] **Step 5: Commit and push**
@@ -1215,9 +1215,9 @@ Slack must reach the Request URL over the internet, so the live check runs on th
 1. **Event Subscriptions** › Enable Events: on. **Request URL**: `https://revenact-web-605430842839.asia-south1.run.app/api/v1/connectors/slack/events/`. Slack shows "Verified" at once (the deployment's `SLACK_SIGNING_SECRET` must be this app's Signing Secret, Basic Information › App Credentials; it is Secret Manager's `slack-signing-secret`).
 2. **Subscribe to bot events:** `message.channels` and `channel_created`. Save Changes.
 3. **OAuth & Permissions** › Bot Token Scopes: add `channels:join`.
-4. **Reinstall to workspace** (Slack asks after a scope change); then in Revenact, Settings › Connections › Slack › Reconnect › Sign in with Slack (or paste the new bot token).
+4. **Reinstall to workspace** (Slack asks after a scope change); then in Alfred, Settings › Connections › Slack › Reconnect › Sign in with Slack (or paste the new bot token).
 
-- **LC-D3a** Right after the deploy (before the set-up): the Slack connection still reads `#all-alfiee`, slowly (the catch-up); Choose channels lists every public channel, the others with "Revenact isn't in it" and the join note; "Events: not set up."
+- **LC-D3a** Right after the deploy (before the set-up): the Slack connection still reads `#all-alfiee`, slowly (the catch-up); Choose channels lists every public channel, the others with "Alfred isn't in it" and the join note; "Events: not set up."
 - **LC-D3b** After the set-up: post "Globex's invoices look off" in `#all-alfiee`; within seconds (refresh) it is under Globex (QA) › Conversations; Choose channels says "Events: receiving."
 - **LC-D3c** Create `#alfiee-escalations` in Slack: it shows as joined within seconds with no invite; a message there naming Globex is filed under Globex (QA).
 - **LC-D3d** Turn `#random` off: a new message there is not filed. Set `#alfiee-escalations` to Globex (QA): "Can someone look at this?" there is filed under Globex.

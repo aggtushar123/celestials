@@ -51,7 +51,7 @@ The layout is a list and a profile panel (owner's choice A), like the Communicat
 - **Phones.** The list is full width, and choosing a person opens the profile as its own screen with a back link. Layouts for phone and desktop are rendered conditionally.
 - **Removed.** The table, the stat cards (their figures move to the summary line) and the separate profile page, whose route now opens the panel.
 
-## 4. Ask Revenact on Contacts (delivery 2)
+## 4. Ask Alfred on Contacts (delivery 2)
 
 Agreed with the owner on 2026-09-28. It is a new `contacts` Ask surface with two views, `list` and `person`: one row in `services/copilot/ask.py`, a `contacts` purpose in `usage.PURPOSES` and a `Skill` in `skills.py`. It is not a view of the `organizations` surface. A list question ("which negative decision makers haven't we spoken to in a month?") does not belong to one organisation, and the privacy tests stay the surface's own.
 

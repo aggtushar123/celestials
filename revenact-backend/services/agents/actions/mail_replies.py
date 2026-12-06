@@ -15,6 +15,7 @@ from services.customers.models import Email
 from services.mail import agent_send
 from services.mail.draft_send import ADD_SOMEONE
 from services.mail.models import MailboxConnection
+from services.mail.sync import answering_headers
 from services.metrics.models import AgentAction
 
 from .. import placeholders
@@ -27,6 +28,8 @@ from .surveys import NOT_THE_RUNNER
 logger = logging.getLogger(__name__)
 S = AgentAction.Status
 BODY_LIMIT = 4000
+#: GD-21: how much of the original goes under a reply sent as a new email.
+QUOTE_CHARS = 1500
 SUBJECT_LIMIT = 255
 EXCERPT = 280
 MOST = 10
@@ -58,6 +61,14 @@ def validate(payload, row, ctx, evidence):
         "subject": source["subject"],
         "body": body,
     }
+
+
+def quoted(source):
+    """GD-21: the original under a reply sent as a new email, Gmail's way."""
+    when = f"{source.sent_at.day} {source.sent_at:%b %Y}"
+    who = source.sender_name or source.from_address
+    text = (source.body or "")[:QUOTE_CHARS]
+    return f"On {when}, {who} wrote:\n" + "\n".join(f"> {line}" for line in text.splitlines())
 
 
 def target(payload):
@@ -233,6 +244,10 @@ def apply(action, actor, **_):
         )
         if found is not None:
             return _done(actor, found, attempt)
+    body = payload["body"]
+    if payload.get("quote_if_new") and not any(answering_headers(connection, email=source)):
+        # GD-21: a planned reply that can't thread quotes the email it answers
+        body = f"{body}\n\n{quoted(source)}"
     try:
         sent = tool.send(
             connection,
@@ -240,7 +255,7 @@ def apply(action, actor, **_):
             to=payload["to"],
             cc=payload.get("cc") or [],
             subject=payload["subject"],
-            body=payload["body"],
+            body=body,
             key=key,
         )
     except tools.Unconfirmed as exc:

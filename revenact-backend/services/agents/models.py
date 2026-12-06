@@ -166,18 +166,21 @@ class AgentBundle(models.Model):
         NIGHTLY = "nightly", "Nightly review"
         THREAD = "thread", "Message"
         #: Slack bundles (owner, 2026-10-17): one Slack message a person sent
-        #: to their own Work with "Send to Revenact". Read and run by that
+        #: to their own Work with "Send to Alfred". Read and run by that
         #: person alone (`routed_user`), never their manager or an admin.
         SLACK_MESSAGE = "slack_message", "Slack message"
         #: Sales review report (2026-10-18): tomorrow's "sales review" meeting.
         #: Read and run by its organiser alone (`routed_user`), as a Slack bundle.
         MEETING = "meeting", "Meeting"
+        #: Ask Alfred on a task (owner, 2026-12-06): a person asked Alfred to
+        #: work on one of their tasks. Read and run by that person alone.
+        TASK = "task", "Task"
 
     class RoutedTo(models.TextChoices):
         OWNER = "owner", "Record owner"
         DEPARTMENT = "department", "Department"
         ADMINS = "admins", "Admins"
-        #: A Slack message's bundle: the person who sent it to Revenact; a
+        #: A Slack message's bundle: the person who sent it to Alfred; a
         #: meeting's: its organiser.
         PERSON = "person", "Person"
 
@@ -233,6 +236,15 @@ class AgentBundle(models.Model):
         on_delete=models.SET_NULL,
         related_name="bundles",
     )
+    #: Ask Alfred on a task: the task a `task` bundle was asked about. The
+    #: bundle keeps its steps when the task is deleted.
+    task = models.ForeignKey(
+        "customers.Task",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="agent_bundles",
+    )
     department = models.CharField(max_length=16, blank=True, default="")
     has_newer_message = models.BooleanField(default=False)
     refreshed_at = models.DateTimeField(null=True, blank=True)
@@ -285,7 +297,11 @@ class AgentBundle(models.Model):
 #: The bundles that are one person's alone (`routed_user`): a Slack message's
 #: (its sender) and a meeting's (its organiser). Nobody else reads, counts or
 #: decides them, view-all included.
-PERSONAL_SOURCES = (AgentBundle.Source.SLACK_MESSAGE, AgentBundle.Source.MEETING)
+PERSONAL_SOURCES = (
+    AgentBundle.Source.SLACK_MESSAGE,
+    AgentBundle.Source.MEETING,
+    AgentBundle.Source.TASK,
+)
 
 #: The bundle sources made from something a person may not share with
 #: everyone who opens the record: a thread's (read by its source's readers),

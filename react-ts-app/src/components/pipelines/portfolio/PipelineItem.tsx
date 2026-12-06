@@ -31,7 +31,7 @@ export interface PipelineItemProps {
  *  flex line whose meta says the facts. The title, the item's body and a tap
  *  all open its form; while selecting they select instead. The signal pill
  *  is not drawn: High priority shows in its column and Overdue in the date.
- *  Under Ask Revenact its line ends with "Ask about this", which narrows one
+ *  Under Ask Alfred its line ends with "Ask about this", which narrows one
  *  question to the item; opening the item narrows nothing (Decision 8). */
 export function PipelineItem({ row, kind, currency, selecting, selected, selectDisabled = false, atLimit = false, onToggleSelect, onOpen }: PipelineItemProps) {
   const checkboxDisabled = selectDisabled || (atLimit && !selected);

@@ -7164,7 +7164,7 @@ specific to it, enforced by `components/accounts/detail/houseRules.test.ts`
 ```
 
 - In §4.4, replace its first paragraph ("The account page's (`/accounts/:id`) feed. …") with: `The old account page's feed. Both detail pages now use the Story (§4.2 step 5, §4.3 step 6), so no route renders \`ActivityFeed\`; removing it is a follow-up.`
-- In §7, delete the rows "Success Plans tab on the account page", "Account page feed: Pulse, Conversations, Revenact Support", "Account page feed: search box, "Add Action", filter icon" and "`/accounts/:id` on refresh".
+- In §7, delete the rows "Success Plans tab on the account page", "Account page feed: Pulse, Conversations, Alfred Support", "Account page feed: search box, "Add Action", filter icon" and "`/accounts/:id` on refresh".
 
 `.agents/workflows/repo-architecture.md`:
 - In the component tree, after the `accounts/portfolio/` line add `│   │   ├── accounts/detail/    ← the account page: AccountHeader, AccountTiles, AccountPulseBreakdown, AccountDetailsTab, CanvasesTab, useAccount`.

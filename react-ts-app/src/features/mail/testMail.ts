@@ -320,7 +320,7 @@ export interface MailStubState {
   gmailOnly: MailMessageDetail[];
   /** The next send answers this instead (504 SEND_UNCONFIRMED, 409 DRAFT_GONE, ...). */
   sendAnswer: { status: number; body: unknown } | null;
-  /** Every draft save reaches Revenact but fails in Gmail (gmail.state failed). */
+  /** Every draft save reaches Alfred but fails in Gmail (gmail.state failed). */
   draftSaveFails: boolean;
   /** GET calendar/status/ (Google Calendar). Default: not stubbed, a 404. */
   calendar: { calendar: 'connected' | 'needs_consent' | 'not_connected'; last_synced_at: string | null } | null;
@@ -616,7 +616,7 @@ export function stubMail(initial: Partial<MailStubState> = {}) {
       const text = lines.join('\n');
       if (text.length > 1000) return json(400, { signature: ['Keep the signature under 1000 characters.'] });
       if (lines.length > 10) return json(400, { signature: ['Keep the signature to 10 lines.'] });
-      if (state.connection.provider === 'google') return json(409, { code: 'SIGNATURE_IN_GMAIL', detail: 'Change your signature in Gmail. Revenact uses it from there.' });
+      if (state.connection.provider === 'google') return json(409, { code: 'SIGNATURE_IN_GMAIL', detail: 'Change your signature in Gmail. Alfred uses it from there.' });
       if (state.connection.provider !== 'microsoft') return json(409, { code: 'NO_SIGNATURE', detail: 'Signatures are for Outlook mailboxes here.' });
       state.connection = { ...state.connection, signature: { text, editable: true, source: 'revenact' } };
       return json(200, { connection: state.connection });

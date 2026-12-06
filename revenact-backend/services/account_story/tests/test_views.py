@@ -195,7 +195,7 @@ class AccountStoryPrivacyTests(AccountStoryEndpointFixture):
         # Mail is owner-only (2026-10-17): Carl manages Dana but reads none of hers.
         self.assertEqual(self.ids(carl), {("email", mine.pk), ("email", unowned.pk)})
         self.assertEqual(self.ids(dana), {("email", report_s.pk), ("email", unowned.pk)})
-        # Dana adds hers to Revenact: now anyone who opens the account reads it.
+        # Dana adds hers to Alfred: now anyone who opens the account reads it.
         report_s.shared_at = now
         report_s.save(update_fields=["shared_at"])
         self.assertEqual(

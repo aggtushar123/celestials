@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** A person links their own Jira account from Settings › Connections ("Your Jira account"), and the bundle panel says who a Jira step acts as ("Created in Jira as you (Carl Lee)" or "Created in Jira as Jira Bot", with "Link your Jira account to act as yourself."); a Slack step's channel is a searchable live list (channels Revenact doesn't sync read "Not synced"); and a step blocked by its tool shows its full text read only, so people can see what would be posted.
+**Goal:** A person links their own Jira account from Settings › Connections ("Your Jira account"), and the bundle panel says who a Jira step acts as ("Created in Jira as you (Carl Lee)" or "Created in Jira as Jira Bot", with "Link your Jira account to act as yourself."); a Slack step's channel is a searchable live list (channels Alfred doesn't sync read "Not synced"); and a step blocked by its tool shows its full text read only, so people can see what would be posted.
 
 **Architecture:** No new route in the app. One new section, `JiraLinkSection`, under `MailboxSection` on `/settings/connections`, backed by three `apiFetch` wrappers in `features/connectors/jiraLink.ts` and local state (one person's link is not shared store data). The panel's Jira "as" lines read the previews' new `as_you` and `link`. The Slack channel field becomes a `PickSearch` over `slack_channels` with `live=1` (when the server lists `channel_choice` as editable; else today's select). `BundleStep` draws a new `BundleStepText` for a tool-blocked step. Words and pure rules stay in `features/agents/bundleText.ts` and a new `features/connectors/jiraLinkText.ts`, unit-tested.
 
@@ -31,7 +31,7 @@
 ## Decisions (frontend, where the spec and the contract leave a choice)
 
 1. **"Your Jira account"** is a `SettingsSection` right under "Your mailbox" on `/settings/connections`, for every member, shown when `configured` is true and the workspace has a Jira connection, or when the person has a link (so they can always unlink). Not linked: the line "Link it so the Jira steps you run act as you. Until then they act as the Jira connection's account." and **Link your Jira account**. Linked: facts "Linked as" (name, and the email when there is one), "Acts as you in" (the covered connections' names, or "None of this workspace's Jira sites" when `covers` is empty), and **Unlink** (bordered) behind a confirm. Lost: the alert "Your Jira link stopped working. Link it again, or unlink it." with **Link again** and **Unlink**. Cost: low.
-2. **Unlink's confirm** says what happens and what Revenact can't do: title "Unlink your Jira account?", message "The Jira steps you run will act as the Jira connection's account. To remove Revenact's access fully, also remove it under Connected apps in your Atlassian account.", confirm "Unlink". Cost: trivial.
+2. **Unlink's confirm** says what happens and what Alfred can't do: title "Unlink your Jira account?", message "The Jira steps you run will act as the Jira connection's account. To remove Alfred's access fully, also remove it under Connected apps in your Atlassian account.", confirm "Unlink". Cost: trivial.
 3. **The callback's outcome** (`?jira_link=linked|error&detail=`): "Jira account linked." (`role="status"`) or "Could not link Jira: <detail>" (`role="alert"`), above the sections, as the connector outcome lines already are. Cost: trivial.
 4. **Who acts, in the panel**: `as_you` true → "Created in Jira as you (Carl Lee)", "Assigned in Jira as you (Carl Lee)", "Comments in Jira as you (Carl Lee)"; else today's lines with the connection's name. Under a bot line: `link: "none"` → "Link your Jira account to act as yourself." with the existing "Open settings" link to `/settings/connections`; `"other_site"` → "Your Jira link doesn't cover acme.atlassian.net." (the preview's `site`); `"off"` or `null` → nothing. A lost link needs nothing new: the server's `disabled_reason` and `disabled_link` already show. Cost: low.
 5. **The Slack channel** is a `PickSearch` (type to search, 300 ms pause, as the assignee search) over `slack_channels` with `live=1` when `step.editable` holds `channel_choice`; options read "#support (This thread)", "#escalations (Not synced)", "#leads (Not synced, private)". Choosing sets `channel_choice`. The server's `note` shows under it as a meta line. When `channel_choice` is not editable (an older backend), today's `PickSelect` on `connector_id` stays. Cost: low.
@@ -226,7 +226,7 @@ describe('Jira link words (round 2 D2 frontend Decisions 1 to 3)', () => {
 
   it('keeps the fixed sentences', () => {
     expect(JIRA_LINK.LOST).toBe('Your Jira link stopped working. Link it again, or unlink it.');
-    expect(JIRA_LINK.UNLINK_MESSAGE).toBe("The Jira steps you run will act as the Jira connection's account. To remove Revenact's access fully, also remove it under Connected apps in your Atlassian account.");
+    expect(JIRA_LINK.UNLINK_MESSAGE).toBe("The Jira steps you run will act as the Jira connection's account. To remove Alfred's access fully, also remove it under Connected apps in your Atlassian account.");
   });
 });
 ```
@@ -280,7 +280,7 @@ export const JIRA_LINK = {
   UNLINK: 'Unlink',
   UNLINKING: 'Unlinking…',
   UNLINK_TITLE: 'Unlink your Jira account?',
-  UNLINK_MESSAGE: "The Jira steps you run will act as the Jira connection's account. To remove Revenact's access fully, also remove it under Connected apps in your Atlassian account.",
+  UNLINK_MESSAGE: "The Jira steps you run will act as the Jira connection's account. To remove Alfred's access fully, also remove it under Connected apps in your Atlassian account.",
   LOADING: 'Loading your Jira link…',
   LOAD_FAILED: "Couldn't load your Jira link.",
   START_FAILED: "Couldn't open Atlassian. Try again.",
@@ -390,7 +390,7 @@ export function stubJiraLink(initial: Partial<JiraLinkState> = {}, opts: { failR
 }
 ```
 
-In `testBundleFixtures.ts`: add `as_you: false, link: 'none'` to the `B_OUTSIDE` create step's `preview.jira`; add `B_AS_YOU` and `B_LIVE` beside `B_COMMENT`, built with the file's own `bundle(...)` and `step(...)` helpers exactly as `B_COMMENT` is (same source shape: `JIRA_SOURCE` for `B_AS_YOU`, `SLACK_SOURCE` for `B_LIVE`), with the ids, fields and previews listed above (`B_LIVE`'s preview: `{ slack: { channel: '#support', in_thread: true, as: 'Revenact', excerpt: 'We are on it.', synced: true } }`).
+In `testBundleFixtures.ts`: add `as_you: false, link: 'none'` to the `B_OUTSIDE` create step's `preview.jira`; add `B_AS_YOU` and `B_LIVE` beside `B_COMMENT`, built with the file's own `bundle(...)` and `step(...)` helpers exactly as `B_COMMENT` is (same source shape: `JIRA_SOURCE` for `B_AS_YOU`, `SLACK_SOURCE` for `B_LIVE`), with the ids, fields and previews listed above (`B_LIVE`'s preview: `{ slack: { channel: '#support', in_thread: true, as: 'Alfred', excerpt: 'We are on it.', synced: true } }`).
 
 In `testBundles.ts`: add to `BundlesStub` `liveChannels?: PickOption[]; channelNote?: string | null;`, a constant
 
@@ -899,7 +899,7 @@ Append to `BundleStep.test.tsx` (it renders a step in a waiting bundle; follow i
 ```tsx
   it('shows a tool-blocked step its full text, read only (round 2 D2 Decision 6)', () => {
     renderStep(B_BLOCKED, B_BLOCKED.steps[0]);
-    expect(screen.getByText('Ask an admin to allow Revenact to post in Slack.')).toBeInTheDocument();
+    expect(screen.getByText('Ask an admin to allow Alfred to post in Slack.')).toBeInTheDocument();
     expect(screen.getByText('Message')).toBeInTheDocument();
     expect(screen.queryByRole('textbox')).toBeNull();
   });
@@ -1001,7 +1001,7 @@ import { resetViewport } from '../test/viewport';
 // End-to-end tier (jsdom, no browser): the real panel and router; only fetch
 // is stubbed, in the round 2 D2 contract's shapes. Nothing reaches Jira,
 // Slack or Atlassian. Carl sees he acts as himself in Jira, moves a Slack
-// reply to a channel Revenact doesn't sync, and reads a blocked step's text.
+// reply to a channel Alfred doesn't sync, and reads a blocked step's text.
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -1064,7 +1064,7 @@ Expected: every test passes (write the count into the hand-off), `tsc` clean, li
 
 Nothing real is sent, no OAuth round trip is completed and no model is called.
 
-1. Copy the dev database (read only on `revenact`): `createdb -T revenact revenact_r2d2` (stop if `revenact` has open connections; ask the controller to pause the owner's servers rather than force it). Migrate the copy only: `DATABASE_URL=postgres:///revenact_r2d2 venv/bin/python manage.py migrate` from the backend worktree `r2d2-be` at its head.
+1. Copy the dev database (read only on `revenact`): `createdb -T alfred revenact_r2d2` (stop if `revenact` has open connections; ask the controller to pause the owner's servers rather than force it). Migrate the copy only: `DATABASE_URL=postgres:///revenact_r2d2 venv/bin/python manage.py migrate` from the backend worktree `r2d2-be` at its head.
 2. Make it safe in the copy (a `manage.py shell` against `DATABASE_URL=postgres:///revenact_r2d2`): every `MailboxConnection` blanked (`credentials=''`); every `Connector` credential set to fakes (`xoxb-fake`, Jira `api_token: fake`, Jira host `revenact-qa-nonexistent.atlassian.net`); AWS and model keys overridden with fakes in the server's env (no AI call possible). Run the backend with `ATLASSIAN_OAUTH_CLIENT_ID=fake-cid ATLASSIAN_OAUTH_CLIENT_SECRET=fake-secret` so the link button shows; never complete its round trip.
 3. Seed, in the copy: a `JiraLink` for the QA user covering `revenact-qa-nonexistent.atlassian.net` with fake tokens expiring in a year (`link.set_credentials({"access_token": "fake", "refresh_token": "fake", "expires_at": <now + 1 year>})`), a second QA user with a `lost` link, a waiting bundle with a `jira.create` and a `slack.reply` step (with `channel_choice` in its payload), and a waiting bundle whose Slack connector has `agents_can_act=False` (a tool-blocked step).
 4. Backend on :8015 (`r2d2-be`, `DATABASE_URL` the copy), Vite on :5185 (`VITE_API_URL` pointing at :8015).

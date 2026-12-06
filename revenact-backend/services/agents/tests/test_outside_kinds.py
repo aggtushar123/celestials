@@ -1,6 +1,6 @@
 """Outside kinds are always Ask (contract D21, §2): the grid reads Ask
 whatever is stored, shows the kind locked, and refuses auto or never. No
-D1 kind acts outside Revenact, so a test-only kind stands in."""
+D1 kind acts outside Alfred, so a test-only kind stands in."""
 
 import dataclasses
 from unittest.mock import patch

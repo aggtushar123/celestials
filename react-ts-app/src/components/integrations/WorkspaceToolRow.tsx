@@ -1,13 +1,14 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { useAppDispatch } from '../../hooks';
 import { createConnector, fetchConnectors, syncConnector, updateConnector, type Connector } from '../../features/connectors/connectorsSlice';
-import { TOOL, WORKSPACE_TOOLS, primaryConnector } from '../../features/connectors/connectionsText';
+import { PUSH, TOOL, WORKSPACE_TOOLS, primaryConnector } from '../../features/connectors/connectionsText';
 import { FUNCTION_LABELS, type UserFunction } from '../../features/auth/authSlice';
 import { CHANNELS, scopeText } from '../../features/connectors/slackChannels';
 import { formatDate } from '../../features/customers/formatters';
 import { AgentAccess } from './AgentAccess';
 import { ConnectSourceForm } from './ConnectSourceForm';
 import { ConnectionRow } from './ConnectionRow';
+import { PushSetupPanel } from './PushSetupPanel';
 import { SlackChannelsPanel } from './SlackChannelsPanel';
 import { PROVIDER_LOGOS } from './providerLogos';
 import { BUTTON, FIELD_ERROR, FORM_ALERT, PRIMARY, QUIET, Select, type UiAction } from '../ui';
@@ -47,7 +48,8 @@ function stateOf(c: Connector | null): { text: string; danger: boolean } {
   if (c.status === 'error') return { text: `Stopped working: ${c.error}`, danger: true };
   if (!c.has_credentials) return { text: [TOOL.NOT_CONNECTED, count ? `${count} ${TOOL.ALREADY_HERE}` : null].filter(Boolean).join(' · '), danger: false };
   const synced = c.last_synced_at ? `synced ${formatDate(c.last_synced_at.slice(0, 10))}` : 'first sync within 10 minutes';
-  return { text: ['Connected', synced, count, slackScope(c), visibleLabel(c.department)].filter(Boolean).join(' · '), danger: false };
+  const push = c.push?.enabled ? PUSH.ON : null;
+  return { text: ['Connected', synced, push, count, slackScope(c), visibleLabel(c.department)].filter(Boolean).join(' · '), danger: false };
 }
 
 /** "Change who sees it": a source's department, after it is made. */
@@ -104,7 +106,7 @@ function DepartmentForm({ connector, onDone }: { connector: Connector; onDone: (
   );
 }
 
-type Panel = null | 'connect' | 'channels' | 'department';
+type Panel = null | 'connect' | 'channels' | 'department' | 'push';
 
 /**
  * "Workspace › Slack" or "Workspace › Jira" (spec 2026-10-16 §2–3): the one
@@ -167,6 +169,7 @@ export function WorkspaceToolRow({
     ? [
         ...(connected && panel !== 'connect' ? [{ key: 'reconnect', label: TOOL.RECONNECT, onSelect: () => setPanel('connect') }] : []),
         ...(tool.id === 'slack' && connector.has_credentials ? [{ key: 'channels', label: CHANNELS.MENU, onSelect: () => setPanel('channels') }] : []),
+        ...(connected && connector.push?.supported ? [{ key: 'push', label: PUSH.MENU, onSelect: () => setPanel('push') }] : []),
         { key: 'department', label: 'Change who sees it', onSelect: () => setPanel('department') },
         ...(connector.is_enabled ? [{ key: 'disable', label: 'Disable', onSelect: () => (connected ? onDisable(connector) : void dispatch(updateConnector({ id: connector.id, is_enabled: false }))) }] : []),
         ...(connector.has_credentials ? [{ key: 'disconnect', label: 'Disconnect', onSelect: () => onDisconnect(connector), danger: true }] : []),
@@ -193,6 +196,7 @@ export function WorkspaceToolRow({
           <SlackChannelsPanel connectorId={connector.id} onReconnect={() => setPanel('connect')} onChanged={() => void dispatch(fetchConnectors())} onDone={closeChannels} />
         ) : null}
         {connector && panel === 'department' ? <DepartmentForm connector={connector} onDone={close} /> : null}
+        {connector && panel === 'push' ? <PushSetupPanel connector={connector} onDone={close} /> : null}
         {connector?.has_credentials && connector.agents && !panel ? <AgentAccess connector={connector} canManage /> : null}
       </div>
     ) : null;

@@ -55,12 +55,12 @@ written to it, and each is one small change if the answer is different.
 | D3-1 | **A reply goes from the runner's own mailbox** (spec §7.3) (**Owner**). Whoever presses Run sends from their own connected Gmail (two-way) or Outlook. When the runner is not the person whose mailbox got the email (their manager, say), the reply is a new message from the runner's address, threaded for the customer by `In-Reply-To`/`References` (Gmail; Outlook can't set them, D3-3). IMAP mailboxes can't send agent replies (no reliable Sent-folder lookup for D3-11): the step is disabled. A Retry of a reply is the runner's only, because the lookup reads their mailbox. | Medium: if the owner wants replies only from the mailbox that got the email, the gate gains one rule. |
 | D3-2 | **The model never chooses who a reply goes to.** `to` is the newest customer message's sender, `cc` is empty, `subject` is "Re: <subject>"; the model writes the body only (prompt injection can't add a recipient). A person may edit to, cc, subject and body: at most 10 addresses each, one in `to` at least. | Low. |
 | D3-3 | **Threading and signature.** Gmail: `In-Reply-To`/`References` from the source (`sync.answering_headers`), Gmail's `threadId` when the runner's mailbox holds the source, and the Gmail send-as signature placed under the body (HTML and text). Outlook: Graph's `sendMail` can't set `In-Reply-To`, so the customer's client threads by subject only, and Graph exposes no signature: none is added. | Low: an Outlook reply looks like a new message in some clients. |
-| D3-4 | **Slack posts go to the source thread, or a channel Revenact already reads.** The model proposes `slack.reply` only on a Slack thread, into that thread. A person may move it to another Slack connector's channel (top level there) from the list of enabled Slack connectors that can act and whose department the runner may read (§5.2). No live channel list from Slack: posts never go somewhere Revenact does not read. It posts with that connector's bot token: "as Revenact" when the connector came through Slack sign-in, else as the workspace's own bot, named in the panel. | Low: a person who wants another channel connects it first. |
-| D3-5 | **Jira acts as the connection's account** (spec §7.3 "where the tool supports it"): today's Jira connection is one account's API token, so there is no runner's linked account to act as. The panel names the account ("Created in Jira as Jira Bot"); the issue's description ends with "Created by Carl CSM from Revenact." Per-person Jira accounts (OAuth 3LO) are round 2. | Low. |
-| D3-6 | **Jira create fields.** Project (default: the connector's configured project, else none and the person must choose), issue type (default: the project's type named "Task", else its first non-sub-task type, resolved at run), summary (≤ 255), description (plain text ≤ 10,000, sent as Atlassian Document Format paragraphs), priority (the model's high/medium/low matched by name at run; none matched leaves Jira's default), assignee (the model names a Revenact member, matched to a Jira user by email at run; a person picks from Jira's assignable list instead). Required fields beyond these (components, versions, custom fields) are not filled: Jira's refusal is shown as a sentence ("Jira says the project SUP needs a component.") and the person picks another project or type, or sets a default in Jira. | Medium: projects with required custom fields need a Jira default. |
+| D3-4 | **Slack posts go to the source thread, or a channel Alfred already reads.** The model proposes `slack.reply` only on a Slack thread, into that thread. A person may move it to another Slack connector's channel (top level there) from the list of enabled Slack connectors that can act and whose department the runner may read (§5.2). No live channel list from Slack: posts never go somewhere Alfred does not read. It posts with that connector's bot token: "as Alfred" when the connector came through Slack sign-in, else as the workspace's own bot, named in the panel. | Low: a person who wants another channel connects it first. |
+| D3-5 | **Jira acts as the connection's account** (spec §7.3 "where the tool supports it"): today's Jira connection is one account's API token, so there is no runner's linked account to act as. The panel names the account ("Created in Jira as Jira Bot"); the issue's description ends with "Created by Carl CSM from Alfred." Per-person Jira accounts (OAuth 3LO) are round 2. | Low. |
+| D3-6 | **Jira create fields.** Project (default: the connector's configured project, else none and the person must choose), issue type (default: the project's type named "Task", else its first non-sub-task type, resolved at run), summary (≤ 255), description (plain text ≤ 10,000, sent as Atlassian Document Format paragraphs), priority (the model's high/medium/low matched by name at run; none matched leaves Jira's default), assignee (the model names an Alfred member, matched to a Jira user by email at run; a person picks from Jira's assignable list instead). Required fields beyond these (components, versions, custom fields) are not filled: Jira's refusal is shown as a sentence ("Jira says the project SUP needs a component.") and the person picks another project or type, or sets a default in Jira. | Medium: projects with required custom fields need a Jira default. |
 | D3-7 | **Jira assign** acts on the source Jira ticket (a thread from a Jira connector) or on `{{step N.ticket_key}}` of an earlier `jira.create` in the same bundle. Only the assignee is editable. Assigning is idempotent by nature: before assigning, the step reads the issue's assignee and does nothing when it is already the one chosen. | None. |
-| D3-8 | **Pick lists are read live from Jira through Revenact** (`GET .../options/<list>/`), never from the browser to Jira, for a reader who may run the step; 15-second timeout, no cache, the first 50 (assignees: 20 a search). Reads are logged, not audited. Slack's channel list is local (D3-4). | Low. |
-| D3-9 | **Tool permissions are per connector** (spec §7.4): a stored switch, `agents_can_act`, set by people with `manage_integrations`. "Can act" also needs the tool's grant: Slack `chat:write` (Slack sign-in asks for it when the connector came through sign-in and it is configured on the deployment; a pasted token must already hold it, checked with Slack's `X-OAuth-Scopes`); Jira `CREATE_ISSUES` and `ASSIGN_ISSUES` on the project (checked live with `mypermissions`; API tokens have no consent screen). "Read only" turns the switch off; the grant stays with Slack (Revenact never uninstalls). Zendesk, Freshdesk and webhook connectors are always read only in round 1. Mailboxes have no switch: a reply runs only when its runner presses Run, from their own mailbox. | Low. |
+| D3-8 | **Pick lists are read live from Jira through Alfred** (`GET .../options/<list>/`), never from the browser to Jira, for a reader who may run the step; 15-second timeout, no cache, the first 50 (assignees: 20 a search). Reads are logged, not audited. Slack's channel list is local (D3-4). | Low. |
+| D3-9 | **Tool permissions are per connector** (spec §7.4): a stored switch, `agents_can_act`, set by people with `manage_integrations`. "Can act" also needs the tool's grant: Slack `chat:write` (Slack sign-in asks for it when the connector came through sign-in and it is configured on the deployment; a pasted token must already hold it, checked with Slack's `X-OAuth-Scopes`); Jira `CREATE_ISSUES` and `ASSIGN_ISSUES` on the project (checked live with `mypermissions`; API tokens have no consent screen). "Read only" turns the switch off; the grant stays with Slack (Alfred never uninstalls). Zendesk, Freshdesk and webhook connectors are always read only in round 1. Mailboxes have no switch: a reply runs only when its runner presses Run, from their own mailbox. | Low. |
 | D3-10 | **A blocked step** (no mailbox, tool read only, tool disconnected or gone) shows unticked and disabled with its sentence and a link to Settings › Connections (`disabled_link: "/settings/connections"`). A stale panel that selects it anyway does not refuse the run: the step fails with the same sentence and can be retried once the tool is allowed. `can_reject` follows the reader's rights only, so a bundle with a blocked step can still be rejected. | Low. |
 | D3-11 | **Idempotency and lookup** (spec §6.8). Each outside step's key is `b<bundle id>-s<step id>`: the mail header `X-Revenact-Step`, the Slack message's metadata (`event_type: "revenact_step"`), the Jira label `revenact-b<id>-s<id>` (**Owner**: labels are visible on the issue; Jira's issue properties can't be searched without an Atlassian app). **Every Retry of an outside step looks first** (not only after a timeout): Gmail `in:sent after:<first attempt − 10 min>` (up to 100 candidates, paged, their headers read), Outlook Sent Items since then (the key stamped as an extended property, FR-3), Slack the thread's replies (or channel history) since then, Jira `labels = "<label>"`. Found: the step is applied with what was found and nothing is called again. | Low: one extra read per retry. |
 | D3-12 | **One outside call, last** (spec §9). A step does its checks and its reads first (the Jira type and priority lookups are reads), then makes its one write. After a successful write the result is recorded in the same transaction; the bookkeeping that follows (filing the sent copy) is best effort in a savepoint and never fails the step. A failure after the write (a crash, a rollback) leaves the step failed or stuck with no result: the next Retry's lookup finds the write. | None. |
@@ -70,14 +70,14 @@ written to it, and each is one small change if the answer is different.
 | D3-16 | **Result links are the server's** (spec §6.6 "History shows their result links"). Each step gains `links` (per reader): D1's app links (task, campaign, survey, segment, scenario, map) and the outside ones, absolute `https` URLs to the tool (the Jira issue, the Slack message). A sent reply's link opens the runner's own mailbox copy, so only the runner gets it. `outputs` keeps its keys for placeholders. | Low. |
 | D3-17 | **New outputs and placeholders:** `jira.create` and `jira.assign` make `ticket_key`, `ticket_url`; `slack.reply` makes `slack_ts`, `slack_url`; `mail.send_reply` makes `email_id`. Chips read "Jira ticket from step 1", "Jira ticket link from step 1". Customer-facing fields (a reply's subject and body, a Slack message's text) never hold a placeholder: refused at proposal (D1), refused at edit ("This goes to a customer, so it can't use another step's result."), and never filled at run. So a reply can't quote the Jira key a step before it made. | Low: a person types the key after the run, or round 2 relaxes it for Slack. |
 | D3-18 | **Who proposes what.** The message intake may propose all four where the thread allows: `mail.send_reply` on a mail thread whose newest message is a customer's; `slack.reply` on a Slack thread; `jira.assign` with `"issue": "source"` on a Jira thread; `jira.create` (and `jira.assign` naming it) wherever the workspace has an enabled, connected Jira connector. The nightly pass may propose `jira.create` and `jira.assign` naming it (no reply: it has no thread). A kind is offered only when its tool is connected (read only or not: a proposal for a read-only tool shows disabled with the link, spec §7.4). One reply per conversation: `draft.reply`, `mail.send_reply` and `slack.reply` share a target per source, so a second is dropped. All four are the CS and Sales agents' (record-level); each is always Ask. | Low. |
-| D3-19 | **Text that leaves Revenact passes the out-check of a reply** (twice-filter §4.4). A reply's body and subject, a Slack message's text and a Jira issue's summary and description pass `internal_mentions` (no task, note or plan title, no other source of the record) on top of every existing check; a reply cites only its thread's newest customer message. The prompt says text that leaves Revenact is written from the conversation alone, with no figures, tasks, notes or plans from the record's block. | Low. |
+| D3-19 | **Text that leaves Alfred passes the out-check of a reply** (twice-filter §4.4). A reply's body and subject, a Slack message's text and a Jira issue's summary and description pass `internal_mentions` (no task, note or plan title, no other source of the record) on top of every existing check; a reply cites only its thread's newest customer message. The prompt says text that leaves Alfred is written from the conversation alone, with no figures, tasks, notes or plans from the record's block. | Low. |
 | D3-20 | **The model never picks a Jira project, issue type, Slack channel or recipient:** defaults come from the thread and the connector; people change them in the panel. | Low. |
 | D3-21 | **Timeouts.** Slack and Jira calls wait 15 seconds (`AGENT_TOOL_TIMEOUT_SECONDS`); a mail send uses the mailbox's own send timeout (`MAIL_SEND_TIMEOUT_SECONDS`). A run stays synchronous (D1): eight outside steps can take a few minutes; a worker lost mid-run is settled by D1's D15 and its Retry looks first. | Medium: a slow tool makes Run slow. |
 | D3-22 | **The connectors' forwarded-link flaw is fixed here,** because "Allow agents to act" starts Slack consent through the same callback. Every connector OAuth start (connect and consent) sets a `__Host-` cookie holding a nonce whose hash is in the signed state; the callback refuses another browser before any code exchange (`?connector=error&detail=Open the link in the browser that started it.`). A consent that comes back for another Slack workspace (another `team_id`) is refused. The callback and the inbound webhook join `public_routes`. The frontend's OAuth starts send credentials. | None. |
 | D3-23 | **No new right to run an outside step:** today's `may_decide` (owner, chain, view-all; source readers) decides, plus the tool's switch (admin-held) and, for mail, the runner's own mailbox. | Low. |
 | D3-24 | **Can't be undone** (spec §6.6): every outside step is `irreversible`; Undo answers 409 `CHANGED_SINCE` with "This email has been sent." / "This Slack message has been posted." / "This Jira issue has been created." / "This Jira issue has been assigned." | None. |
 | D3-25 | **Unmatched items stay unmatched** (**Owner**; D2-2 said "revisit with D3"). Outside steps act on threads that have a record; storing unmatched Slack or Jira items (a new copy of outside text with no record to read it through) is round 2. | Medium: Slack messages from unknown senders still wake no agent. |
-| D3-26 | **No loops.** A Jira issue Revenact made (it carries a `revenact-` label) is still synced as a ticket but never touches a thread; a Slack message posted by a bot is never a ticket; a sent reply makes its mail thread "answered" (D2-15). | None. |
+| D3-26 | **No loops.** A Jira issue Alfred made (it carries a `revenact-` label) is still synced as a ticket but never touches a thread; a Slack message posted by a bot is never a ticket; a sent reply makes its mail thread "answered" (D2-15). | None. |
 | D3-27 | **History's step-kind filter** gains the four kinds (registry order); nothing else changes in History's route. | None. |
 | D3-28 | **Never on every other kind still switches an agent off.** Outside kinds are locked to Ask (D1 D21), so they can't be set to Never; an agent whose every other kind is Never is skipped (`no_actions` at night, `agent_off` for a thread) and proposes nothing outside either. | Low. |
 
@@ -87,7 +87,7 @@ written to it, and each is one small change if the answer is different.
 
 | Field | Type | Meaning |
 |---|---|---|
-| `granted_scopes` | JSON list, default `[]` | what the tool says Revenact may do: Slack's bot scopes (Slack sign-in's `scope`, or `X-OAuth-Scopes` from `auth.test` for a pasted token); Jira's project permissions found by the last check (`CREATE_ISSUES`, `ASSIGN_ISSUES`, `BROWSE_PROJECTS`) |
+| `granted_scopes` | JSON list, default `[]` | what the tool says Alfred may do: Slack's bot scopes (Slack sign-in's `scope`, or `X-OAuth-Scopes` from `auth.test` for a pasted token); Jira's project permissions found by the last check (`CREATE_ISSUES`, `ASSIGN_ISSUES`, `BROWSE_PROJECTS`) |
 | `agents_can_act` | bool, default false | the switch (D3-9) |
 | `agents_allowed_by` | FK User, nullable, set null | who switched it on |
 | `agents_allowed_at` | datetime, nullable | when |
@@ -144,13 +144,13 @@ blank "Write the reply.", over 4,000 "Keep the reply under 4000 characters."; a 
 | Editable | `connector_id` (the channel: a Slack connector's id from the `slack_channels` list), `text` |
 | `customer_facing` | `text` |
 | Outputs | `slack_ts`, `slack_url` |
-| Preview | `{"slack": {"channel": "#support", "in_thread": true, "as": "Revenact", "excerpt": "<first 280>"}}`; `as` is the connector's `bot_name`, else "the Slack app" |
+| Preview | `{"slack": {"channel": "#support", "in_thread": true, "as": "Alfred", "excerpt": "<first 280>"}}`; `as` is the connector's `bot_name`, else "the Slack app" |
 | Undo | "This Slack message has been posted." |
 
 `thread_ts` always holds the source thread's; it is used only while `connector_id ==
 source_connector_id`, so moving the step to another connector posts a top-level message there and
 moving it back posts in the source thread again. Edit refusals: `connector_id` not in the reader's
-`slack_channels` list "Choose a Slack channel Revenact reads."; `text` blank "Write the message.",
+`slack_channels` list "Choose a Slack channel Alfred reads."; `text` blank "Write the message.",
 over 3,000 "Keep the message under 3000 characters.", a placeholder "This goes to a customer, so
 it can't use another step's result."
 
@@ -219,7 +219,7 @@ first attempt's time is kept on later ones), so the next Retry looks back far en
 
 ```json
 {
-  "disabled_reason": "Allow Revenact to post in Slack.",
+  "disabled_reason": "Allow Alfred to post in Slack.",
   "disabled_link": "/settings/connections",
   "links": [
     {"label": "Open SUP-123 in Jira", "url": "https://acme.atlassian.net/browse/SUP-123", "external": true}
@@ -275,8 +275,8 @@ first attempt's time is kept on later ones), so the next Retry looks back far en
 | | Gmail not two-way, paused or in error; Outlook in error | "Reconnect your mailbox to send this." |
 | `slack.reply` | its connector is gone or disabled | "The Slack connection this posts through is gone." |
 | | no credentials, or in error | "Reconnect Slack to post this." |
-| | not `can_act`, reader has `manage_integrations` | "Allow Revenact to post in Slack." |
-| | not `can_act`, anyone else | "Ask an admin to allow Revenact to post in Slack." |
+| | not `can_act`, reader has `manage_integrations` | "Allow Alfred to post in Slack." |
+| | not `can_act`, anyone else | "Ask an admin to allow Alfred to post in Slack." |
 | | its connector's department isn't the reader's to read (a moved step) | "You can't post in #general." |
 | `jira.*` | its connector is gone or disabled | "The Jira connection this uses is gone." |
 | | no credentials, or in error | "Reconnect Jira to do this." |
@@ -389,7 +389,7 @@ Plain sentences on the step, never codes. `#support` is the channel's name, `SUP
 | Slack | `not_in_channel` | "Slack refused the post: the app isn't in #support." |
 | | `channel_not_found` | "Slack can't find #support any more." |
 | | `is_archived` | "Slack refused the post: #support is archived." |
-| | `missing_scope`, `not_allowed_token_type` | "Allow Revenact to post in Slack, then Retry." |
+| | `missing_scope`, `not_allowed_token_type` | "Allow Alfred to post in Slack, then Retry." |
 | | `invalid_auth`, `token_revoked`, `account_inactive`, `not_authed` | "Your Slack connection expired. Reconnect it, then Retry." |
 | | `ratelimited` or HTTP 429 | "Slack is busy. Retry in a minute." |
 | | `msg_too_long` | "Slack refused the post: the message is too long." |
@@ -432,7 +432,7 @@ per run, retry or settled stuck run that left at least one of its steps failed, 
   nightly step).
 - **Who reads:** unchanged (the bundle's read rule). A sent reply's link is the runner's own.
   Pick lists answer only a reader who may run the step.
-- **Out of Revenact:** a person's Run is what sends text to a customer or a tool; nothing outside
+- **Out of Alfred:** a person's Run is what sends text to a customer or a tool; nothing outside
   is ever written by an Auto step, a nightly pass or the intake.
 
 ## 9. Permissions, audit and performance
@@ -498,7 +498,7 @@ to the frontend controller.
   only when there is a cc or a header.
 - FR-3, D3-11: Outlook stamps the step's key twice: the `x-revenact-step` header and a
   `singleValueExtendedProperties` entry `String {e23288be-0cca-47dd-827b-5634bf469d0f} Name
-  x-revenact-step` (Revenact's own MAPI namespace) holding the key. The Retry's lookup reads Sent
+  x-revenact-step` (Alfred's own MAPI namespace) holding the key. The Retry's lookup reads Sent
   Items with `$filter=sentDateTime ge <since> and singleValueExtendedProperties/Any(ep: ep/id eq
   '<that id>' and ep/value eq '<key>')`, because Sent Items copies usually drop the x-header. The
   owner's live check against a real Outlook mailbox is still open.

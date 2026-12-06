@@ -44,6 +44,7 @@ const GMAIL_PROVIDERS = [
   { key: 'google', label: 'Google Workspace / Gmail', uses_oauth: true, gate: 'GMAIL_NOT_ENABLED' },
   { key: 'imap', label: 'IMAP/SMTP', uses_oauth: false, gate: null },
 ];
+const OUTLOOK_PROVIDERS = [...GMAIL_PROVIDERS, { key: 'microsoft', label: 'Microsoft 365 / Outlook', uses_oauth: true, gate: null }];
 const IMAP_CONNECTION = {
   id: 1, provider: 'imap', provider_display: 'IMAP/SMTP', address: 'tushar@gmail.com', status: 'connected', error: '',
   last_synced_at: '2026-10-16T09:00:00Z', paused_reason: null, two_way: false, push: null, import: null, needs_reconnect: false, signature: '',
@@ -71,6 +72,7 @@ function mockApi(opts: Opts = {}) {
       const body = JSON.parse(String(init?.body));
       return ok({ ...IMAP_CONNECTION, address: body.address });
     }
+    if (method === 'POST' && url.includes('/mail/connect/microsoft/')) return ok({ authorize_url: 'https://login.microsoftonline.com/authorize?state=m' });
     if (url.includes('/mail/connection/')) return ok(opts.mail ?? { connection: null, disconnected: null, providers: GMAIL_PROVIDERS });
     if (method === 'POST' && /\/connectors\/\d+\/connect\/$/.test(url)) return ok({ authorize_url: 'https://slack.com/oauth/v2/authorize?state=ws' });
     if (method === 'POST' && url.endsWith('/sync/')) return ok({ ...connectedSlack, created: 1, updated: 0, unmatched: 0 });
@@ -190,6 +192,46 @@ describe('Settings › Connections', () => {
     const dialog = await screen.findByRole('dialog', { name: 'Disconnect tushar@gmail.com?' });
     await userEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
     expect(calls(spy, 'DELETE', '/mail/connection/')).toHaveLength(0);
+  });
+
+  it('offers Outlook in its own card when Microsoft sign-in is available, and signs in with Microsoft', async () => {
+    const spy = mockApi({ mail: { connection: null, disconnected: null, providers: OUTLOOK_PROVIDERS } });
+    const assign = vi.fn();
+    vi.stubGlobal('location', { ...window.location, assign });
+    renderPage();
+    const outlook = await waitFor(() => row('Outlook', 'Your account'));
+    await userEvent.click(within(outlook).getByRole('button', { name: 'Connect Outlook' }));
+    await waitFor(() => expect(assign).toHaveBeenCalledWith('https://login.microsoftonline.com/authorize?state=m'));
+    expect(calls(spy, 'POST', '/mail/connect/microsoft/')).toHaveLength(1);
+    // The Gmail card keeps its own way in.
+    expect(within(row('Gmail', 'Your account')).getByRole('button', { name: 'Connect Gmail' })).toBeInTheDocument();
+  });
+
+  it('shows a connected Outlook mailbox on the Outlook card, and the Gmail card says one mailbox at a time', async () => {
+    const outlookMailbox = { ...IMAP_CONNECTION, provider: 'microsoft', provider_display: 'Microsoft 365 / Outlook', address: 'tushar@tryalfred.onmicrosoft.com' };
+    mockApi({ mail: { connection: outlookMailbox, disconnected: null, providers: OUTLOOK_PROVIDERS } });
+    renderPage();
+    const outlook = await waitFor(() => row('Outlook', 'Your account'));
+    expect(await within(outlook).findByText(/tushar@tryalfred\.onmicrosoft\.com · synced/)).toBeInTheDocument();
+    expect(within(outlook).getByRole('button', { name: 'Sync now' })).toBeInTheDocument();
+    const gmail = row('Gmail', 'Your account');
+    expect(within(section('Gmail')).getByText(/One mailbox at a time: disconnect tushar@tryalfred\.onmicrosoft\.com \(Outlook\) to connect Gmail\./)).toBeInTheDocument();
+    expect(within(gmail).queryByRole('button', { name: 'Connect Gmail' })).toBeNull();
+  });
+
+  it('with Gmail connected, the Outlook card asks to disconnect it first and offers no sign-in', async () => {
+    mockApi({ mail: { connection: IMAP_CONNECTION, disconnected: null, providers: OUTLOOK_PROVIDERS } });
+    renderPage();
+    const outlook = await waitFor(() => row('Outlook', 'Your account'));
+    expect(await within(section('Outlook')).findByText('One mailbox at a time: disconnect tushar@gmail.com to connect Outlook.')).toBeInTheDocument();
+    expect(within(outlook).queryByRole('button', { name: 'Connect Outlook' })).toBeNull();
+  });
+
+  it('has no Outlook card when this deployment has no Microsoft sign-in', async () => {
+    mockApi();
+    renderPage();
+    await screen.findByRole('button', { name: 'Connect Gmail' });
+    expect(screen.queryByRole('list', { name: 'Outlook' })).toBeNull();
   });
 
   it('Workspace › Slack connects the seeded connection, keeping its demo conversations, without making another', async () => {

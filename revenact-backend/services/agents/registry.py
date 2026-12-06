@@ -13,8 +13,12 @@ from .actions import (
     mail_compose,
     mail_replies,
     mail_send_draft,
+    message_choose,
     notes,
+    one_pager,
     plan_starts,
+    portfolio_deck,
+    record_summary,
     record_surveys,
     records,
     sales_report,
@@ -62,6 +66,10 @@ REGISTRY = {
         mail_compose.COMPOSE,
         mail_send_draft.SEND_DRAFT,
         sales_report.REPORT,
+        portfolio_deck.DECK,
+        message_choose.CHOOSE_KIND,
+        one_pager.ONE_PAGER,
+        record_summary.SUMMARY,
     )
 }
 

@@ -36,11 +36,11 @@
 3. **Pick lists load when the step's fields first show** (the step is ticked and runnable, or failed and being retried), never before. Projects and priorities load once; issue types load for the chosen project and again when it changes; assignees load on a search of 1 to 100 characters after 300 ms, and once with an empty search. Loading: "Loading Jira projects…" (the list's noun); error: the server's `detail` when it sent one ("Couldn't reach Jira. Try again.", "Reconnect Jira to do this."), else "Couldn't load Jira projects."; with **Try again** (bordered). An empty answer: "Nothing to choose from." (assignees: "Nobody matches."). The stored value shows as the selected option before the list arrives, so nothing jumps. Cost: low.
 4. **Jira's defaults are named, not hidden:** Priority has "Jira's default" (null); a create's Assignee has "Unassigned" (null); when the server's preview says `matched_later`, the Assignee line reads "Erin Eng (matched in Jira by email when it runs)" until a person picks someone. Changing Project clears the Issue type's id (the server's rule) and reloads the list. Cost: trivial.
 5. **The Slack channel is a select of the server's `slack_channels`,** each "#support (This thread)" / "#escalations (A new message)"; choosing one saves `connector_id` (a number). Cost: trivial.
-6. **Who it goes as is said once, above the fields:** "From carl@acme.io" (and "Goes in the same email thread." when `preview.mail.threaded`), "Posts as revenact", "Created in Jira as Jira Bot". When `preview.mail.from` is null the disabled reason already says why. Cost: trivial.
+6. **Who it goes as is said once, above the fields:** "From carl@acme.io" (and "Goes in the same email thread." when `preview.mail.threaded`), "Posts as alfred", "Created in Jira as Jira Bot". When `preview.mail.from` is null the disabled reason already says why. Cost: trivial.
 7. **A blocked step** keeps D1's look (unticked, disabled, the reason under the title) and adds **Open Connections** (`META_LINK`, a router link to `step.disabled_link`). Cost: trivial.
 8. **"Can't be undone"** needs no new rule: `showsCantUndo` already returns `step.irreversible` for a kind without `draft_only`, and the server marks every outside step irreversible; a test pins all four. Cost: none.
 9. **Result links are the server's `links`,** in the panel under an applied step and in a History row (outside steps' external links only, so a row is not a wall of app links). `outputLinks` stays for the stub only. Cost: low.
-10. **Settings › Connections, per connector row** (tools with `agents.kinds`): "Agents: Read only" or "Agents: Can act · Allowed by Alice Admin"; for people with `manage_integrations`, **Allow agents to act** or **Make read only** (bordered). A consent answer (`authorize_url`) sends the browser to Slack; a refusal (`SLACK_SCOPE_MISSING`, `JIRA_CANT_ACT`, `RECONNECT`, `TOOL_UNREACHABLE`, `NOT_CONNECTED`) shows verbatim under the row (`role="alert"`). Hints by `needs`: "Slack will ask you to let Revenact post." (consent), "Needs a Slack bot token that can post (chat:write)." (token), "Revenact checks this Jira account can create and assign issues." (permission). A tool with no kinds (Zendesk, Freshdesk, webhook) reads "Agents: Read only" with "Agents can't act in Zendesk yet." and no button. The page's outcome line for `?connector=agents_on`: "Agents can now act through this connection." A connector without an `agents` block (an older backend) shows nothing new. Cost: low.
+10. **Settings › Connections, per connector row** (tools with `agents.kinds`): "Agents: Read only" or "Agents: Can act · Allowed by Alice Admin"; for people with `manage_integrations`, **Allow agents to act** or **Make read only** (bordered). A consent answer (`authorize_url`) sends the browser to Slack; a refusal (`SLACK_SCOPE_MISSING`, `JIRA_CANT_ACT`, `RECONNECT`, `TOOL_UNREACHABLE`, `NOT_CONNECTED`) shows verbatim under the row (`role="alert"`). Hints by `needs`: "Slack will ask you to let Alfred post." (consent), "Needs a Slack bot token that can post (chat:write)." (token), "Alfred checks this Jira account can create and assign issues." (permission). A tool with no kinds (Zendesk, Freshdesk, webhook) reads "Agents: Read only" with "Agents can't act in Zendesk yet." and no button. The page's outcome line for `?connector=agents_on`: "Agents can now act through this connection." A connector without an `agents` block (an older backend) shows nothing new. Cost: low.
 11. **Connector OAuth starts send credentials** (`credentials: 'include'`) so the browser keeps the server's binding cookie (contract D3-22). Cost: none.
 12. **The bell** gives `agent_step_failed` the `OctagonAlert` icon; its message and link are the server's (`/work?queue=history&bundle=<id>` opens the bundle in History). Cost: trivial.
 13. **Run stays enabled for a waiting outside step without a Jira project?** No: the Jira create editor's Project shows "Choose a project." as a field hint while empty, and Run still sends; the server fails the step with "Choose a Jira project, then Retry." (one rule, the server's). Cost: low.
@@ -159,7 +159,7 @@ Expected: FAIL: `fetchStepOptions is not exported`; `setConnectorAgents is not e
 In `src/features/agents/agentTypes.ts`, extend `ActionKind` with `| 'mail.send_reply' | 'slack.reply' | 'jira.create' | 'jira.assign'`, insert the four into `ACTION_KINDS` after `'survey.send'`, and add:
 
 ```ts
-/** Agent bundles D3: the kinds that act outside Revenact (contract §2). */
+/** Agent bundles D3: the kinds that act outside Alfred (contract §2). */
 export const OUTSIDE_KINDS: readonly ActionKind[] = ['mail.send_reply', 'slack.reply', 'jira.create', 'jira.assign'];
 
 /** contract §2.1: `from` is the reader's own mailbox while waiting, the sender once sent. */
@@ -360,7 +360,7 @@ Co-Authored-By: Claude Opus 5.5 (1M context) <noreply@anthropic.com>"
 
 **Interfaces:**
 - Consumes: Task 1's types.
-- Produces (fixtures): `B_OUTSIDE` (waiting, id 401, a Slack thread on Pizza Hut: step 411 `mail.send_reply`, 412 `slack.reply`, 413 `jira.create`, 414 `jira.assign` naming `{{step 3.ticket_key}}`); `B_BLOCKED` (waiting, id 402: step 421 `slack.reply` blocked "Ask an admin to allow Revenact to post in Slack." with `disabled_link: '/settings/connections'`); `B_OUTSIDE_DONE` (done, id 403: applied `jira.create` 431 and `slack.reply` 432 with `links`); `OUTSIDE_BUNDLES`; `PICK_LISTS` (the fake lists by name).
+- Produces (fixtures): `B_OUTSIDE` (waiting, id 401, a Slack thread on Pizza Hut: step 411 `mail.send_reply`, 412 `slack.reply`, 413 `jira.create`, 414 `jira.assign` naming `{{step 3.ticket_key}}`); `B_BLOCKED` (waiting, id 402: step 421 `slack.reply` blocked "Ask an admin to allow Alfred to post in Slack." with `disabled_link: '/settings/connections'`); `B_OUTSIDE_DONE` (done, id 403: applied `jira.create` 431 and `slack.reply` 432 with `links`); `OUTSIDE_BUNDLES`; `PICK_LISTS` (the fake lists by name).
 - Produces (stub): `BundlesStub.options?: Partial<Record<PickListName, PickOption[]>>`, `BundlesStub.failOptions?: Partial<Record<PickListName, { status: number; body: unknown }>>` (each answered once), `BundlesStub.failOutside?: Record<number, string>` (step id: the error a run gives it, once); the options route `GET /agents/bundles/<id>/steps/<step>/options/<list>/` answering contract §5.2 (400 for a list the kind has no, `{"project": ["Choose a project first."]}` for issue types without one); a run fills an applied outside step's `outputs` and `links` the way the server does (`jira.*` "Open SUP-501 in Jira", `slack.reply` "Open the Slack message"), and D1 kinds' links from their outputs (`outputLinks`).
 
 - [ ] **Step 1: Write the failing tests**
@@ -488,7 +488,7 @@ export const B_BLOCKED: Bundle = bundle({
       irreversible: true,
       can_run: false,
       selected: false,
-      disabled_reason: 'Ask an admin to allow Revenact to post in Slack.',
+      disabled_reason: 'Ask an admin to allow Alfred to post in Slack.',
       disabled_link: '/settings/connections',
       fields: { connector_id: 5, text: 'We are looking into it.' },
       editable: ['connector_id', 'text'],
@@ -1103,7 +1103,7 @@ describe('BundleOutsideFields', () => {
   it('a Slack reply: the channel from the server, and the message', async () => {
     stubBundles({ bundles: OUTSIDE_BUNDLES });
     const changes = renderStep(1);
-    expect(screen.getByText('Posts as revenact')).toBeInTheDocument();
+    expect(screen.getByText('Posts as alfred')).toBeInTheDocument();
     const channel = await screen.findByRole('combobox', { name: 'Channel' });
     await waitFor(() => expect(Array.from((channel as HTMLSelectElement).options).map((o) => o.textContent)).toEqual(['#support (This thread)', '#escalations (A new message)']));
     await userEvent.selectOptions(channel, '6');
@@ -1326,7 +1326,7 @@ describe('outside steps (agent bundles D3)', () => {
     const panel = await openPanel(B_BLOCKED);
     const step = within(panel).getByTestId('step-421');
     expect(within(step).getByRole('checkbox')).toBeDisabled();
-    expect(within(step).getByText('Ask an admin to allow Revenact to post in Slack.')).toBeInTheDocument();
+    expect(within(step).getByText('Ask an admin to allow Alfred to post in Slack.')).toBeInTheDocument();
     expect(within(step).getByRole('link', { name: 'Open Connections' })).toHaveAttribute('href', '/settings/connections');
     expect(within(panel).getByRole('button', { name: 'Reject bundle' })).toBeEnabled();
   });
@@ -1531,9 +1531,9 @@ describe('agent access words', () => {
   });
 
   it('hints at what Allow agents to act will do', () => {
-    expect(accessHint(agents({ needs: 'consent' }))).toBe('Slack will ask you to let Revenact post.');
+    expect(accessHint(agents({ needs: 'consent' }))).toBe('Slack will ask you to let Alfred post.');
     expect(accessHint(agents({ needs: 'token' }))).toBe('Needs a Slack bot token that can post (chat:write).');
-    expect(accessHint({ ...agents({}), provider: 'jira', agents: { kinds: ['jira.create', 'jira.assign'], can_act: false, needs: 'permission', allowed_by: null, allowed_at: null } })).toBe('Revenact checks this Jira account can create and assign issues.');
+    expect(accessHint({ ...agents({}), provider: 'jira', agents: { kinds: ['jira.create', 'jira.assign'], can_act: false, needs: 'permission', allowed_by: null, allowed_at: null } })).toBe('Alfred checks this Jira account can create and assign issues.');
     expect(accessHint({ ...base, provider: 'zendesk', provider_display: 'Zendesk', agents: { kinds: [], can_act: false, needs: null, allowed_by: null, allowed_at: null } })).toBe("Agents can't act in Zendesk yet.");
   });
 });
@@ -1651,9 +1651,9 @@ export function accessLine(c: Connector): string | null {
 export function accessHint(c: Connector): string | null {
   if (!c.agents) return null;
   if (c.agents.kinds.length === 0) return `Agents can't act in ${toolName(c)} yet.`;
-  if (c.agents.needs === 'consent') return 'Slack will ask you to let Revenact post.';
+  if (c.agents.needs === 'consent') return 'Slack will ask you to let Alfred post.';
   if (c.agents.needs === 'token') return 'Needs a Slack bot token that can post (chat:write).';
-  if (c.agents.needs === 'permission') return 'Revenact checks this Jira account can create and assign issues.';
+  if (c.agents.needs === 'permission') return 'Alfred checks this Jira account can create and assign issues.';
   return null;
 }
 ```
@@ -1896,7 +1896,7 @@ Co-Authored-By: Claude Opus 5.5 (1M context) <noreply@anthropic.com>"
 
 - [ ] **Step 4: By eye in Chrome (the delivery's last gate; CI is blocked by billing)**
 
-Never use ports 8000 or 5173. The backend D3 branch must be built and its migrations applied to the database it reads. **Use a copy, never the shared dev database:** ask the owner before making it (`createdb -T revenact revenact_bundles3`), and drop it when the owner is done.
+Never use ports 8000 or 5173. The backend D3 branch must be built and its migrations applied to the database it reads. **Use a copy, never the shared dev database:** ask the owner before making it (`createdb -T alfred revenact_bundles3`), and drop it when the owner is done.
 
 **Make the copy unable to reach anything real, before the backend starts** (from `bundles3-be`, `DATABASE_URL` pointed at the copy, in `venv/bin/python manage.py shell`):
 

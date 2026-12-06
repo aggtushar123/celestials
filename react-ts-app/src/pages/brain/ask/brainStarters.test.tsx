@@ -8,7 +8,7 @@ import { renderBrain } from '../testPages';
 import { stubBrainAsk } from './testBrainAsk';
 
 // Integration tier: the starters on the real Brain pages (brain ask spec §2.3).
-const rail = () => screen.getByRole('complementary', { name: 'Ask Revenact' });
+const rail = () => screen.getByRole('complementary', { name: 'Ask Alfred' });
 const starters = () => within(rail()).queryByRole('list', { name: 'Suggested questions' });
 const texts = (list: HTMLElement) => within(list).getAllByRole('button').map((button) => button.textContent);
 

@@ -24,7 +24,7 @@ export const useOrgCurrency = (): CurrencyCode =>
 export const useCapability = (capability: Capability): boolean =>
   useAppSelector((state) => state.auth.user?.permissions?.includes(capability) ?? false);
 
-// Platform access is two things at once: being Revenact staff (a superuser,
+// Platform access is two things at once: being Alfred staff (a superuser,
 // belonging to no tenant) and having signed in with a second factor in
 // *this* session. The backend's IsPlatformStaff enforces both; this only
 // decides what to show, and which of the two is missing when it is not.

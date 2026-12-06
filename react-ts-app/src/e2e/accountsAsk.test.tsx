@@ -12,8 +12,8 @@ import { resetViewport } from '../test/viewport';
 // account page under AccountsAskLayout, with the real Navbar, rail and pill,
 // store and router. Only fetch is stubbed: the Accounts endpoints and the
 // Copilot's (stubAccountsAsk), in the backend's shapes.
-const rail = () => screen.getByRole('complementary', { name: 'Ask Revenact' });
-const composer = () => screen.getByPlaceholderText('Ask Revenact');
+const rail = () => screen.getByRole('complementary', { name: 'Ask Alfred' });
+const composer = () => screen.getByPlaceholderText('Ask Alfred');
 const where = () => screen.getByTestId('where').textContent;
 const views = () => screen.getByRole('navigation', { name: 'Accounts views' });
 
@@ -21,7 +21,7 @@ const views = () => screen.getByRole('navigation', { name: 'Accounts views' });
 // is the first Ask context (the List's) without its focus, labelled by the server.
 const ASKED = { id: 15, title: 'Who needs me first?', created_at: '', updated_at: '', origin: { surface: 'accounts', view: 'list', filters: { owner: '2' }, label: 'Accounts · Owner: Carl CSM' } };
 
-describe('Ask Revenact on Accounts, end to end (spec 2026-09-29 §3)', () => {
+describe('Ask Alfred on Accounts, end to end (spec 2026-09-29 §3)', () => {
   beforeEach(() => {
     Element.prototype.scrollIntoView = vi.fn();
   });

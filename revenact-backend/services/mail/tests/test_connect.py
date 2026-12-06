@@ -49,7 +49,7 @@ class ConnectGoogleTests(GmailFixture):
         self.client.force_authenticate(User.objects.get(pk=self.dana.pk))
 
     def back(self, query="code=xyz", user=None):
-        """Google sends the browser back; where Revenact then sends it."""
+        """Google sends the browser back; where Alfred then sends it."""
         state = signing.dumps(
             {
                 "user": (user or self.dana).id,

@@ -1,4 +1,4 @@
-"""The health rubric: what `health_score` is actually made of.
+"""The health rubric's arithmetic: how configured components become a score.
 
 `health_score` used to be a stored number somebody typed, and the frontend's
 HealthPopover invented a five-row "breakdown" of it by branching on the number
@@ -6,82 +6,61 @@ itself — so the parts were derived from the total rather than the total from t
 parts, and they never added up to it. This module is the real calculation, in
 the direction it should run.
 
-Five components, weighted out of 10. The weights are the ones the popover was
-already showing, so the rubric matches the decision someone had already made:
+**What this module no longer decides.** It used to hard-code the five
+components and their weights. Each tenant now configures its own scorecards, so
+*which* components a score is made of, what they weigh, where their thresholds
+sit and what happens when one has no data all arrive as arguments. What stays
+here is the arithmetic that must not vary between tenants:
 
-    Customer Touch       4.0
-    AI Pulse             2.0
-    Licence Utilization  2.0
-    Adoption             1.5
-    Support Tickets      0.5
-                        ────
-                        10.0
+* every component's ratio is taken in 0..1 and weighted;
+* **a component with no data is excluded and the remainder rescaled** unless
+  the rubric says otherwise (`when_missing`, spec HR-5) — a customer with no
+  seat counts recorded is not a customer with no seats in use, and punishing an
+  empty field would make the score a measure of how completely the CRM was
+  filled in;
+* the displayed points are apportioned, not rounded one by one, so the rows on
+  screen still add up (`_allocate_points`).
 
-Every component returns a ratio in 0..1 plus whether it could be measured at
-all. **Components with no data are excluded and the remainder is rescaled**,
-rather than scored zero: a customer with no seat counts recorded is not a
-customer with no seats in use, and punishing an empty field would make the
-score a measure of how completely the CRM was filled in.
+The components themselves live in `services/health/catalogue.py` — what each
+one measures, which record types it can measure, and the maths. The two
+modules were one until this delivery; `catalogue.py` holds the part a tenant
+can change and this holds the part they cannot.
 
-Nothing here touches the database. The two related-row inputs (last touch,
-open ticket count) are passed in, so a list endpoint can annotate them once for
-the whole page instead of running two queries per row — see
-`with_health_inputs`.
+Nothing here touches the database. The inputs are passed in as a mapping, so a
+list endpoint can annotate them once for the whole page instead of running
+queries per row — see `with_health_inputs`.
 """
 
 from dataclasses import dataclass
 from decimal import ROUND_DOWN, ROUND_HALF_UP, Decimal
 
-# --- Component tuning -------------------------------------------------------
+from services.health.catalogue import default_components, entry_for, label_of
 
-#: Days since the last touch at which Customer Touch reaches zero. Decays
-#: linearly to it rather than stepping, so a score doesn't lurch on a boundary.
-TOUCH_HORIZON_DAYS = 90
-
-#: Products (primary + additional) counted as full adoption breadth.
-ADOPTION_TARGET_PRODUCTS = 4
-
-#: Open tickets at which Support Tickets Volume reaches zero.
-#:
-#: Absolute rather than per-seat. Normalising by contracted seats would be more
-#: correct — ten open tickets means something different at 20 seats than at 560
-#: — but this component carries 0.5 of 10, and a rule nobody can explain in a
-#: QBR is a worse trade at that weight. Revisit if the weight ever grows.
-TICKET_CEILING = 20
-
-#: The AI pulse scale, used to normalise 1-5 onto 0..1.
-AI_PULSE_MIN, AI_PULSE_MAX = 1, 5
-
+#: The scale every score is reported on, whatever a rubric's weights total.
+#: `score_from` rescales to it, so weights are relative (HR-4) and a rubric of
+#: three components weighted 1/1/1 is read the same way as one totalling 10.
 MAX_SCORE = Decimal("10.0")
 
-
-@dataclass(frozen=True)
-class Component:
-    key: str
-    #: The label the tooltip shows. Matches what HealthPopover already said.
-    label: str
-    weight: Decimal
-
-
-COMPONENTS = (
-    Component("customer_touch", "Customer Touch", Decimal("4.0")),
-    Component("ai_pulse", "AI Pulse", Decimal("2.0")),
-    Component("licence_utilization", "Licence Utilization", Decimal("2.0")),
-    Component("adoption", "Aggregate Adoption Score", Decimal("1.5")),
-    Component("support_tickets", "Support Tickets Volume", Decimal("0.5")),
-)
-
-COMPONENTS_BY_KEY = {c.key: c for c in COMPONENTS}
-
-assert sum(c.weight for c in COMPONENTS) == MAX_SCORE, "weights must total 10"
+#: What a component with no data contributes, by `when_missing` (spec HR-5).
+#: A policy that is not named here means "leave it out", which is the default
+#: and was the only behaviour before rubrics were configurable. The two here
+#: are *measured* values: they count in the denominator as well as the
+#: numerator, which is the whole difference between them and exclusion.
+IMPUTED_RATIOS = {"zero": 0.0, "neutral": 0.5}
 
 
 @dataclass(frozen=True)
 class ComponentScore:
     key: str
+    #: The catalogue entry's label, or the bare key for a component whose
+    #: entry has been retired — see `_resolve`.
     label: str
+    #: The configured weight, as stored. Relative, with no required total; the
+    #: API reports each one's share of the enabled total alongside it (HRA-5),
+    #: because a raw weight means nothing on its own.
     weight: Decimal
-    #: 0..1, or None when this component has nothing to measure.
+    #: 0..1, or None when this component has nothing to measure and the rubric
+    #: leaves it out.
     ratio: float | None
     #: Points earned out of `weight`, rounded to a tenth. Zero for an
     #: unmeasurable component — which is not the same as scoring zero: see
@@ -89,6 +68,10 @@ class ComponentScore:
     #: denominator too. Assigned across the whole breakdown rather than per
     #: component, so the displayed tenths still add up — see `_allocate_points`.
     points: Decimal
+    #: True when `ratio` is not a reading but the rubric's `when_missing`
+    #: policy standing in for one. The number counts; the UI needs to be able
+    #: to say "no data, counted as zero" rather than implying a measurement.
+    imputed: bool = False
 
     @property
     def available(self):
@@ -97,10 +80,6 @@ class ComponentScore:
 
 def _round(value):
     return Decimal(value).quantize(Decimal("0.1"), rounding=ROUND_HALF_UP)
-
-
-def _clamp01(value):
-    return max(0.0, min(1.0, value))
 
 
 def _exact_points(weight, ratio):
@@ -150,109 +129,99 @@ def _allocate_points(weights_and_ratios):
     return points
 
 
-# --- The components ---------------------------------------------------------
+# --- Reading one configured component ---------------------------------------
 
 
-def _customer_touch(*, days_since_touch):
-    """How recently anyone touched this customer.
+def _resolve(component, inputs):
+    """`(label, ratio, imputed)` for one configured component.
 
-    `days_since_touch` is measured from the most recent contact of any kind —
-    call, email, note, meeting or logged activity, on the company or any of its
-    accounts (see contact.py) — or from when the row was created if it has none
-    yet — a customer onboarded last week has
-    not been neglected, and scoring it zero on the heaviest component would bury
-    every new logo at the bottom of the book.
+    The label is the component's own first (frozen on a published version) and
+    the catalogue's second, so a renamed or retired entry never rewrites what
+    an old version said it measured — see `catalogue.label_of`.
+
+    Three cases a stored row can be in that a hard-coded rubric never was:
+
+    * **Its entry has been retired.** `RubricComponent.key` carries no
+      `choices` on purpose — the catalogue belongs to code and a key stored
+      before an entry was dropped has to stay readable rather than become a
+      500 on every list page. Such a row is unmeasurable and *always* excluded,
+      whatever its `when_missing` says: counting it as zero or neutral would be
+      inventing a number for a component nobody can compute any more.
+    * **Its entry is marked unavailable.** Same treatment, and for a sharper
+      reason: `ces` deliberately raises when called, so that flipping its
+      `available` flag without settling the polarity question (spec §13.1)
+      fails loudly. Reaching `ratio` here would turn that intended trip-wire
+      into a nightly job that dies on every tenant. The serializer refuses to
+      store an unavailable key; this is the belt to that braces.
+    * **It has no data.** The rubric decides, not the entry (HR-5).
+
+    Settings are the entry's defaults with the rubric's stored values layered
+    over them, so a row written before a threshold existed still scores.
     """
-    if days_since_touch is None:
-        return None
-    return _clamp01(1 - (days_since_touch / TOUCH_HORIZON_DAYS))
+    label = label_of(component)
+    entry = entry_for(component.key)
+    if entry is None or not entry.available:
+        return label, None, False
 
+    settings = {**entry.defaults(), **(component.settings or {})}
+    raw = entry.ratio(inputs, settings)
+    if raw is not None:
+        return label, raw, False
 
-def _ai_pulse(*, ai_pulse_value):
-    """The model's own 1-5 read, normalised. Null when it hasn't scored this one."""
-    if ai_pulse_value is None:
-        return None
-    span = AI_PULSE_MAX - AI_PULSE_MIN
-    return _clamp01((ai_pulse_value - AI_PULSE_MIN) / span)
-
-
-def _licence_utilization(*, active_seats, contracted_seats):
-    """Seats in use against seats paid for.
-
-    Capped at 1.0: being over-subscribed is an expansion conversation, not extra
-    health. Unmeasurable without a contracted figure to compare against.
-    """
-    if not contracted_seats or active_seats is None:
-        return None
-    return _clamp01(active_seats / contracted_seats)
-
-
-def _adoption(*, primary_product, additional_products_count):
-    """Breadth of the product actually in use.
-
-    Counts the primary product plus any additional ones against a target
-    breadth. Unmeasurable when neither field has been filled in — as opposed to
-    a recorded zero, which really does mean no products.
-
-    Only the truthiness of `primary_product` is read — whether one is recorded,
-    never which — so callers can hand in a flag, an id or a name. It became a
-    Product row in migration 0030 and this rubric did not have to change.
-    """
-    if not primary_product and additional_products_count is None:
-        return None
-    products = (1 if primary_product else 0) + (additional_products_count or 0)
-    return _clamp01(products / ADOPTION_TARGET_PRODUCTS)
-
-
-def _support_tickets(*, open_ticket_count):
-    """Fewer open tickets is healthier, to a floor at TICKET_CEILING.
-
-    Counts open ones rather than all-time volume: a customer who raised twenty
-    tickets and had them all resolved is a well-supported customer, not a sick
-    one.
-    """
-    if open_ticket_count is None:
-        return None
-    return _clamp01(1 - (open_ticket_count / TICKET_CEILING))
+    policy = component.when_missing or "exclude"
+    if policy in IMPUTED_RATIOS:
+        return label, IMPUTED_RATIOS[policy], True
+    return label, None, False
 
 
 # --- Putting it together ----------------------------------------------------
 
 
-def breakdown_from(
-    *,
-    days_since_touch,
-    ai_pulse_value,
-    active_seats,
-    contracted_seats,
-    primary_product,
-    additional_products_count,
-    open_ticket_count,
-):
-    """Score every component from already-loaded values. Runs no queries."""
-    ratios = {
-        "customer_touch": _customer_touch(days_since_touch=days_since_touch),
-        "ai_pulse": _ai_pulse(ai_pulse_value=ai_pulse_value),
-        "licence_utilization": _licence_utilization(
-            active_seats=active_seats, contracted_seats=contracted_seats
-        ),
-        "adoption": _adoption(
-            primary_product=primary_product,
-            additional_products_count=additional_products_count,
-        ),
-        "support_tickets": _support_tickets(open_ticket_count=open_ticket_count),
-    }
-    points = _allocate_points([(c.weight, ratios[c.key]) for c in COMPONENTS])
+def breakdown_from(components, inputs):
+    """Score a rubric's components from already-loaded values. Runs no queries.
+
+    `components` is any sequence of objects carrying `key`, `weight`,
+    `when_missing` and `settings` — `RubricVersionComponent` rows for a
+    published rubric, `RubricComponent` rows for the working definition a
+    preview scores, or `catalogue.ScoringComponent` for the shipped defaults.
+    Order is preserved, so the breakdown reads in the order the rubric's editor
+    showed. `inputs` is the mapping `Customer.health_inputs()` builds.
+
+    (The backend plan sketched this as `breakdown_from(version, **inputs)`.
+    Taking the components keeps the function query-free and lets Preview score
+    an unpublished draft — see `catalogue.ScoringComponent`.)
+    """
+    components = list(components)
+    resolved = [_resolve(component, inputs) for component in components]
+    points = _allocate_points(
+        [
+            (Decimal(component.weight), ratio)
+            for component, (_label, ratio, _imputed) in zip(components, resolved)
+        ]
+    )
     return [
         ComponentScore(
-            key=c.key,
-            label=c.label,
-            weight=c.weight,
-            ratio=ratios[c.key],
-            points=points[i],
+            key=component.key,
+            label=label,
+            weight=Decimal(component.weight),
+            ratio=ratio,
+            points=points[index],
+            imputed=imputed,
         )
-        for i, c in enumerate(COMPONENTS)
+        for index, (component, (label, ratio, imputed)) in enumerate(zip(components, resolved))
     ]
+
+
+def default_breakdown_from(inputs):
+    """Score against the catalogue's shipped defaults — today's five
+    components, at today's weights and thresholds.
+
+    The bridge between this task and the one that threads a resolved rubric
+    through the model and the serializers (backend Task 13). Every caller that
+    has no rubric in hand yet scores exactly what it scored before rubrics
+    existed, which is HR-11's claim stated as code rather than as a promise.
+    """
+    return breakdown_from(default_components(), inputs)
 
 
 def score_from(breakdown):
@@ -260,7 +229,8 @@ def score_from(breakdown):
 
     Rescales to the weight that was actually measurable, so a customer scored on
     three of five components is marked out of those three rather than losing the
-    other two outright.
+    other two outright. The same rescale is what makes weights relative: a
+    rubric whose enabled weights total 3.0, or 17.5, is still read out of 10.
     """
     measured = [c for c in breakdown if c.available]
     if not measured:
@@ -269,8 +239,9 @@ def score_from(breakdown):
     earned = sum((_exact_points(c.weight, c.ratio) for c in measured), Decimal("0"))
     available_weight = sum((c.weight for c in measured), Decimal("0"))
 
-    # When everything was measurable the rescale is a no-op, and the score is
-    # exactly the sum of the points above. When it isn't, the score is marked
-    # out of the weight that could be measured, so it deliberately sits above
-    # that sum — callers showing both must say which.
+    # When everything was measurable and the weights totalled MAX_SCORE the
+    # rescale is a no-op, and the score is exactly the sum of the points above.
+    # Otherwise the score is marked out of the weight that could be measured,
+    # so it deliberately differs from that sum — callers showing both must say
+    # which, and the API's `share` is what a row displays beside its weight.
     return _round(MAX_SCORE * earned / available_weight)

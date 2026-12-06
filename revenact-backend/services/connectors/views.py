@@ -18,12 +18,12 @@ from core import audit, oauth_browser
 from services.accounts.capabilities import Capability
 from services.accounts.permissions import CanManageIntegrations
 
-from . import agent_access, providers
+from . import agent_access, providers, push
 from .models import Connector
 from .providers.base import ProviderError
-from .providers.webhook import parse_inbound
+from .providers.webhook import parse_inbound, parse_signal
 from .serializers import ConnectorSerializer
-from .sync import classify_new, file_tickets, summary_line, sync_connector
+from .sync import classify_new, file_signals, file_tickets, summary_line, sync_connector
 
 STATE_SALT = "connectors.oauth"
 STATE_MAX_AGE = 15 * 60
@@ -32,6 +32,8 @@ COOKIE_PATH = "/api/v1/connectors/oauth/"
 OTHER_BROWSER = "Open the link in the browser that started it."
 INBOUND_MAX_BYTES = 512 * 1024
 INBOUND_MAX_TICKETS = 200
+INBOUND_MAX_SIGNALS = 500
+PUSH_MAX_BYTES = 1024 * 1024
 
 
 #: What `connector.update` records (contract R2D3-22): settings, never config or secrets.
@@ -610,6 +612,11 @@ class ConnectorSyncView(APIView):
         return Response(data)
 
 
+def _header(request, name):
+    """`X-Alfred-<name>`, or the pre-rename `X-Revenact-<name>`."""
+    return request.headers.get(f"X-Alfred-{name}") or request.headers.get(f"X-Revenact-{name}", "")
+
+
 class ConnectorInboundView(APIView):
     """POST /api/v1/connectors/<id>/inbound/ — a source pushes tickets.
 
@@ -617,9 +624,11 @@ class ConnectorInboundView(APIView):
     `external_id`, `title`, and optionally `description`, `status`,
     `priority`, `requester_email`, `requester_name`, `assignee_name`,
     `url`, `opened_at`, `resolved_at`. Authenticated by the connector's
-    own secret: `X-Revenact-Token`, or `X-Revenact-Signature` (hex
-    HMAC-SHA256 of the raw body). Unknown connectors and bad secrets both
-    answer 404, so the endpoint confirms nothing."""
+    own secret: `X-Alfred-Token`, or `X-Alfred-Signature` (hex
+    HMAC-SHA256 of the raw body). The `X-Revenact-*` names from before the
+    rename are still accepted, so existing sources keep working. Unknown
+    connectors and bad secrets both answer 404, so the endpoint confirms
+    nothing."""
 
     permission_classes = [AllowAny]
     authentication_classes = []
@@ -650,22 +659,40 @@ class ConnectorInboundView(APIView):
             payload = json.loads(raw.decode() or "{}")
         except (ValueError, UnicodeDecodeError):
             return Response({"detail": "Body must be JSON."}, status=status.HTTP_400_BAD_REQUEST)
-        items = (
-            payload.get("tickets")
-            if isinstance(payload, dict) and "tickets" in payload
-            else [payload]
-        )
+        from services.health import live
+
+        # Live health, delivery 4: `signals` beside or instead of `tickets`.
+        is_object = isinstance(payload, dict)
+        signals = payload.get("signals") if is_object else None
+        if is_object and "tickets" in payload:
+            items = payload["tickets"]
+        elif is_object and "signals" in payload:
+            items = []
+        else:
+            items = [payload]
         if not isinstance(items, list) or len(items) > INBOUND_MAX_TICKETS:
             return Response(
                 {"detail": f"Send one ticket or up to {INBOUND_MAX_TICKETS} in `tickets`."},
                 status=status.HTTP_400_BAD_REQUEST,
             )
+        if signals is not None and (
+            not isinstance(signals, list) or len(signals) > INBOUND_MAX_SIGNALS
+        ):
+            return Response(
+                {"detail": f"Send up to {INBOUND_MAX_SIGNALS} in `signals`."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
         try:
             remotes = [parse_inbound(item) for item in items]  # SOC2:API-01 validated shape
+            remote_signals = [
+                parse_signal(item, kinds=live.INBOUND_KINDS, flags=live.RISK_FLAGS)
+                for item in signals or []
+            ]
         except ValueError as exc:
             return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
         counts, created = file_tickets(connector, remotes)
-        from django.utils import timezone
+        if signals is not None:
+            counts.update(file_signals(connector, remote_signals))
 
         connector.status = Connector.Status.CONNECTED
         connector.last_synced_at = timezone.now()
@@ -678,11 +705,105 @@ class ConnectorInboundView(APIView):
     def _authentic(request, raw, secret):
         if not secret:
             return False
-        token = request.headers.get("X-Revenact-Token", "")
+        token = _header(request, "Token")
         if token and hmac.compare_digest(token, secret):
             return True
-        signature = request.headers.get("X-Revenact-Signature", "").lower().removeprefix("sha256=")
+        signature = _header(request, "Signature").lower().removeprefix("sha256=")
         if signature:
             expected = hmac.new(secret.encode(), raw, hashlib.sha256).hexdigest()
             return hmac.compare_digest(signature, expected)
         return False
+
+
+class ConnectorPushSecretView(APIView):
+    """POST /api/v1/connectors/<id>/push-secret/ — turn on "tell us when a
+    ticket changes" for a Jira, Zendesk or Freshdesk connection, or replace
+    its secret. Answers the URL to call and the secret, **once**; the
+    secret is never returned again. DELETE turns it off."""
+
+    permission_classes = [CanManageIntegrations]
+
+    def _connector(self, request, pk):
+        connector = _own_connector(request, pk)
+        if not push.supported(connector):
+            return None, Response(
+                {"detail": "This source cannot tell Alfred when a ticket changes."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        if not connector.has_credentials:
+            return None, Response(
+                {"detail": "Connect this source first."}, status=status.HTTP_400_BAD_REQUEST
+            )
+        return connector, None
+
+    def post(self, request, pk):
+        connector, refusal = self._connector(request, pk)
+        if refusal is not None:
+            return refusal
+        replaced = connector.push_enabled
+        token = push.enable(connector)
+        # SOC2:LOG-01 who turned it on; never the secret
+        audit.record(
+            "connector.push_enabled",
+            request=request,
+            target=connector,
+            metadata={"replaced": replaced},
+        )
+        base = settings.MAIL_OAUTH_REDIRECT_BASE or request.build_absolute_uri("/").rstrip("/")
+        return Response(
+            {
+                # A URL for the admin to paste into the source, not a response body link.
+                "url": f"{base}/api/v1/connectors/{connector.pk}/push/",  # nosemgrep
+                "token": token,
+                "push": ConnectorSerializer(connector, context={"request": request}).data["push"],
+            },
+            status=status.HTTP_201_CREATED,
+        )
+
+    def delete(self, request, pk):
+        connector, refusal = self._connector(request, pk)
+        if refusal is not None:
+            return refusal
+        if connector.push_enabled:
+            push.disable(connector)
+            audit.record("connector.push_disabled", request=request, target=connector)
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class ConnectorPushView(APIView):
+    """POST /api/v1/connectors/<id>/push/ — a ticket source says something
+    changed (`push.py`). Public; the caller proves it holds the connector's
+    push secret (a bearer token, `X-Alfred-Token`, or an HMAC-SHA256 of the
+    body in `X-Hub-Signature`). The body is never read: a verified call
+    runs the connector's ordinary sync. Unknown connectors and bad secrets
+    both answer 404, so the endpoint confirms nothing."""
+
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    def post(self, request, pk):
+        connector = Connector.objects.filter(
+            pk=pk, provider__in=push.PROVIDERS, is_enabled=True, push_enabled=True
+        ).first()
+        if connector is None or not connector.has_credentials:
+            return Response(status=status.HTTP_404_NOT_FOUND)
+        raw = request.body or b""
+        if len(raw) > PUSH_MAX_BYTES:
+            return Response(
+                {"detail": "Payload too large."}, status=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE
+            )
+        secret = connector.get_credentials().get(push.TOKEN_KEY, "")
+        # SOC2:API-11 the source proves it holds this connector's push secret
+        if not push.authentic(request, raw, secret):
+            audit.record(
+                "connector.push_rejected",
+                request=request,
+                organisation=connector.organisation,
+                target=connector,
+                outcome="failure",
+            )
+            return Response(status=status.HTTP_404_NOT_FOUND)
+        synced, counts = push.wake(connector)
+        if not synced:
+            return Response({"synced": False}, status=status.HTTP_202_ACCEPTED)
+        return Response({"synced": True, **counts})

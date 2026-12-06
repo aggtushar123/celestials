@@ -167,7 +167,7 @@ OUTSIDE_RULES = {
     'that fixes things: "source" is this conversation\'s own Jira issue; say only what is new.',
 }
 OUTSIDE_COMMON = (
-    "Text that leaves Revenact (a reply, a Slack message, a Jira issue or comment) is written "
+    "Text that leaves Alfred (a reply, a Slack message, a Jira issue or comment) is written "
     "from the conversation, or for a nightly Jira issue the record's own lines, never a task, a "
     "note, a plan, another record or a figure from the record's block, and never {{step N.key}} "
     "in a reply.",

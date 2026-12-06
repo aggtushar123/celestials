@@ -21,7 +21,7 @@ This plan replaces the D3 frontend plan written earlier on 2026-10-17 (the platf
 | `stepStateText` reads "Not run" for every skipped step | partial | a step's `note` replaces it (Task 2) |
 | "Posts as <bot>" on a Slack step | partial | "Posts as you (Faiz Jamal)" when `as_you` (Task 4) |
 | Members (`features/knowledge/useMembers.ts`, `FUNCTION_LABELS`, `TEAM_MEMBERS` in `testHeads.ts`) | exists (D2) | the Change form's person list (Task 3) |
-| Send to Revenact's row (`SlackMessageRow.tsx`, #161) | exists | unchanged: it shows the server's new refusal (SE4-19) verbatim already |
+| Send to Alfred's row (`SlackMessageRow.tsx`, #161) | exists | unchanged: it shows the server's new refusal (SE4-19) verbatim already |
 | The story's Slack item and its sheet (`StoryItemRow.tsx`, `SlackThread.tsx`, D1) | partial | the link lines (Task 6) |
 
 ## Global Constraints
@@ -1266,7 +1266,7 @@ In `src/components/work/BundleOutsideFields.tsx`, the `slack.reply` branch:
 - [ ] **Step 5: Run the tests to verify they pass, with the outside fields' own**
 
 Run: `npx vitest run src/components/work/ReplyText.test.tsx src/components/work/EscalationPanel.test.tsx src/components/work/BundleOutsideFields.test.tsx src/e2e/bundleOutside.test.tsx --maxWorkers=2 && npx tsc -b && npx vitest run src/test/uiRatchet.test.ts --maxWorkers=2`
-Expected: PASS ("Posts as Revenact" stays for a step with no `as_you`); ratchet at `BASELINE`.
+Expected: PASS ("Posts as Alfred" stays for a step with no `as_you`); ratchet at `BASELINE`.
 
 - [ ] **Step 6: Commit**
 
@@ -1727,7 +1727,7 @@ Expected: every test passes (write the count into the hand-off), `tsc` clean, li
 
 Nothing real is sent and no model is called.
 
-1. **Copy the dev database, read only:** `createdb revenact_slackd4 && pg_dump --no-owner revenact | psql -q revenact_slackd4` (`pg_dump` only reads `revenact`). Migrate the copy only, from the backend worktree `revenact-backend-slackd4` at its head (backend D4 built): `DATABASE_URL=postgres:///revenact_slackd4 venv/bin/python manage.py migrate`.
+1. **Copy the dev database, read only:** `createdb revenact_slackd4 && pg_dump --no-owner alfred | psql -q revenact_slackd4` (`pg_dump` only reads `revenact`). Migrate the copy only, from the backend worktree `revenact-backend-slackd4` at its head (backend D4 built): `DATABASE_URL=postgres:///revenact_slackd4 venv/bin/python manage.py migrate`.
 2. **Make it safe**, in a `manage.py shell` against the copy: blank every `MailboxConnection` credential, replace every `Connector` credential with a fake one, delete every `JiraLink` and `SlackLink`; run the backend with `HTTPS_PROXY=http://127.0.0.1:9` and no usable AI provider. Never run `sync_tickets` or `run_agent_signals` against the copy.
 3. **Seed in the copy** (Alfiee workspace, org 4: `tushar@alfee.io` admin, Faiz `faiz@alfee.io`, Jesh `jesh@alfee.io`): a QA password on the three users (copy only); Jesh Engineering, Faiz Customer Success; Engineering head Jesh; Jira connection 6's `config["project"] = "KAN"`, department blank. Take Globex (QA)'s Slack conversation (the D1 migration's SL-15357099, or make one with `services.customers.tests.slack_fixtures.conversation`) and set, in the shell, its `messages` to Tushar's top message and Jesh's reply "<@U0FAIZ> can you take this?", and its `people` to `{U0TUSHAR: Tushar, U0JESH: Jesh, U0FAIZ: Faiz}` with their member ids. Make the bundle without a model: touch its thread 20 minutes ago and call `services.agents.intake.process(...)` with `services.agents.intake.get_completion` patched to answer `{"title": "Globex (QA): CSV exports fail", "reason": "Exports fail.", "function": "engineering", "decision": {"message": 2, "quote": "<@U0FAIZ> can you take this?", "assignee": "<@U0FAIZ>"}, "actions": [<one jira.create citing the thread's first line>]}`. Make a second bundle the same way on a thread whose reply is only "cc <@U0FAIZ>" (the fallback). File one Ticket `KAN-2` on Globex (QA) through connection 6 with `conversation` set, `status` "in-progress", `assignee_name` "Faiz Jamal", and a second linked ticket with `department="sales"`.
 4. **Servers:** backend on :8020 (`revenact-backend-slackd4`, `DATABASE_URL` the copy, `HTTPS_PROXY` as above), Vite on :5190 (`VITE_API_URL=http://localhost:8020`).
@@ -1758,7 +1758,7 @@ Set-up (dev DB org 4): Jira connection **6** (alfiee.atlassian.net) default proj
 - **LC-D4b** Tushar presses Run. KAN-n exists with "From Slack: <thread link>" at the end of its description and a "Slack: #all-alfiee thread" link in Jira's Web links, **assigned to Faiz** (or step 2 reads "Faiz has no account in Jira, so the issue is unassigned. Their to-do is in Work."); **Faiz has the to-do** in his Work; Globex (QA) › Tickets shows KAN-n at once with "From Slack: Tushar Aggarwal in #all-alfiee", which opens the thread; Conversations shows "KAN-n · Open · Faiz Jamal" under the thread; the thread has the reply with the real key and link, **posted as Tushar**, once (Retry on the step finds it, never posts twice); the next sync does **not** make a new bundle for that thread.
 - **LC-D4c** A new thread where Jesh only writes "cc @Faiz": the bundle says "No one was named in the thread, so it goes to Jesh Sanghvi (on Globex (QA)'s account team)".
 - **LC-D4d** "Thanks, all good now" in a thread makes no bundle.
-- **Rule 5** (optional, needs a Slack Connect channel): in a shared channel the reply carries no key or link, and Send to Revenact's reply with the issue is refused with "This conversation is shared outside your company, so the reply can't carry the Jira link. Take it out, then send."
+- **Rule 5** (optional, needs a Slack Connect channel): in a shared channel the reply carries no key or link, and Send to Alfred's reply with the issue is refused with "This conversation is shared outside your company, so the reply can't carry the Jira link. Take it out, then send."
 
 ---
 

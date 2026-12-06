@@ -1,7 +1,8 @@
 """mail.compose ("Write an email", guided agent spec §2.2): a new email (not
 a reply) to the record's main contact, written from the bundle's diagnosis
-and what the runner may read, saved as a Gmail draft in the runner's own
-mailbox (a `MailDraft`: it shows in Communications and in Gmail's Drafts).
+and what the runner may read, saved as a draft in the runner's own mailbox
+(a `MailDraft`: it shows in Communications; a Gmail one also in Gmail's
+Drafts, an Outlook one stays in Alfred until it is sent).
 The server picks who it goes to (`guided.main_contact`); the model writes
 only the subject and the body. The draft's text is handed to the bundle's
 `mail.send_draft` step. Undo deletes the draft while it is still a draft."""
@@ -29,7 +30,6 @@ from .diagnose import CANT_OPEN, COULDNT, NO_CREDITS, new_key
 logger = logging.getLogger(__name__)
 K = AgentAction.Kind
 S = AgentAction.Status
-GMAIL_ONLY = "Writing an email needs a connected Gmail mailbox."
 NO_CONTACT = "Add a contact with an email address to {name} first."
 SENT = "This email has been sent."
 NOT_THE_DIAGNOSER = "Only {name} can write this email: they ran the diagnosis."
@@ -39,19 +39,20 @@ HANDED = ("draft_id", "owner_id", "to", "to_name", "contact_id", "subject", "bod
 
 
 def compose_blocked(connection):
-    """Why `connection` can't hold the agent's draft, or None: a connected,
-    two-way Gmail (a `MailDraft` is a Gmail draft)."""
+    """Why `connection` can't hold the agent's draft and send it, or None:
+    whichever mailbox the runner connected and can send from. A two-way
+    Gmail keeps the draft in Gmail; Outlook keeps it in Alfred and sends it
+    through Microsoft (`services/mail/local_send.py`). IMAP can't send yet."""
     from services.mail import gates as mail_gates
 
     stop = agent_send.blocked(connection)
     if stop:
         return stop
-    if not connection.is_google:
-        return GMAIL_ONLY
-    # SOC2:AUTH-02 a paused Gmail (workspace off, no seat, suspended) never writes or sends
-    paused = mail_gates.paused_reason(connection)
-    if paused:
-        return mail_gates.PAUSED_MESSAGES[paused]
+    if connection.is_google:
+        # SOC2:AUTH-02 a paused Gmail (workspace off, no seat, suspended) never writes or sends
+        paused = mail_gates.paused_reason(connection)
+        if paused:
+            return mail_gates.PAUSED_MESSAGES[paused]
     return None
 
 

@@ -407,7 +407,7 @@ class WaitingNoticeTests(RecommendFixture):
             self.notices(self.other),
             [
                 (
-                    "Revenact recommends “Prepare Taco Bell's renewal”.",
+                    "Alfred recommends “Prepare Taco Bell's renewal”.",
                     "/work/mine?kind=suggestion",
                     None,
                 )
@@ -478,7 +478,7 @@ class WaitingNoticeTests(RecommendFixture):
             self.notices(self.other),
             [
                 (
-                    "Revenact recommends “Prepare Dough Co's renewal”.",
+                    "Alfred recommends “Prepare Dough Co's renewal”.",
                     "/work/mine?kind=suggestion",
                     None,
                 )
@@ -518,7 +518,7 @@ class WaitingNoticeTests(RecommendFixture):
         self.assertEqual(waiting_message(self.csm, [west]), "1 task recommended for your team.")
         mine = self.make_rec(on=self.pizza, recipient=self.csm, suggested=self.csm)
         self.assertEqual(
-            waiting_message(self.csm, [mine]), "Revenact recommends “Prepare Pizza Hut's renewal”."
+            waiting_message(self.csm, [mine]), "Alfred recommends “Prepare Pizza Hut's renewal”."
         )
 
 

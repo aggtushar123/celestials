@@ -21,6 +21,11 @@ from services.plans.models import PlanTemplate, Sharing
 from services.segments.models import Segment
 from services.work.models import SlackSuggestion
 
+#: Slack message choices (2026-10-19): "What should I do?" first, the
+#: diagnosis (offered on every matched record) after the model's steps.
+CHOOSE = "message.choose"
+TRIO = ["record.diagnose", "mail.compose", "mail.send_draft"]
+
 FULL = {
     "title": "Pizza Hut: SSO fails after 2.4",
     "reason": "Faiz reports admins locked out since the 2.4 release.",
@@ -74,15 +79,23 @@ class ProposerTests(SlackBundleFixture):
         self.assertEqual((bundle.customer_id, bundle.agent), (self.pizza.pk, "cs"))
         steps = list(bundle.steps.order_by("position"))
         self.assertEqual(
-            [s.kind for s in steps], ["jira.create", "slack.reply", "task.create", "survey.record"]
+            [s.kind for s in steps],
+            [
+                CHOOSE,
+                "jira.create",
+                "slack.reply",
+                "task.create",
+                "survey.record",
+                "record.diagnose",
+            ],
         )
-        jira, reply, task, survey = steps
+        jira, reply, task, survey = steps[1:5]
         self.assertEqual(
             (jira.payload["project"], jira.payload["slack_suggestion_id"]), ("KAN", row.pk)
         )
         self.assertEqual(
             reply.payload["text"],
-            "Thanks Faiz, logged as {{step 1.ticket_key}} ({{step 1.ticket_url}}). "
+            "Thanks Faiz, logged as {{step 2.ticket_key}} ({{step 2.ticket_url}}). "
             "I'll keep you posted.",
         )
         self.assertEqual(
@@ -91,7 +104,7 @@ class ProposerTests(SlackBundleFixture):
         )
         # A task for nobody in particular is the sender's.
         self.assertEqual(task.payload["assignee_id"], self.mona.pk)
-        self.assertEqual(survey.payload["issue"], "{{step 1.ticket_key}}")
+        self.assertEqual(survey.payload["issue"], "{{step 2.ticket_key}}")
         self.assertEqual(bundle.title, "Pizza Hut: SSO fails after 2.4")
         row.refresh_from_db()
         self.assertEqual(row.bundle_state, "made")
@@ -101,9 +114,16 @@ class ProposerTests(SlackBundleFixture):
             {
                 "by_run": True,
                 "source": "slack_message",
-                "added": 4,
+                "added": 6,
                 "dropped": 0,
-                "kinds": ["jira.create", "slack.reply", "task.create", "survey.record"],
+                "kinds": [
+                    CHOOSE,
+                    "jira.create",
+                    "slack.reply",
+                    "task.create",
+                    "survey.record",
+                    "record.diagnose",
+                ],
             },
         )
 
@@ -122,8 +142,10 @@ class ProposerTests(SlackBundleFixture):
         outcome, model = self.propose(row)
         self.assertNotIn("jira", model.call_args.kwargs["response_schema"]["properties"])
         steps = list(outcome.bundle.steps.order_by("position"))
-        self.assertEqual([s.kind for s in steps], ["slack.reply", "task.create"])
-        self.assertEqual(steps[0].payload["text"], "Thanks Faiz, looking now.")
+        self.assertEqual(
+            [s.kind for s in steps], [CHOOSE, "slack.reply", "task.create", "record.diagnose"]
+        )
+        self.assertEqual(steps[1].payload["text"], "Thanks Faiz, looking now.")
 
     def test_a_kind_on_never_is_neither_offered_nor_placed(self):
         AgentPolicy.objects.update_or_create(
@@ -152,9 +174,9 @@ class ProposerTests(SlackBundleFixture):
         self.assertNotIn(f"segment {theirs.pk}:", lines)
         kinds = list(outcome.bundle.steps.order_by("position").values_list("kind", flat=True))
         # No Jira step, so the survey has no issue to wait for either.
-        self.assertEqual(kinds, ["slack.reply", "task.create"])
+        self.assertEqual(kinds, [CHOOSE, "slack.reply", "task.create", "record.diagnose"])
         event = AuditEvent.objects.get(action="agent_bundle.made")
-        self.assertEqual((event.metadata["added"], event.metadata["dropped"]), (2, 4))
+        self.assertEqual((event.metadata["added"], event.metadata["dropped"]), (4, 4))
 
     def test_a_plan_from_a_shared_template_is_proposed(self):
         template = PlanTemplate.objects.create(
@@ -181,7 +203,7 @@ class ProposerTests(SlackBundleFixture):
         # The card's own draft, with the issue the server fills in.
         self.assertEqual(
             reply.payload["text"],
-            "Thanks Faiz, logged as {{step 1.ticket_key}} ({{step 1.ticket_url}}).",
+            "Thanks Faiz, logged as {{step 2.ticket_key}} ({{step 2.ticket_url}}).",
         )
 
     def test_a_step_like_one_already_waiting_on_the_record_is_dropped(self):
@@ -231,7 +253,10 @@ class ProposerTests(SlackBundleFixture):
                 self.assertEqual((outcome.bundle, outcome.state), (None, "failed"))
         self.assertFalse(AgentBundle.objects.exists())
 
-    def test_nothing_valid_makes_no_bundle(self):
+    def test_nothing_valid_and_no_diagnosis_offered_makes_no_bundle(self):
+        AgentPolicy.objects.update_or_create(
+            organisation=self.org, defaults={"levels": {"cs": {"record.diagnose": "never"}}}
+        )
         answer = {"title": "Nothing", "reason": "", "task": {"use": False}}
         outcome, _ = self.propose(self.slack_row(self.csm, self.pizza), answer)
         self.assertEqual((outcome.bundle, outcome.state), (None, "none"))

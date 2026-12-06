@@ -1,4 +1,4 @@
-"""Shared set-up for Ask Revenact on Organizations: PortfolioFixture's people
+"""Shared set-up for Ask Alfred on Organizations: PortfolioFixture's people
 (Carl and Dana, CSMs in Acme; Alice, its admin; Globex, another tenant) and,
 after `book()`, one book for Carl that exercises every tile — an overdue
 renewal, a Poor account renewing in 20 days, an unassigned account renewing

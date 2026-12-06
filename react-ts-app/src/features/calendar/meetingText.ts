@@ -1,4 +1,5 @@
 // How a meeting's time reads on a card, in the reader's own time zone.
+import type { MeetingPrep } from './calendarApi';
 
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -40,4 +41,18 @@ export function meetingSpan(meeting: { starts_at: string; ends_at: string; all_d
 export function localDate(iso: string): string {
   const d = new Date(iso);
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+const PREP_TEXT: Record<MeetingPrep['kind'], { ask: string; open: string }> = {
+  'report.portfolio': { ask: 'Create the deck', open: 'Open the deck' },
+  'report.sales': { ask: 'Prepare the report', open: 'Open the report' },
+  'report.onepager': { ask: 'Prepare the one pager', open: 'Open the one pager' },
+};
+const ASKED = new Set(['proposed', 'approved', 'failed']);
+
+/** A meeting's prep step in words: "Create the deck" while asked, "Open the deck" once done; null once stopped or undone. */
+export function prepText(prep: MeetingPrep | null | undefined): string | null {
+  if (!prep) return null;
+  if (prep.status === 'applied') return PREP_TEXT[prep.kind].open;
+  return ASKED.has(prep.status) ? PREP_TEXT[prep.kind].ask : null;
 }

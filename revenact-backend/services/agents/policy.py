@@ -15,6 +15,9 @@ from .models import AgentPolicy, AgentProfile
 
 AGENTS = tuple(AgentAction.Agent.values)
 LABELS = dict(AgentAction.Agent.choices)
+#: Slack message choices (2026-10-19): "What should I do?" is how a message's
+#: steps are offered, not a step to turn off: always Ask, never in the grid.
+FIXED = (AgentAction.Kind.MESSAGE_CHOOSE,)
 #: The share of the plan's monthly credits the agents get by default.
 SHARE = 0.2
 
@@ -67,7 +70,7 @@ def level(prefs, agent, kind):
     spec = REGISTRY.get(kind)
     if spec is None or agent not in spec.agents:
         return NEVER
-    if spec.outside:
+    if spec.outside or kind in FIXED:
         # An outside kind is always Ask, whatever is stored (D21).
         return ASK
     levels = prefs.levels if isinstance(prefs.levels, dict) else {}
@@ -86,7 +89,9 @@ def grid(prefs):
 
     return {
         agent: {
-            key: level(prefs, agent, key) for key, spec in REGISTRY.items() if agent in spec.agents
+            key: level(prefs, agent, key)
+            for key, spec in REGISTRY.items()
+            if agent in spec.agents and key not in FIXED
         }
         for agent in AGENTS
     }

@@ -107,13 +107,13 @@ describe('Two-way Gmail D1 journeys', () => {
   it('a workspace switched off pauses the mailbox: Connections, the inbox and a reply all say why', { timeout: 30000 }, async () => {
     stubMail({ connection: { ...GOOGLE, paused_reason: 'workspace_off' }, summary: { ...MAIL_SUMMARY, paused_reason: 'workspace_off' } });
     const { store } = app('/settings/connections');
-    await waitFor(() => expect(fact('Status')).toBe("Sync is paused: your workspace isn't enabled for Gmail. Ask Revenact support."));
+    await waitFor(() => expect(fact('Status')).toBe("Sync is paused: your workspace isn't enabled for Gmail. Ask Alfred support."));
     expect(screen.getByRole('button', { name: 'Sync now' })).toHaveAttribute('aria-disabled', 'true');
 
     cleanup();
     app('/communications?source=mailbox:google', store);
     const mailbox = await screen.findByRole('region', { name: 'Mailbox' });
-    expect(await within(mailbox).findByText("Sync is paused: your workspace isn't enabled for Gmail. Ask Revenact support.")).toBeInTheDocument();
+    expect(await within(mailbox).findByText("Sync is paused: your workspace isn't enabled for Gmail. Ask Alfred support.")).toBeInTheDocument();
     await userEvent.click(await within(mailbox).findByRole('button', { name: 'Ann Lee' }));
     const message = await within(mailbox).findByRole('region', { name: 'Conversation' });
     // Two-way Gmail writes through the composer (D3); a draft may be saved while paused, the send says why.
@@ -122,7 +122,7 @@ describe('Two-way Gmail D1 journeys', () => {
     await within(composer).findByRole('textbox', { name: 'Message' });
     await userEvent.click(within(composer).getByRole('button', { name: 'Send' }));
     expect(await within(composer).findByRole('alert')).toHaveTextContent(
-      "Your Gmail connection is paused: your workspace isn't enabled for Gmail. Ask Revenact support to turn Gmail back on.",
+      "Your Gmail connection is paused: your workspace isn't enabled for Gmail. Ask Alfred support to turn Gmail back on.",
     );
   });
 

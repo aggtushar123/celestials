@@ -20,11 +20,13 @@ from datetime import timedelta
 from django.db import transaction
 from django.utils import timezone
 
+from services.customers.files import safe_name
 from services.customers.models import Account, Contact, Customer, Email
 
+from . import html as mail_html
 from . import internal, signing
 from .categorise import FILED_FOLDERS, categorise, folder_of, is_archived
-from .models import MailboxConnection, MailMessage
+from .models import MailAttachment, MailboxConnection, MailMessage
 from .providers import get_provider
 from .providers.base import Credentials, ProviderError
 
@@ -234,7 +236,8 @@ def store_message(connection, message, email=None):
             mailbox=connection, provider_message_id=message.provider_id
         ).first()
     body = message.body or ""
-    return MailMessage.objects.create(
+    files = list(getattr(message, "attachments", None) or [])
+    row = MailMessage.objects.create(
         connection=connection,
         owner=connection.user,
         organisation=connection.organisation,
@@ -255,7 +258,30 @@ def store_message(connection, message, email=None):
         is_starred="starred" in labels,
         is_important="important" in labels,
         email=email,
+        # Outlook hands over the HTML and the file list too (Gmail stores
+        # through gmail_store). Sanitised exactly as Gmail's body is.
+        html_body=mail_html.sanitise(message.html) if getattr(message, "html", "") else "",
+        has_attachments=any(not part["is_inline"] for part in files),
     )
+    if files:
+        MailAttachment.objects.bulk_create(
+            [
+                MailAttachment(
+                    message=row,
+                    # Graph's ids run past part_id's length: number the parts, keep the id whole.
+                    part_id=(part.get("part_id") or f"o{n}")[:64],
+                    gmail_attachment_id=part["attachment_id"],
+                    filename=safe_name(part["filename"]),
+                    mime_type=part["mime_type"][:255],
+                    size=part["size"],
+                    content_id=part["content_id"][:255],
+                    is_inline=part["is_inline"],
+                )
+                for n, part in enumerate(files, 1)
+            ],
+            ignore_conflicts=True,
+        )
+    return row
 
 
 #: How far apart the app's own record of a send and the provider's copy of
@@ -349,6 +375,11 @@ def sync_mailbox(connection):
         connection.status = MailboxConnection.Status.CONNECTED
         connection.error = ""
         connection.last_synced_at = timezone.now()
+        # Outlook stopped at its pass limit with more waiting: due again now.
+        # Only then is wake_at written, so a concurrent wake is never undone.
+        more = bool(getattr(provider, "more", False))
+        if more:
+            connection.wake_at = connection.last_synced_at
         # Named fields only: the loop runs this, and a concurrent wake_at or
         # backoff must survive the pass.
         connection.save(
@@ -359,6 +390,7 @@ def sync_mailbox(connection):
                 "status",
                 "error",
                 "last_synced_at",
+                *(["wake_at"] if more else []),
                 "updated_at",
             ]
         )

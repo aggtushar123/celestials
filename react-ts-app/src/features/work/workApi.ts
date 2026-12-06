@@ -40,6 +40,8 @@ export const fetchDrill = (assignee: number, state: DrillState = 'open') =>
   apiFetch<DrillPayload>(`/work/tasks/?${query({ assignee: String(assignee), state })}`);
 export const fetchAssignees = (parent: TaskParentRef) => apiFetch<AssigneesPayload>(`/work/assignees/?${query({ [parent.kind]: String(parent.id) })}`);
 export const fetchTask = (id: number) => apiFetch<TaskDetail>(`/tasks/${id}/`);
+/** Ask Alfred to work on a task (2026-12-06): the reader's own waiting item for it, made now or already there. */
+export const askAlfredOnTask = (id: number) => apiFetch<NonNullable<TaskDetail['agent_item']>>(`/tasks/${id}/ask-alfred/`, { method: 'POST' });
 export const patchTask = (id: number, patch: TaskPatch) => apiFetch<TaskDetail>(`/tasks/${id}/`, { method: 'PATCH', body: patch });
 export const postComment = (id: number, body: string) => apiFetch<TaskEvent>(`/tasks/${id}/comments/`, { method: 'POST', body: { body } });
 /** Answers TaskSerializer's shape, which no caller reads. */

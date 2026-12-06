@@ -114,7 +114,7 @@ One data migration, reversible on paper only (forwards is the supported path):
 - Every `Ticket` whose connector is Slack becomes a `SlackConversation` with the same record, connector, department, `thread_ts = external_id`, `title`, one message from `description` and `requester_*`, `url = external_url`; its `SignalThread.ticket` moves to `conversation`; every waiting `slack.reply` / `draft.reply` step whose payload holds that `ticket_id` gets `conversation_id` instead (and its `target` `draft:ticket:N` becomes `draft:conversation:M`); the Ticket row is deleted. Dev today: ticket 738 (SL-15357099, Globex (QA)), thread 3, bundle 23.
 - Slack `UnmatchedItem` rows stay; matching them now makes conversations (§3.4).
 - Done and rejected bundles keep their history text; their payloads are migrated the same way so History links still open.
-- A waiting `draft.reply` step on a Slack ticket is left as it is (revised §15): its ticket is gone, so Run reports it changed, as for any deleted source. A Revenact reply draft (`ReplyDraft`) on a Slack ticket is deleted with the ticket (a Slack thread is answered with `slack.reply`).
+- A waiting `draft.reply` step on a Slack ticket is left as it is (revised §15): its ticket is gone, so Run reports it changed, as for any deleted source. An Alfred reply draft (`ReplyDraft`) on a Slack ticket is deleted with the ticket (a Slack thread is answered with `slack.reply`).
 
 ## 4. Account team and department heads (D2)
 
@@ -207,7 +207,7 @@ A Slack escalation bundle missing step 4 is completed with a reply from a fixed 
 
 Besides today's deciders (the customer's owner, anyone above them, view-all-accounts, and a queue's own people), **any workspace member who took part in that Slack thread** may accept (run) or reject this bundle, edit it and Change its person. A participant is someone whose own Slack message (not a bot's, not our reply) is in the thread and who resolves to a member (§5.3 rules 1 and 2). The right holds for that bundle only, is stored with it when it is made, and shows the bundle in the participant's Work › Mine.
 
-**Privacy rule.** A participant who may not open the customer sees the bundle in a **participant view**: the customer's name with no link to it; the thread (they wrote in it); the decision and its quote; and each step's fields and preview, which are exactly what will be written to Jira, Slack and the to-do. They never see the bundle's reason, any step's rationale, evidence lines, the customer's page or any other record data. Text that leaves Revenact already never carries internal titles (D3-19, `internal_mentions`), and that rule holds here. A participant who may open the customer sees the bundle as anyone else does.
+**Privacy rule.** A participant who may not open the customer sees the bundle in a **participant view**: the customer's name with no link to it; the thread (they wrote in it); the decision and its quote; and each step's fields and preview, which are exactly what will be written to Jira, Slack and the to-do. They never see the bundle's reason, any step's rationale, evidence lines, the customer's page or any other record data. Text that leaves Alfred already never carries internal titles (D3-19, `internal_mentions`), and that rule holds here. A participant who may open the customer sees the bundle as anyone else does.
 
 ### 5.7 Assigning in Jira
 
@@ -222,7 +222,7 @@ Today every reply refuses `{{step N.key}}` (`TO_CUSTOMER`). New rule, `slack.rep
 - The run fills them from step outputs (`placeholders.outputs_for`); a missing output stops the reply with the existing `NEEDS` ("Needs step 1, which didn't run.").
 - `prompt.OUTSIDE_COMMON`'s "never {{step N.key}} in a reply" changes to allow exactly this case for Slack escalations.
 - Our own reply, posted as a person, is marked `via_app` by the sync, so it never wakes the agent again.
-- Send to Revenact's own reply (#139, #140) follows the same rule: in a shared channel, or when Slack can't say whether it is shared, a reply carrying the key or link is refused (fail closed, owner accepted).
+- Send to Alfred's own reply (#139, #140) follows the same rule: in a shared channel, or when Slack can't say whether it is shared, a reply carrying the key or link is refused (fail closed, owner accepted).
 
 ### 5.9 Routing
 
@@ -274,7 +274,7 @@ Revised 2026-10-17 (§16): four deliveries. D3 and D4 are independent; either ma
 | **D1 Slack as conversation** (merged) | `SlackConversation`, sync with replies, name check, channel scope rule, connect membership check, Needs a customer changes, `SignalThread.conversation`, slack.reply on conversations, story kind, migration | Story `slack` kind and thread view, Needs a customer "Mentioned" chips and Slack match (no contact box), connect error copy |
 | **D2 Account team and heads** (merged) | `FunctionHead` + API + audit, `handler_for` | Account team card on Details, Department heads in Settings › People & teams |
 | **D3 Every public channel syncs** | `SlackChannel` (one row per public channel: included, joined, shared, its customer), `channels:join` and `conversations.join`, `conversations.list` each pass, channels read per pass capped and rotated with one shared reply budget, per-channel customer then name check, the channel in conversation, thread and Needs-a-customer keys, migration of today's single-channel connections, channel list and channel PATCH routes | Settings › Connections › Slack: "Choose channels" (the channel list with Sync on or off and each channel's customer), "Approve the app again" when it can't join, the state line "syncs 12 of 14 public channels" |
-| **D4 The thread decides** | prompt (escalation, department, the decision), the decision checked and resolved (Slack link, Slack email, name), the four steps with the reply last and its template, fallback to `handler_for`, `if_found`, reply placeholders rule, ticket filed on create, `Ticket.conversation`, Jira remote link, `via_app`, `kinds.Skipped`, participants who may accept and the participant view, Change, Send to Revenact's shared-channel rule | reply-first panel with "Runs last", "Assigned by the thread" with its quote and Change, placeholder markers and chips, "Posts as you", the skipped note, the participant view, link lines under Conversations and Tickets |
+| **D4 The thread decides** | prompt (escalation, department, the decision), the decision checked and resolved (Slack link, Slack email, name), the four steps with the reply last and its template, fallback to `handler_for`, `if_found`, reply placeholders rule, ticket filed on create, `Ticket.conversation`, Jira remote link, `via_app`, `kinds.Skipped`, participants who may accept and the participant view, Change, Send to Alfred's shared-channel rule | reply-first panel with "Runs last", "Assigned by the thread" with its quote and Change, placeholder markers and chips, "Posts as you", the skipped note, the participant view, link lines under Conversations and Tickets |
 
 Each backend PR merges before its frontend PR; docs (API contracts, the six product documents) change in the same PR as the code.
 
@@ -284,7 +284,7 @@ Set-up (dev DB org 4, owner or Claude where safe):
 
 1. Jira connection 6 (alfiee.atlassian.net): set the default project (KAN) in Settings › Connections; leave its department blank (whole company) so everyone who should see a filed KAN ticket can.
 2. People: Jesh's function Engineering, Faiz's Customer Success (People & teams). D2: Engineering head Jesh, Customer Success head Faiz; Globex's account team: Customer Success Faiz (owner), Engineering Jesh.
-3. After D1: delete the QA contacts added for the old poster-email rule (faiz.jamal10@gmail.com on Globex (QA), jeshsanghvi20@gmail.com on Initech (QA)).
+3. After D1: delete the QA contacts added for the old poster-email rule (qa-contact-1@example.com on Globex (QA), qa-contact-2@example.com on Initech (QA)).
 4. For the Jira assignee: invite Faiz to alfiee.atlassian.net with the email his platform login uses, or pick Faiz from Jira's list on the step.
 5. For D4: Tushar, Jesh and Faiz link their Slack (Settings › Connections › Your accounts), so their messages resolve to them and the reply posts as the person who accepts.
 6. For D3: approve the Slack app again once with the new `channels:join` scope (Settings › Connections › Slack › Reconnect › Sign in with Slack; with a pasted token, add the scope in the Slack app's settings, reinstall it and paste the new token).
@@ -368,7 +368,7 @@ The owner's model, in their words: "All the channels in Slack can be connected t
 5. The bundle shows the decision's source quote with its author and a Change option (§5.5).
 6. No decision: D2's `handler_for` (account team, then department head), labelled so (§5.4).
 7. Who may accept: the existing deciders plus any member who took part in the thread, for that bundle only, with the participant view as the privacy rule (§5.6).
-8. Kept from the replaced D3 plan: links both ways, `via_app`, `kinds.Skipped`, editable reply text with `[Jira key]` and `[Jira link]` markers, the `external_shared` refresh, Send to Revenact's shared-channel rule (fail closed), "Posts as you".
+8. Kept from the replaced D3 plan: links both ways, `via_app`, `kinds.Skipped`, editable reply text with `[Jira key]` and `[Jira link]` markers, the `external_shared` refresh, Send to Alfred's shared-channel rule (fail closed), "Posts as you".
 9. Accepted owner answers from the replaced plan: the Jira connection's department stays blank; its wording; the oldest enabled Jira connection is used; a person who can't open the customer gets the Jira assignee while the to-do goes to the owner.
 10. D4 works on today's single-channel connection: it does not need D3.
 
@@ -379,7 +379,7 @@ The owner's model, in their words: "All the channels in Slack can be connected t
 - §4.3: `handler_for` is used by the fallback and by Change's "whoever handles <department>".
 - §5 is rewritten for D4; the old §5.6 (route to the escalating colleague) is replaced by §5.6 (participants may accept).
 - §7: the prompt also asks for the decision (`"decision": {"message", "quote", "assignee"}` or null), beside `"function"`.
-- §8: new cases "The thread named Faiz, but no member matches. Choose who handles this." and "Slack hasn't let Revenact join channels yet."
+- §8: new cases "The thread named Faiz, but no member matches. Choose who handles this." and "Slack hasn't let Alfred join channels yet."
 - §13: "several channels per connection" is no longer out of scope (D3); DMs and private channels still are.
 
 ### 16.4 D3 revised: Slack's Events API pushes messages; polling is only a catch-up (2026-10-17)
@@ -393,7 +393,7 @@ Approved by the owner on 2026-10-17. It is binding on the D3 plans (backend cont
 3. **New channels.** Slack's `channel_created` event makes the channel's row and joins it at once (with `channels:join`). Each pass also lists the channels with `conversations.list`, which is not rate-limited the same way.
 4. **What is filed.** Our own bot's posts, and posts made as a person through our app, are kept in the thread but never wake the agent. Edits update the stored text quietly. Deletes remove a reply, or mark a top message "This message was deleted.". Joins, topic changes and file shares are ignored, as the poll ignored them.
 5. **The catch-up.** Per connection and pass, never within a minute of the last call: one history page (15 messages) of one channel, and one thread (15 messages). The thread is one an event could not file, or one whose replies moved. A busy channel's backlog is walked over several passes.
-6. **Settings.** Settings › Connections › Choose channels shows "Events: receiving. The last one arrived 5 minutes ago." or "Events: not set up. Revenact checks one channel at each sync until they are."
+6. **Settings.** Settings › Connections › Choose channels shows "Events: receiving. The last one arrived 5 minutes ago." or "Events: not set up. Alfred checks one channel at each sync until they are."
 7. **Owner set-up, once, in the Slack app:**
    - Event Subscriptions on.
    - Request URL: the deployed backend + `/api/v1/connectors/slack/events/`.

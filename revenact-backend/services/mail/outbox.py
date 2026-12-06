@@ -14,7 +14,7 @@ a flush never claims a row this request is collapsing.
 - A `sending` row is never touched: a new action queues beside it, and the
   flush hands over (decision 4).
 
-Muted is Revenact's own (services/mail/actions.py): no row, ever.
+Muted is Alfred's own (services/mail/actions.py): no row, ever.
 """
 
 import uuid

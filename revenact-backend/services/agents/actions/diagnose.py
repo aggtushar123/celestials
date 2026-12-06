@@ -19,13 +19,13 @@ from services.copilot.anthropic_client import (
     CopilotNotConfigured,
     CopilotRequestFailed,
 )
-from services.customers.models import Customer, Note
+from services.customers.models import Customer, Note, Ticket
 from services.customers.personal import visible_notes
 from services.customers.scoping import can_open
 from services.metrics.models import AgentAction
 from services.work.clock import today_for
 
-from .. import diagnosis
+from .. import diagnose_related, diagnosis, guided
 from ..kinds import ASK, RECORD_AGENTS, ChangedSince, Invalid, Kind, Stale, StepFailed
 
 logger = logging.getLogger(__name__)
@@ -36,6 +36,7 @@ CANT_OPEN = "You can no longer open this record."
 NO_CREDITS = "The workspace has no AI credits left."
 COULDNT = "Couldn't diagnose this just now. Retry it."
 READS = ["health", "tickets", "calls", "emails", "slack", "contacts"]
+TICKET_LED_READS = [*READS, "notes", "knowledge"]
 #: What a note may cite when the diagnosis read the runner's private mail:
 #: never a contact (its last reply may come from that mail).
 SHAREABLE = ("ticket", "call", "health", "email", "slack")
@@ -52,7 +53,27 @@ def validate(payload, row, ctx, evidence):
     if row["kind"] not in ("customer", "account"):
         raise Invalid("a record is diagnosed")
     # One per message: never a twin of another bundle's step (the trio stays whole).
-    return {"key": new_key()}
+    clean = {"key": new_key()}
+    named = _named_id(payload, row)
+    if named is not None:
+        clean["named_ticket_id"] = named
+    elif isinstance(payload, dict) and payload.get("message_led") is True:
+        # Led by the bundle's own message (the first check: a thread's or a Slack one).
+        clean["message_led"] = True
+    return clean
+
+
+def _named_id(payload, row):
+    """GD-9: the named ticket's id when it is a ticket on the step's own record."""
+    pk = payload.get("named_ticket_id") if isinstance(payload, dict) else None
+    if not isinstance(pk, int) or isinstance(pk, bool):
+        return None
+    _, _, ref = str(row["ref"]).partition(":")
+    if not ref.isdigit():
+        return None
+    on = {"customer_id": int(ref)} if row["kind"] == "customer" else {"account_id": int(ref)}
+    # SOC2:AUTH-02 only a ticket on the step's own record
+    return pk if Ticket.objects.filter(pk=pk, **on).exists() else None
 
 
 def target(payload):
@@ -100,6 +121,58 @@ def _note_shown(action, reader):
     return {"id": note["id"], "title": note.get("title", "")}
 
 
+def _may(action, reader, own):
+    record = action.record
+
+    def ok(kind, ref):
+        # SOC2:AUTH-02 a related item is shown only to a reader who may open its source
+        return own or (ref is not None and diagnosis.may_open(reader, record, kind, ref))
+
+    return ok
+
+
+def _related_shown(action, reader, result):
+    related = result.get("related")
+    if not isinstance(related, dict):
+        return None
+    ok = _may(action, reader, result.get("ran_by") == reader.pk)
+    return {
+        name: [
+            {key: value for key, value in item.items() if key != "private"}
+            for item in rows or []
+            if ok(item.get("kind"), item.get("id"))
+        ]
+        for name, rows in related.items()
+    }
+
+
+def _facts_shown(action, reader, result):
+    facts = result.get("facts")
+    if not isinstance(facts, dict):
+        return None
+    own = result.get("ran_by") == reader.pk
+    ok = _may(action, reader, own)
+    jira = dict(facts.get("jira") or {})
+    covered = jira.get("covered_by")
+    if isinstance(covered, dict):
+        hidden = covered.get("id") is not None and not ok("ticket", covered["id"])
+        jira["covered_by"] = (
+            None if hidden else {"key": covered.get("key"), "url": covered.get("url")}
+        )
+    if result.get("private") and not own:
+        # SOC2:AUTH-02 model text written from the runner's private reads is theirs alone
+        jira["reason"] = ""
+    email = facts.get("unanswered_email")
+    return {
+        "jira": jira,
+        "engineering": facts.get("engineering"),
+        "unanswered_email": email
+        if isinstance(email, dict) and ok("email", email.get("id"))
+        else None,
+        "health": facts.get("health"),
+    }
+
+
 def preview(action, reader):
     record = action.record
     name = record.name if record is not None else ""
@@ -110,26 +183,87 @@ def preview(action, reader):
         return {
             "diagnose": {
                 "record": name,
-                "reads": READS,
+                "reads": TICKET_LED_READS if guided.ticket_led(action) else READS,
                 "counts": result.get("counts") or {},
                 # SOC2:AUTH-02 a summary written from the runner's private mail is theirs alone
                 "summary": "" if hidden else result["summary"],
                 "summary_hidden": hidden,
                 "findings": _shown(action, reader, result),
                 "note": _note_shown(action, reader),
+                "context": guided.health_line(record) if guided.ticket_led(action) else None,
+                "related": _related_shown(action, reader, result),
+                "facts": _facts_shown(action, reader, result),
             }
         }
     return {
         "diagnose": {
             "record": name,
-            "reads": READS,
+            "reads": TICKET_LED_READS if guided.ticket_led(action) else READS,
             "counts": diagnosis.counts(record, reader) if record is not None else {},
             "summary": None,
             "summary_hidden": False,
             "findings": [],
             "note": None,
+            "context": guided.health_line(record) if guided.ticket_led(action) else None,
+            "related": None,
+            "facts": None,
         }
     }
+
+
+def _named(action, actor, record):
+    """GD-9: (the named ticket read again as the runner, the message's text)."""
+    from services.work.models import SlackSuggestion
+
+    by_message = guided.message_led(action)
+    if not guided.ticket_led(action) and not by_message:
+        return None, ""
+    named = None
+    if not by_message:
+        named = diagnose_related.ticket_for(record, actor, action.payload["named_ticket_id"])
+        if named is None:
+            return None, ""
+    bundle = action.bundle
+    text = ""
+    asked = bundle is not None and bundle.source == bundle.Source.TASK
+    if bundle is not None and by_message and (bundle.thread_id or asked):
+        # A thread's bundle: what every reader of the bundle is already shown about it.
+        # A task's (TA-2): the task's own title and description, its asker's alone.
+        text = " ".join(part for part in (bundle.title, bundle.reason) if part)
+    if bundle is not None and bundle.slack_suggestion_id:
+        # SOC2:AUTH-02 the runner's own copy of the message, never another person's
+        text = (
+            SlackSuggestion.objects.filter(pk=bundle.slack_suggestion_id, owner=actor)
+            .values_list("text", flat=True)
+            .first()
+            or ""
+        )
+    return named, text
+
+
+def _facts(action, actor, record, found, made):
+    """GD-15: what D2's planner is built from, checked here, not by the model."""
+    email = found.unanswered
+    return {
+        "jira": diagnose_related.jira_decision(made.jira, found.jira_refs, action.bundle, actor),
+        "engineering": diagnose_related.engineering(record),
+        "unanswered_email": None
+        if email is None
+        else {
+            "id": email.pk,
+            "from_name": email.sender_name or email.from_address,
+            "address": email.from_address,
+            "subject": email.subject,
+            "sent_at": email.sent_at.isoformat(),
+        },
+        "health": diagnose_related.health_fact(record, today_for(action.organisation)),
+    }
+
+
+def _counts(related):
+    if not related:
+        return None
+    return {name: len(rows) for name, rows in related.items()}
 
 
 def apply(action, actor, **_):
@@ -141,14 +275,21 @@ def apply(action, actor, **_):
     # SOC2:AUTH-02 everything is read as the runner, on a record they may open
     if not can_open(actor, record):
         raise StepFailed(CANT_OPEN)
-    found = diagnosis.gather(record, actor, action.bundle)
+    named, text = _named(action, actor, record)
     try:
-        summary, findings = diagnosis.diagnose(action.organisation, actor, action.agent, found)
+        # The ticket-led search makes a model call of its own (GD-12).
+        found = diagnosis.gather(record, actor, action.bundle, named=named, text=text)
+        # A2A spec A-3: Alfred asks the news scout, another agent, about the company.
+        diagnosis.add_news(found, record, actor)
+        made = diagnosis.diagnose(action.organisation, actor, action.agent, found)
     except BudgetExceeded:
         raise StepFailed(NO_CREDITS) from None
     except (CopilotNotConfigured, CopilotRequestFailed, ValueError) as exc:
         logger.info("diagnose %s: no answer: %s", action.pk, type(exc).__name__)
         raise StepFailed(COULDNT) from None
+    summary, findings = made.summary, made.findings
+    related = diagnosis.related_groups(found, made.related) if found.ticket_led else None
+    facts = _facts(action, actor, record, found, made) if found.ticket_led else None
     rows = [
         {
             "text": text,
@@ -176,17 +317,35 @@ def apply(action, actor, **_):
                 "counts": found.counts,
                 "private": found.private,
                 "note": note.pk if note is not None else None,
+                "named_ticket": named.pk if named is not None else None,
+                "pool": found.counts.get("pool"),
+                "evidence": found.counts.get("evidence"),
+                "searches": found.counts.get("searches"),
+                "knowledge": found.counts.get("knowledge"),
+                "news": found.counts.get("news"),
+                "related": _counts(related),
+                "jira_needed": facts["jira"]["needed"] if facts else None,
+                "engineer": (facts["engineering"] or {}).get("id") if facts else None,
+                "unanswered": found.unanswered.pk if found.unanswered is not None else None,
             },
         )
     filed = None if note is None else {"id": note.pk, "title": note.title, "body": note.body}
-    return {"diagnosed": True, "note_id": filed["id"] if filed else None}, {
+    stored = {
         "ran_by": actor.pk,
         "summary": summary,
         "findings": rows,
         "counts": found.counts,
         "private": found.private,
         "filed_note": filed,
+        "related": related,
+        "facts": facts,
     }
+    if found.ticket_led:
+        from .. import diagnose_plan  # it reads the registry, which imports this module
+
+        # GD-18: the next steps, proposed from what was found (D2); in this step's transaction
+        diagnose_plan.plan(action, actor, record, stored)
+    return {"diagnosed": True, "note_id": filed["id"] if filed else None}, stored
 
 
 def note_text(record, summary, findings, private):

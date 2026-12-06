@@ -1,8 +1,8 @@
-"""Owner-only mail and Add to Revenact (spec 2026-10-17-private-mail-and-email-agent-design §1).
+"""Owner-only mail and Add to Alfred (spec 2026-10-17-private-mail-and-email-agent-design §1).
 
 Defended: a person's mail is theirs alone, not their manager's; legacy
 (logged) mail stays visible; a deleted person's synced mail is nobody's.
-Adding a thread to Revenact shares every filed message of it in the owner's
+Adding a thread to Alfred shares every filed message of it in the owner's
 mailbox with whoever can open the customer, and Remove takes it back. Only
 the owner shares. A mailbox message on a customer's people but not filed
 yet is filed and shared in one step.

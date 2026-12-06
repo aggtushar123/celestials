@@ -8,8 +8,9 @@ off, from whoever is still queued. Safe to run again or at the same time as
 itself: each person is taken by one conditional UPDATE, so nobody is
 emailed twice. Also sends Work's daily digests that are due
 (services.work.digest), and first proposes the agent bundles for Slack
-messages sent to Work (services.agents.slack_bundles) and the sales review
-reports for tomorrow's meetings (services.agents.sales_review); before those,
+messages sent to Work (services.agents.slack_bundles) and the meeting preps
+(services.agents.meeting_prep: a sales review's report, a portfolio review's
+deck), which a meeting's save also runs at once; before those,
 the channel tag checks (services.connectors.slack_tag_checks). With nothing
 pending it is five queries (the tag checks' one added), plus one for the
 workspaces, plus one per workspace past its digest hour."""
@@ -90,20 +91,20 @@ class Command(BaseCommand):
             )
 
     def sales_reviews(self, now):
-        """Sales review report: tomorrow's "sales review" meetings get their
-        organiser's guided bundle (once each; the daily check, run every
-        minute). A failure never stops the sends below."""
-        from services.agents.sales_review import check_meetings
+        """Meeting prep: today's and tomorrow's "sales review" and "portfolio
+        review" meetings get their organiser's guided bundle (once each; a
+        catch-up for the check a meeting's save runs). A failure never stops
+        the sends below."""
+        from services.agents.meeting_prep import check_meetings
 
         try:
             counts = check_meetings(now=now)
         except Exception as exc:  # noqa: BLE001 - the sends below run either way
-            self.stdout.write(self.style.WARNING(f"sales reviews skipped: {type(exc).__name__}"))
+            self.stdout.write(self.style.WARNING(f"meeting preps skipped: {type(exc).__name__}"))
             return
         if counts["made"]:
             self.stdout.write(
-                f"Sales reviews: {counts['made']} report bundle(s) made, "
-                f"{counts['skipped']} skipped."
+                f"Meeting preps: {counts['made']} bundle(s) made, {counts['skipped']} skipped."
             )
 
     def issue_waits(self, now):

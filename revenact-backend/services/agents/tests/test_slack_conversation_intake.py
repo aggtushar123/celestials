@@ -3,12 +3,17 @@ reply goes back into the thread, and our own reply makes it answered."""
 
 from services.agents import intake
 from services.agents.models import AgentBundle
+from services.agents.tests.intake_fixtures import diagnosis_off
 from services.agents.tests.outside_fixtures import OutsideFixture
 from services.customers.models import SlackConversation
 from services.customers.tests.slack_fixtures import msg
 
 
 class SlackConversationIntakeTests(OutsideFixture):
+    def setUp(self):
+        super().setUp()
+        diagnosis_off(self.org)
+
     def test_the_block_is_the_threads_messages(self):
         conversation, thread = self.slack_thread(self.pizza)
         ctx, _ = self.thread_ctx(thread)

@@ -1,8 +1,8 @@
-# Ask Revenact on the Dashboard, frontend, Implementation Plan
+# Ask Alfred on the Dashboard, frontend, Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Put the Communications "Ask Revenact" rail, with its history, on the Dashboard, so each question is sent with where the person is (area, view, shared filters, an optional focus) and the answer is grounded by the server in what that screen shows.
+**Goal:** Put the Communications "Ask Alfred" rail, with its history, on the Dashboard, so each question is sent with where the person is (area, view, shared filters, an optional focus) and the answer is grounded by the server in what that screen shows.
 
 **Architecture:** The rail and its history popover move from `src/pages/communications/` to `src/components/copilot/` and take a `RailContext` union: a `label` context (Communications, sent as today's `[About: …]` text prefix) or a `dashboard` context (sent as the structured `context` field). Sending moves into a `useCopilotThread` hook so the dashboard can send from outside the composer ("Why?"). `DashboardFrame` mounts a `FilterNamesProvider` (fed by `DashboardToolbar`, so chips can name filter values), an `AskProvider` (conversation, thread, collapse state, focus, prefilled draft) and an `AskRail` beside the scroll area; the drill panel moves on top of the rail. `useDashboardContext()` reads the route and the shared filters at send time; the client never sends figures.
 
@@ -98,7 +98,7 @@
 | `src/pages/dashboard/ask/testAsk.tsx` (new) | `renderDashboard`, `authStore`, `Where` test harness |
 | `src/lib/useMediaQuery.ts`, `src/lib/focusTrap.ts` (new) | Breakpoint hook, Tab trap |
 | `src/test/viewport.ts` (new) | `setViewport(width)`, `resetViewport()` for jsdom |
-| `src/pages/dashboard/DashboardFrame.tsx`, `drill/DrillPanel.tsx`, `overview/AttentionList.tsx`, `shared/DashboardToolbar.tsx`, `src/components/shared/AskRevenactBox.tsx`, `src/pages/communications/CommunicationsPage.tsx`, `src/pages/copilot/CopilotSidebar.tsx` (modify) | Wiring |
+| `src/pages/dashboard/DashboardFrame.tsx`, `drill/DrillPanel.tsx`, `overview/AttentionList.tsx`, `shared/DashboardToolbar.tsx`, `src/components/shared/AskAlfredBox.tsx`, `src/pages/communications/CommunicationsPage.tsx`, `src/pages/copilot/CopilotSidebar.tsx` (modify) | Wiring |
 
 ---
 
@@ -398,19 +398,19 @@ describe('CopilotRail', () => {
   it('sends a label context as the Communications text prefix and no context field', async () => {
     const { spy } = stubCopilot();
     renderRail({ context: { kind: 'label', label: 'Support desk' } });
-    await userEvent.type(screen.getByPlaceholderText('Ask Revenact'), 'What is waiting?{enter}');
+    await userEvent.type(screen.getByPlaceholderText('Ask Alfred'), 'What is waiting?{enter}');
     expect(await screen.findByText('Answer to: [About: Support desk] What is waiting?')).toBeInTheDocument();
     expect(postedBodies(spy)).toEqual([{ content: '[About: Support desk] What is waiting?' }]);
   });
 
   it('sends a dashboard context as the structured field, with no text prefix', async () => {
     const { spy } = stubCopilot();
-    renderRail({ label: 'Ask Revenact', variant: 'plain', context: { kind: 'dashboard', context: DASH, label: 'Revenue › Forecast · Owner: Priya' } });
-    expect(screen.getByRole('complementary', { name: 'Ask Revenact' })).toBeInTheDocument();
+    renderRail({ label: 'Ask Alfred', variant: 'plain', context: { kind: 'dashboard', context: DASH, label: 'Revenue › Forecast · Owner: Priya' } });
+    expect(screen.getByRole('complementary', { name: 'Ask Alfred' })).toBeInTheDocument();
     expect(screen.getByText('Revenue › Forecast · Owner: Priya')).toBeInTheDocument();
     // The screen itself cannot be removed from a question, only a focus can.
     expect(screen.queryByRole('button', { name: 'Remove focus' })).not.toBeInTheDocument();
-    await userEvent.type(screen.getByPlaceholderText('Ask Revenact'), 'Why is at-risk ARR up?{enter}');
+    await userEvent.type(screen.getByPlaceholderText('Ask Alfred'), 'Why is at-risk ARR up?{enter}');
     expect(await screen.findByText('Answer to: Why is at-risk ARR up?')).toBeInTheDocument();
     expect(postedBodies(spy)).toEqual([{ content: 'Why is at-risk ARR up?', context: DASH }]);
   });
@@ -437,7 +437,7 @@ In `src/pages/communications/CommunicationsPage.test.tsx`, add inside `describe(
     const copilot = await screen.findByRole('complementary', { name: /copilot/i });
     expect(await within(copilot).findByText('Support desk')).toBeInTheDocument();
     expect(within(copilot).getByText('Nothing scheduled')).toBeInTheDocument();
-    await userEvent.type(within(copilot).getByPlaceholderText('Ask Revenact'), 'What is waiting?{enter}');
+    await userEvent.type(within(copilot).getByPlaceholderText('Ask Alfred'), 'What is waiting?{enter}');
     expect(await within(copilot).findByText('Two tickets and one reply.')).toBeInTheDocument();
     const call = spy.mock.calls.find(([url, init]) => String(url).includes('/copilot/messages/') && init?.method === 'POST');
     expect(JSON.parse(String(call?.[1]?.body))).toEqual({ content: '[About: Support desk] What is waiting?' });
@@ -501,7 +501,7 @@ In `src/components/copilot/CopilotRail.tsx`, replace everything above `/** The H
 
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ChevronDown, Clock, MessageSquare, Plus, Search, X } from 'lucide-react';
-import { AskRevenactBox } from '../shared/AskRevenactBox';
+import { AskAlfredBox } from '../shared/AskAlfredBox';
 import { fetchConversation, fetchConversations, sendMessage } from '../../pages/copilot/copilotApi';
 import type { Conversation, ConversationSummary, CopilotMessage } from '../../pages/copilot/types';
 import { ApiError } from '../../lib/apiClient';
@@ -610,7 +610,7 @@ export function CopilotRail({
               </span>
             </div>
           ) : null}
-          <AskRevenactBox onSend={(text) => send(text)} disabled={sending} />
+          <AskAlfredBox onSend={(text) => send(text)} disabled={sending} />
         </div>
       </section>
     </aside>
@@ -657,7 +657,7 @@ git commit -m "refactor(copilot): share the rail from components/copilot with a 
 **Files:**
 - Create: `src/components/copilot/useCopilotThread.ts`
 - Modify: `src/components/copilot/CopilotRail.tsx` (the `CopilotRail` function only)
-- Modify: `src/components/shared/AskRevenactBox.tsx:16-36,179-190`
+- Modify: `src/components/shared/AskAlfredBox.tsx:16-36,179-190`
 - Test: `src/components/copilot/CopilotRail.test.tsx` (add)
 
 **Interfaces:**
@@ -670,7 +670,7 @@ export interface CopilotThread { pending: Turn | null; failed: FailedTurn | null
 export const BUDGET_MESSAGE = "This month's AI budget is used up.";
 export function useCopilotThread(conversation: Conversation | null, onConversation: (conversation: Conversation) => void): CopilotThread;
 // CopilotRailProps gains: thread?: CopilotThread;
-// AskRevenactBox gains: inputRef?: RefObject<HTMLInputElement | null>; its send button's accessible name is "Send".
+// AskAlfredBox gains: inputRef?: RefObject<HTMLInputElement | null>; its send button's accessible name is "Send".
 ```
 
 - [ ] **Step 1: Write the failing tests**
@@ -680,7 +680,7 @@ Add to `src/components/copilot/CopilotRail.test.tsx`, inside the `describe`:
   it('shows a thinking skeleton while the answer is on its way', async () => {
     const { release } = stubCopilot({ hold: true });
     renderRail();
-    await userEvent.type(screen.getByPlaceholderText('Ask Revenact'), 'What is waiting?{enter}');
+    await userEvent.type(screen.getByPlaceholderText('Ask Alfred'), 'What is waiting?{enter}');
     expect(await screen.findByRole('status')).toHaveTextContent('Thinking…');
     release();
     expect(await screen.findByText('Answer to: What is waiting?')).toBeInTheDocument();
@@ -690,7 +690,7 @@ Add to `src/components/copilot/CopilotRail.test.tsx`, inside the `describe`:
   it('says the budget is used up on a 429, keeps the question, and offers no retry', async () => {
     stubCopilot({ statuses: [429] });
     renderRail();
-    await userEvent.type(screen.getByPlaceholderText('Ask Revenact'), 'What is waiting?{enter}');
+    await userEvent.type(screen.getByPlaceholderText('Ask Alfred'), 'What is waiting?{enter}');
     expect(await screen.findByRole('alert')).toHaveTextContent("This month's AI budget is used up.");
     expect(screen.getByText('What is waiting?')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Retry' })).not.toBeInTheDocument();
@@ -699,7 +699,7 @@ Add to `src/components/copilot/CopilotRail.test.tsx`, inside the `describe`:
   it('keeps the question after any other failure and sends the same body again on Retry', async () => {
     const { spy } = stubCopilot({ statuses: [500] });
     renderRail({ context: { kind: 'dashboard', context: DASH, label: 'Revenue › Forecast' } });
-    await userEvent.type(screen.getByPlaceholderText('Ask Revenact'), 'Why is at-risk ARR up?{enter}');
+    await userEvent.type(screen.getByPlaceholderText('Ask Alfred'), 'Why is at-risk ARR up?{enter}');
     await userEvent.click(await screen.findByRole('button', { name: 'Retry' }));
     expect(await screen.findByText('Answer to: Why is at-risk ARR up?')).toBeInTheDocument();
     const bodies = postedBodies(spy);
@@ -710,16 +710,16 @@ Add to `src/components/copilot/CopilotRail.test.tsx`, inside the `describe`:
   it('puts focus back in the input after sending with the Send button', async () => {
     stubCopilot();
     renderRail();
-    await userEvent.type(screen.getByPlaceholderText('Ask Revenact'), 'What is waiting?');
+    await userEvent.type(screen.getByPlaceholderText('Ask Alfred'), 'What is waiting?');
     await userEvent.click(screen.getByRole('button', { name: 'Send' }));
     await screen.findByText('Answer to: What is waiting?');
-    expect(screen.getByPlaceholderText('Ask Revenact')).toHaveFocus();
+    expect(screen.getByPlaceholderText('Ask Alfred')).toHaveFocus();
   });
 
   it('lists the records an answer cites, as the Copilot page does', async () => {
     stubCopilot();
     renderRail();
-    await userEvent.type(screen.getByPlaceholderText('Ask Revenact'), 'Please cite it{enter}');
+    await userEvent.type(screen.getByPlaceholderText('Ask Alfred'), 'Please cite it{enter}');
     expect(await screen.findByText('Based on 1 record')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /SSO login fails/ })).toBeInTheDocument();
   });
@@ -823,9 +823,9 @@ export function useCopilotThread(
   return { pending, failed, send, retry };
 }
 ```
-In `src/components/shared/AskRevenactBox.tsx`:
+In `src/components/shared/AskAlfredBox.tsx`:
 - Change the React import to `import { useState, useRef, type FormEvent, type KeyboardEvent, type RefObject } from 'react';`.
-- Add to `AskRevenactBoxProps`:
+- Add to `AskAlfredBoxProps`:
 ```ts
   /** The owner's handle on the input, to put focus back after a send it
    *  started elsewhere (a suggestion, Retry). */
@@ -965,7 +965,7 @@ export function CopilotRail({
               </span>
             </div>
           ) : null}
-          <AskRevenactBox inputRef={inputRef} onSend={(text) => void send(text)} disabled={Boolean(pending)} />
+          <AskAlfredBox inputRef={inputRef} onSend={(text) => void send(text)} disabled={Boolean(pending)} />
         </div>
       </section>
     </aside>
@@ -981,7 +981,7 @@ Expected: PASS. The Communications tests are unchanged and green.
 - [ ] **Step 5: Commit**
 
 ```bash
-git add src/components/copilot src/components/shared/AskRevenactBox.tsx
+git add src/components/copilot src/components/shared/AskAlfredBox.tsx
 git commit -m "feat(copilot): rail states: thinking skeleton, budget 429, retry, sources" -m "Co-Authored-By: Claude Opus 5.5 (1M context) <noreply@anthropic.com>"
 ```
 
@@ -991,7 +991,7 @@ git commit -m "feat(copilot): rail states: thinking skeleton, budget 429, retry,
 
 **Files:**
 - Create: `src/components/copilot/dashboardLabels.ts`, `src/components/copilot/suggestions.ts`
-- Modify: `src/components/copilot/CopilotRail.tsx`, `src/components/shared/AskRevenactBox.tsx`
+- Modify: `src/components/copilot/CopilotRail.tsx`, `src/components/shared/AskAlfredBox.tsx`
 - Test: `src/components/copilot/dashboardLabels.test.ts`, `src/components/copilot/suggestions.test.ts` (new), `CopilotRail.test.tsx` (add)
 
 **Interfaces:**
@@ -1011,7 +1011,7 @@ export const SUGGESTIONS: Record<DashboardArea, readonly [string, string, string
 //   suggestions?: readonly string[];
 //   draft?: { text: string; nonce: number } | null;      // a new nonce replaces the composer's text
 //   onSent?: () => void;                                  // called as a question is sent
-// AskRevenactBox gains: initialValue?: string; autoFocus?: boolean;
+// AskAlfredBox gains: initialValue?: string; autoFocus?: boolean;
 ```
 
 - [ ] **Step 1: Write the failing tests**
@@ -1068,12 +1068,12 @@ Add to `CopilotRail.test.tsx`:
     const { spy } = stubCopilot();
     const names = { owner: { '2': 'Priya', '5': 'Omar' } };
     const { rerenderRail } = renderRail({ names, context: { kind: 'dashboard', context: DASH, label: 'Revenue › Forecast · Owner: Priya' } });
-    await userEvent.type(screen.getByPlaceholderText('Ask Revenact'), 'Why is at-risk ARR up?{enter}');
+    await userEvent.type(screen.getByPlaceholderText('Ask Alfred'), 'Why is at-risk ARR up?{enter}');
     await screen.findByText('Answer to: Why is at-risk ARR up?');
 
     const moved = { ...DASH, filters: { ...DASH.filters, owner: '5' } };
     rerenderRail({ names, context: { kind: 'dashboard', context: moved, label: 'Revenue › Forecast · Owner: Omar' } });
-    await userEvent.type(screen.getByPlaceholderText('Ask Revenact'), 'And now?{enter}');
+    await userEvent.type(screen.getByPlaceholderText('Ask Alfred'), 'And now?{enter}');
     await screen.findByText('Answer to: And now?');
 
     expect((postedBodies(spy)[1].context as typeof DASH).filters.owner).toBe('5');
@@ -1085,7 +1085,7 @@ Add to `CopilotRail.test.tsx`:
   it('shows no per-message chip where no names are given (a dashboard thread reopened elsewhere is plain text)', async () => {
     stubCopilot();
     renderRail({ context: { kind: 'dashboard', context: DASH, label: 'Revenue › Forecast' } });
-    await userEvent.type(screen.getByPlaceholderText('Ask Revenact'), 'Why?{enter}');
+    await userEvent.type(screen.getByPlaceholderText('Ask Alfred'), 'Why?{enter}');
     await screen.findByText('Answer to: Why?');
     expect(within(screen.getByRole('log', { name: 'Copilot messages' })).queryByText('Revenue › Forecast')).not.toBeInTheDocument();
   });
@@ -1098,7 +1098,7 @@ Add to `CopilotRail.test.tsx`:
     expect(await screen.findByText('Answer to: What should I act on first?')).toBeInTheDocument();
     expect(screen.queryByRole('list', { name: 'Suggested questions' })).not.toBeInTheDocument();
     expect(postedBodies(spy)[0].content).toBe('What should I act on first?');
-    expect(screen.getByPlaceholderText('Ask Revenact')).toHaveFocus();
+    expect(screen.getByPlaceholderText('Ask Alfred')).toHaveFocus();
   });
 
   it('prefills a draft, focused and editable, and sends nothing until asked', async () => {
@@ -1106,7 +1106,7 @@ Add to `CopilotRail.test.tsx`:
     const onSent = vi.fn();
     const { rerenderRail } = renderRail({ onSent });
     rerenderRail({ onSent, draft: { text: 'Why are these in At risk?', nonce: 1 } });
-    const input = screen.getByPlaceholderText('Ask Revenact');
+    const input = screen.getByPlaceholderText('Ask Alfred');
     expect(input).toHaveValue('Why are these in At risk?');
     expect(input).toHaveFocus();
     expect(postedBodies(spy)).toHaveLength(0);
@@ -1180,7 +1180,7 @@ export const SUGGESTIONS: Record<DashboardArea, readonly [string, string, string
   support: ['Which accounts have the most urgent open tickets?', 'What is the oldest open ticket about?', 'How are open tickets split by priority?'],
 };
 ```
-In `AskRevenactBox.tsx`, add props:
+In `AskAlfredBox.tsx`, add props:
 ```ts
   /** The text the box opens with (a prefilled question). Remount with a new
    *  `key` to replace it. */
@@ -1249,7 +1249,7 @@ const SUGGESTION =
 - Pass chips to the three `UserTurn`s: `<UserTurn key={m.id} text={m.content} chip={chipOf(m.context)} />`, `<UserTurn text={pending.text} chip={chipOf(pending.context)} />`, `<UserTurn text={failed.text} chip={chipOf(failed.context)} />`.
 - Replace the composer line with:
 ```tsx
-          <AskRevenactBox
+          <AskAlfredBox
             key={draft?.nonce ?? 0}
             initialValue={draft?.text}
             autoFocus={Boolean(draft)}
@@ -1267,7 +1267,7 @@ Expected: PASS.
 - [ ] **Step 5: Commit**
 
 ```bash
-git add src/components/copilot src/components/shared/AskRevenactBox.tsx
+git add src/components/copilot src/components/shared/AskAlfredBox.tsx
 git commit -m "feat(copilot): per-question context chips, suggestions and a prefilled draft" -m "Co-Authored-By: Claude Opus 5.5 (1M context) <noreply@anthropic.com>"
 ```
 
@@ -1795,7 +1795,7 @@ function Probe() {
   );
 }
 
-const rail = () => screen.queryByRole('complementary', { name: 'Ask Revenact' });
+const rail = () => screen.queryByRole('complementary', { name: 'Ask Alfred' });
 
 describe('the Ask rail on the dashboard', () => {
   beforeEach(() => vi.unstubAllGlobals());
@@ -1816,13 +1816,13 @@ describe('the Ask rail on the dashboard', () => {
     stubCopilot();
     const first = renderDashboard('/dashboard/overview', () => <Probe />, 1100);
     expect(rail()).not.toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'Open Ask Revenact' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Open Ask Alfred' }));
     expect(rail()).toBeInTheDocument();
-    expect(screen.getByPlaceholderText('Ask Revenact')).toHaveFocus();
+    expect(screen.getByPlaceholderText('Ask Alfred')).toHaveFocus();
     expect(localStorage.getItem(ASK_PREFERENCE_KEY)).toBe('open');
-    await userEvent.click(screen.getByRole('button', { name: 'Collapse Ask Revenact' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Collapse Ask Alfred' }));
     expect(localStorage.getItem(ASK_PREFERENCE_KEY)).toBe('closed');
-    expect(screen.getByRole('button', { name: 'Open Ask Revenact' })).toHaveFocus();
+    expect(screen.getByRole('button', { name: 'Open Ask Alfred' })).toHaveFocus();
     first.unmount();
 
     renderDashboard('/dashboard/overview', () => <Probe />, 1440);
@@ -1835,24 +1835,24 @@ describe('the Ask rail on the dashboard', () => {
     vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('denied'); });
     renderDashboard('/dashboard/overview', () => <Probe />, 1440);
     expect(rail()).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'Collapse Ask Revenact' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Collapse Ask Alfred' }));
     expect(rail()).not.toBeInTheDocument();
   });
 
   it('keeps the conversation across areas, and a follow-up carries the new screen', async () => {
     const { spy } = stubCopilot();
     renderDashboard('/dashboard/overview', () => <Probe />, 1440);
-    await userEvent.type(screen.getByPlaceholderText('Ask Revenact'), 'What needs me?{enter}');
+    await userEvent.type(screen.getByPlaceholderText('Ask Alfred'), 'What needs me?{enter}');
     await screen.findByText('Answer to: What needs me?');
     await userEvent.click(screen.getByRole('link', { name: 'Go to forecast for owner 2' }));
     expect(screen.getByTestId('where')).toHaveTextContent('/dashboard/revenue/forecast?owner=2');
     expect(screen.getByText('Answer to: What needs me?')).toBeInTheDocument();
-    await userEvent.type(screen.getByPlaceholderText('Ask Revenact'), 'And here?{enter}');
+    await userEvent.type(screen.getByPlaceholderText('Ask Alfred'), 'And here?{enter}');
     await screen.findByText('Answer to: And here?');
     const [first, second] = postedBodies(spy);
     expect(first.context).toEqual({ surface: 'dashboard', area: 'overview', view: null, filters: { owner: '', lifecycle: '', customer: '' }, focus: null });
     expect(second.context).toEqual({ surface: 'dashboard', area: 'revenue', view: 'forecast', filters: { owner: '2', lifecycle: '', customer: '' }, focus: null });
-    const log = screen.getByRole('log', { name: 'Ask Revenact messages' });
+    const log = screen.getByRole('log', { name: 'Ask Alfred messages' });
     expect(within(log).getByText('Overview')).toBeInTheDocument();
     expect(within(log).getByText('Revenue › Forecast · Owner: 2')).toBeInTheDocument();
   });
@@ -2111,7 +2111,7 @@ function RailHeader({
 }) {
   return (
     <header className="relative flex items-center gap-1 px-3 py-2 border-b border-line">
-      <h2 className="flex-1 text-[15px] font-semibold text-ink">Ask Revenact</h2>
+      <h2 className="flex-1 text-[15px] font-semibold text-ink">Ask Alfred</h2>
       <button type="button" onClick={onNewChat} aria-label="New chat" title="New chat" className={ICON_BUTTON}>
         <MessageSquarePlus className="w-4 h-4" aria-hidden="true" />
       </button>
@@ -2163,7 +2163,7 @@ export function AskRail() {
         ref={tabRef}
         type="button"
         onClick={() => toggle(true)}
-        aria-label="Open Ask Revenact"
+        aria-label="Open Ask Alfred"
         aria-expanded={false}
         className="shrink-0 w-10 self-stretch flex flex-col items-center gap-2 py-3 rounded-xl border border-line bg-surface text-ink-muted hover:text-ink hover:bg-subtle focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
       >
@@ -2180,7 +2180,7 @@ export function AskRail() {
     <div ref={railRef} className="shrink-0 flex min-h-0">
       <CopilotRail
         variant="plain"
-        label="Ask Revenact"
+        label="Ask Alfred"
         className="w-[360px]"
         top={
           <RailHeader
@@ -2189,7 +2189,7 @@ export function AskRail() {
             onCloseHistory={closeHistory}
             onNewChat={() => ask.setConversation(null)}
             onOpenConversation={ask.openFromHistory}
-            closeLabel="Collapse Ask Revenact"
+            closeLabel="Collapse Ask Alfred"
             closeIcon={<PanelRightClose className="w-4 h-4" aria-hidden="true" />}
             onClose={() => toggle(false)}
           />
@@ -2260,7 +2260,7 @@ Expected: PASS.
 
 ```bash
 git add src/lib/useMediaQuery.ts src/test/viewport.ts src/pages/dashboard
-git commit -m "feat(dashboard): Ask Revenact rail beside the dashboard, drill panel over it, collapse remembered" -m "Co-Authored-By: Claude Opus 5.5 (1M context) <noreply@anthropic.com>"
+git commit -m "feat(dashboard): Ask Alfred rail beside the dashboard, drill panel over it, collapse remembered" -m "Co-Authored-By: Claude Opus 5.5 (1M context) <noreply@anthropic.com>"
 ```
 
 ---
@@ -2278,7 +2278,7 @@ git commit -m "feat(dashboard): Ask Revenact rail beside the dashboard, drill pa
   - `export function trapTab(event: KeyboardEvent, root: HTMLElement): void` in `src/lib/focusTrap.ts`.
   - Below `sm`, `AskRail` renders:
     - an "Ask" button (`aria-haspopup="dialog"`, `aria-expanded`), as the first row of the frame;
-    - when open, a `role="dialog"` `aria-modal="true"` sheet named "Ask Revenact", with a "Close Ask Revenact" button.
+    - when open, a `role="dialog"` `aria-modal="true"` sheet named "Ask Alfred", with a "Close Ask Alfred" button.
 
 - [ ] **Step 1: Write the failing test**
 
@@ -2300,7 +2300,7 @@ describe('the Ask sheet on a phone', () => {
     stubCopilot();
     localStorage.setItem(ASK_PREFERENCE_KEY, 'open');
     renderDashboard('/dashboard/overview', () => <Where />, 375);
-    expect(screen.queryByRole('complementary', { name: 'Ask Revenact' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('complementary', { name: 'Ask Alfred' })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Ask' })).toHaveAttribute('aria-expanded', 'false');
   });
 
@@ -2309,17 +2309,17 @@ describe('the Ask sheet on a phone', () => {
     renderDashboard('/dashboard/overview', () => <Where />, 375);
     const button = screen.getByRole('button', { name: 'Ask' });
     await userEvent.click(button);
-    const sheet = screen.getByRole('dialog', { name: 'Ask Revenact' });
+    const sheet = screen.getByRole('dialog', { name: 'Ask Alfred' });
     expect(sheet).toHaveAttribute('aria-modal', 'true');
-    expect(screen.getByPlaceholderText('Ask Revenact')).toHaveFocus();
+    expect(screen.getByPlaceholderText('Ask Alfred')).toHaveFocus();
 
     await userEvent.keyboard('{Escape}');
-    expect(screen.queryByRole('dialog', { name: 'Ask Revenact' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('dialog', { name: 'Ask Alfred' })).not.toBeInTheDocument();
     expect(button).toHaveFocus();
 
     await userEvent.click(button);
-    await userEvent.click(screen.getByRole('button', { name: 'Close Ask Revenact' }));
-    expect(screen.queryByRole('dialog', { name: 'Ask Revenact' })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Close Ask Alfred' }));
+    expect(screen.queryByRole('dialog', { name: 'Ask Alfred' })).not.toBeInTheDocument();
     expect(button).toHaveFocus();
   });
 
@@ -2329,7 +2329,7 @@ describe('the Ask sheet on a phone', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Ask' }));
     screen.getByRole('button', { name: 'New chat' }).focus();
     await userEvent.tab({ shift: true });
-    const sheet = screen.getByRole('dialog', { name: 'Ask Revenact' });
+    const sheet = screen.getByRole('dialog', { name: 'Ask Alfred' });
     expect(sheet).toContainElement(document.activeElement as HTMLElement);
   });
 });
@@ -2401,7 +2401,7 @@ In `AskRail.tsx`:
   const renderRail = (className: string, closeLabel: string, closeIcon: ReactNode, onClose: () => void) => (
     <CopilotRail
       variant="plain"
-      label="Ask Revenact"
+      label="Ask Alfred"
       className={className}
       top={
         <RailHeader
@@ -2445,15 +2445,15 @@ In `AskRail.tsx`:
           </button>
         </div>
         {ask.open ? (
-          <div ref={sheetRef} role="dialog" aria-modal="true" aria-label="Ask Revenact" className="animate-slide-in-right fixed inset-0 z-40 bg-surface flex flex-col">
-            {renderRail('w-full flex-1 !rounded-none !border-0', 'Close Ask Revenact', <X className="w-4 h-4" aria-hidden="true" />, closeSheet)}
+          <div ref={sheetRef} role="dialog" aria-modal="true" aria-label="Ask Alfred" className="animate-slide-in-right fixed inset-0 z-40 bg-surface flex flex-col">
+            {renderRail('w-full flex-1 !rounded-none !border-0', 'Close Ask Alfred', <X className="w-4 h-4" aria-hidden="true" />, closeSheet)}
           </div>
         ) : null}
       </>
     );
   }
 ```
-- In the `sm`-and-up branch, replace the inline `<CopilotRail … />` with `{renderRail('w-[360px]', 'Collapse Ask Revenact', <PanelRightClose className="w-4 h-4" aria-hidden="true" />, () => toggle(false))}`.
+- In the `sm`-and-up branch, replace the inline `<CopilotRail … />` with `{renderRail('w-[360px]', 'Collapse Ask Alfred', <PanelRightClose className="w-4 h-4" aria-hidden="true" />, () => toggle(false))}`.
 - Update the component doc comment: "Below `sm` it is a full-screen sheet opened from an Ask button; focus moves in, Tab is trapped, and Escape or Close returns focus to the button."
 
 - [ ] **Step 4: Run tests to verify they pass**
@@ -2465,7 +2465,7 @@ Expected: PASS, including `routes.test.tsx`. With jsdom's missing matchMedia the
 
 ```bash
 git add src/lib/focusTrap.ts src/pages/dashboard/ask
-git commit -m "feat(dashboard): Ask Revenact as a full-screen sheet on phones" -m "Co-Authored-By: Claude Opus 5.5 (1M context) <noreply@anthropic.com>"
+git commit -m "feat(dashboard): Ask Alfred as a full-screen sheet on phones" -m "Co-Authored-By: Claude Opus 5.5 (1M context) <noreply@anthropic.com>"
 ```
 
 ---
@@ -2648,7 +2648,7 @@ describe('"Ask about these" in the drill panel', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Ask about these' }));
 
     expect(screen.queryByRole('dialog', { name: /At risk/ })).not.toBeInTheDocument();
-    const input = screen.getByPlaceholderText('Ask Revenact');
+    const input = screen.getByPlaceholderText('Ask Alfred');
     expect(input).toHaveValue('Why are these in At risk?');
     expect(input).toHaveFocus();
     expect(screen.getByText('Revenue › Forecast · 2 accounts')).toBeInTheDocument();
@@ -2659,7 +2659,7 @@ describe('"Ask about these" in the drill panel', () => {
     expect(postedBodies(spy)[0].context).toMatchObject({ area: 'revenue', view: 'forecast', focus: { kind: 'companies', ids: [3, 7] } });
 
     // The focus was for that one question.
-    await userEvent.type(screen.getByPlaceholderText('Ask Revenact'), 'And overall?{enter}');
+    await userEvent.type(screen.getByPlaceholderText('Ask Alfred'), 'And overall?{enter}');
     await screen.findByText('Answer to: And overall?');
     expect(postedBodies(spy)[1].context).toMatchObject({ focus: null });
   });
@@ -2790,9 +2790,9 @@ describe('"Why?" on an attention row', () => {
   it('opens a collapsed rail and asks at once, about that item', async () => {
     const { spy } = stubCopilot();
     renderDashboard('/dashboard/overview?owner=2', () => <AttentionList items={items} currency="USD" loading={false} error={false} />, 1100);
-    expect(screen.queryByRole('complementary', { name: 'Ask Revenact' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('complementary', { name: 'Ask Alfred' })).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Ask why Uber is on my list' }));
-    expect(screen.getByRole('complementary', { name: 'Ask Revenact' })).toBeInTheDocument();
+    expect(screen.getByRole('complementary', { name: 'Ask Alfred' })).toBeInTheDocument();
     expect(await screen.findByText('Answer to: Why is this on my list?')).toBeInTheDocument();
     expect(postedBodies(spy)).toEqual([
       {
@@ -2905,7 +2905,7 @@ function Screen() {
   );
 }
 
-describe('Ask Revenact on the dashboard', () => {
+describe('Ask Alfred on the dashboard', () => {
   afterEach(() => {
     resetViewport();
     vi.unstubAllGlobals();
@@ -2919,7 +2919,7 @@ describe('Ask Revenact on the dashboard', () => {
       },
     });
     renderDashboard('/dashboard/overview', () => <Screen />, 1440);
-    const log = () => screen.getByRole('log', { name: 'Ask Revenact messages' });
+    const log = () => screen.getByRole('log', { name: 'Ask Alfred messages' });
 
     // 1. Ask on the Overview, from a suggestion.
     await userEvent.click(screen.getByRole('button', { name: 'What should I act on first?' }));
@@ -2928,7 +2928,7 @@ describe('Ask Revenact on the dashboard', () => {
 
     // 2. Change a filter and ask a follow-up: it carries the new filter, by name.
     await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Primary Owner' }), '2');
-    await userEvent.type(screen.getByPlaceholderText('Ask Revenact'), 'And for Priya?{enter}');
+    await userEvent.type(screen.getByPlaceholderText('Ask Alfred'), 'And for Priya?{enter}');
     await screen.findByText('Answer to: And for Priya?');
     expect(within(log()).getByText('Overview · Owner: Priya')).toBeInTheDocument();
     expect(postedBodies(spy)[1].context).toMatchObject({ filters: { owner: '2', lifecycle: '', customer: '' }, focus: null });
@@ -2936,8 +2936,8 @@ describe('Ask Revenact on the dashboard', () => {
     // 3. Open a drill and ask about its accounts.
     await userEvent.click(screen.getByRole('button', { name: 'At risk $80.1K' }));
     await userEvent.click(screen.getByRole('button', { name: 'Ask about these' }));
-    expect(screen.getByPlaceholderText('Ask Revenact')).toHaveValue('Why are these in At risk?');
-    await userEvent.type(screen.getByPlaceholderText('Ask Revenact'), '{enter}');
+    expect(screen.getByPlaceholderText('Ask Alfred')).toHaveValue('Why are these in At risk?');
+    await userEvent.type(screen.getByPlaceholderText('Ask Alfred'), '{enter}');
     await screen.findByText('Answer to: Why are these in At risk?');
     expect(postedBodies(spy)[2].context).toMatchObject({ focus: { kind: 'companies', ids: [3, 7] } });
 
@@ -2964,7 +2964,7 @@ Expected: PASS, because it exercises only code from Tasks 1–11. If a step fail
 
 ```bash
 git add src/e2e/dashboardAsk.test.tsx
-git commit -m "test(dashboard): end-to-end Ask Revenact flow" -m "Co-Authored-By: Claude Opus 5.5 (1M context) <noreply@anthropic.com>"
+git commit -m "test(dashboard): end-to-end Ask Alfred flow" -m "Co-Authored-By: Claude Opus 5.5 (1M context) <noreply@anthropic.com>"
 ```
 
 ---
@@ -2980,7 +2980,7 @@ git commit -m "test(dashboard): end-to-end Ask Revenact flow" -m "Co-Authored-By
 
 1. In §4.7, after the `DashboardFrame` bullet, add:
 ```markdown
-- **Ask Revenact.** `DashboardFrame` mounts `FilterNamesProvider` →
+- **Ask Alfred.** `DashboardFrame` mounts `FilterNamesProvider` →
   `AskProvider` → `DrillProvider` around `[scroll area][AskRail]`
   (`src/pages/dashboard/ask/`). The conversation lives in `AskProvider`, above
   the areas, so it survives tab and filter changes.
@@ -3047,7 +3047,7 @@ git commit -m "test(dashboard): end-to-end Ask Revenact flow" -m "Co-Authored-By
   - `xl` and wider: a 360px column beside the scroll area, open by default.
   - Below `xl`: a 40px "Ask" tab (vertical 11px label), until opened.
   - Below `sm`: a full-screen sheet from an "Ask" button (`min-h-11`).
-  - Header: "Ask Revenact" at 15px, with New chat, History and
+  - Header: "Ask Alfred" at 15px, with New chat, History and
     Collapse/Close as `min-h-9 min-w-9` icon buttons, each named.
 - **Chips.**
   - The composer's chip says what the next question is about ("Revenue ›
@@ -3080,7 +3080,7 @@ git commit -m "test(dashboard): end-to-end Ask Revenact flow" -m "Co-Authored-By
 
 1. After the `#### Drill-down (pages/dashboard/drill/)` block, add:
 ```markdown
-#### Ask Revenact (`pages/dashboard/ask/`, `components/copilot/`)
+#### Ask Alfred (`pages/dashboard/ask/`, `components/copilot/`)
 
 | File | What it does |
 |---|---|
@@ -3102,7 +3102,7 @@ Run: `grep -rn "communications/CopilotRail\|static 360px panel beside" docs .age
 Expected: no matches.
 ```bash
 git add docs/04-app-flow.md docs/03-ui-ux-design.md .agents/workflows/repo-architecture.md
-git commit -m "docs(dashboard): Ask Revenact in app flow, UI/UX and repo architecture" -m "Co-Authored-By: Claude Opus 5.5 (1M context) <noreply@anthropic.com>"
+git commit -m "docs(dashboard): Ask Alfred in app flow, UI/UX and repo architecture" -m "Co-Authored-By: Claude Opus 5.5 (1M context) <noreply@anthropic.com>"
 ```
 
 ---
@@ -3124,7 +3124,7 @@ Then run the house anti-slop check on the files this plan touched:
 ```bash
 git diff main --name-only -- 'src/**/*.tsx' | xargs grep -nE '#[0-9a-fA-F]{3,6}\b|rgb\(|text-(blue|rose|purple|amber|emerald)-' || echo "no raw colours"
 ```
-Expected: `no raw colours`. The existing `AskRevenactBox` palette classes were not touched in their lines; if grep shows them, confirm with `git diff main -- src/components/shared/AskRevenactBox.tsx` that none of those lines are new.
+Expected: `no raw colours`. The existing `AskAlfredBox` palette classes were not touched in their lines; if grep shows them, confirm with `git diff main -- src/components/shared/AskAlfredBox.tsx` that none of those lines are new.
 
 - [ ] **Step 2: Run both apps locally**
 

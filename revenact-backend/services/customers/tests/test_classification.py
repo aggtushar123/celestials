@@ -96,8 +96,27 @@ class ClassifyBatchTests(TestCase):
                 "ai_category": "reporting_analytics",
                 "ai_subcategory": "export_problem",
                 "sentiment": "negative",
+                "ai_risk": "",
             },
         )
+
+    def test_a_stated_risk_is_read_and_anything_else_is_none(self):
+        """Live health, delivery 2: the value, its label, "none", a made-up
+        value and a missing key."""
+        for sent, read in (
+            ('"risk": "cancellation_intent"', "cancellation_intent"),
+            ('"risk": "Champion leaving"', "champion_left"),
+            ('"risk": "none"', ""),
+            ('"risk": "very_angry"', ""),
+            ('"sentiment": "negative"', ""),
+        ):
+            answer = '[{"ref": "email:%s", "category": "account_management", %s}]' % (
+                self.email.pk,
+                sent,
+            )
+            with self._answer(answer):
+                results = classify_batch([self.email])
+            self.assertEqual(results[f"email:{self.email.pk}"]["ai_risk"], read, sent)
 
     def test_human_labels_are_accepted_in_place_of_values(self):
         """The prompt shows both halves; a model will sometimes answer with the

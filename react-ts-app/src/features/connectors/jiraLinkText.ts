@@ -15,7 +15,7 @@ export const JIRA_LINK = {
   UNLINK: 'Unlink',
   UNLINKING: 'Unlinking…',
   UNLINK_TITLE: 'Unlink your Jira account?',
-  UNLINK_MESSAGE: "The Jira steps you run will act as the Jira connection's account. To remove Revenact's access fully, also remove it under Connected apps in your Atlassian account.",
+  UNLINK_MESSAGE: "The Jira steps you run will act as the Jira connection's account. To remove Alfred's access fully, also remove it under Connected apps in your Atlassian account.",
   LOADING: 'Loading your Jira link…',
   LOAD_FAILED: "Couldn't load your Jira link.",
   START_FAILED: "Couldn't open Atlassian. Try again.",

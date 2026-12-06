@@ -35,8 +35,8 @@ describe('Settings › Work › Recommendations (spec §2.4; Decisions 10 to 12)
       expect(screen.getByRole('switch', { name })).toBeChecked();
     }
     expect(screen.getByLabelText('Within (days)')).toHaveValue('30');
-    expect(screen.getByLabelText('Drop of at least')).toHaveValue('0.5');
-    expect(screen.getByLabelText('Compared with (days ago)')).toHaveValue('14');
+    expect(screen.getByLabelText('Fall of at least')).toHaveValue('0.5');
+    expect(screen.getByLabelText('Against its median over (days)')).toHaveValue('14');
     expect(screen.getByLabelText('At least (tickets)')).toHaveValue('1');
     expect(screen.getByLabelText('After a dismissal (days)')).toHaveValue('14');
     expect(screen.queryByRole('button', { name: 'Save' })).toBeNull();
@@ -45,7 +45,7 @@ describe('Settings › Work › Recommendations (spec §2.4; Decisions 10 to 12)
     expect(screen.getByRole('button', { name: 'Run now' })).toBeEnabled();
   });
 
-  it('lists the four signals Revenact still recommends from', async () => {
+  it('lists the four signals Alfred still recommends from', async () => {
     stubWork();
     renderPage(<WorkRecommendationsPage />, URL);
     const signals = await screen.findByRole('list', { name: 'Signals' });
@@ -143,7 +143,7 @@ describe('Settings › Work › Recommendations (spec §2.4; Decisions 10 to 12)
     renderPage(<WorkRecommendationsPage />, URL);
     await screen.findByRole('switch', { name: 'Renewal due' });
     await retype('Within (days)', '121');
-    await retype('Drop of at least', '6');
+    await retype('Fall of at least', '6');
     await retype('At least (tickets)', '2.5');
     await retype('After a dismissal (days)', '');
     await userEvent.click(screen.getByRole('button', { name: 'Save' }));
@@ -183,7 +183,7 @@ describe('Settings › Work › Recommendations (spec §2.4; Decisions 10 to 12)
     expect(await screen.findByText('Only admins can change these.')).toBeInTheDocument();
     expect(screen.getByText("The suggested person's manager")).toBeInTheDocument();
     expect(row('renewal_due')).toHaveTextContent('Renewal due: On · Within (days) 30');
-    expect(row('health_drop')).toHaveTextContent('Health drop: On · Drop of at least 0.5 · Compared with (days ago) 14');
+    expect(row('health_drop')).toHaveTextContent('Health drop: On · Fall of at least 0.5 · Against its median over (days) 14 · No contact for (days) 30');
     expect(row('anomaly')).toHaveTextContent('Anomalies: On');
     expect(screen.getByRole('region', { name: 'Dismissals' })).toHaveTextContent('After a dismissal (days)');
     expect(screen.getByRole('region', { name: 'Dismissals' })).toHaveTextContent('14');

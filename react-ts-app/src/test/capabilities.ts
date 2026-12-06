@@ -14,6 +14,7 @@ export const ALL_CAPABILITIES: Capability[] = [
   'manage_custom_objects',
   'manage_integrations',
   'manage_fx_rates',
+  'manage_health_rubric',
   'view_all_accounts',
 ];
 

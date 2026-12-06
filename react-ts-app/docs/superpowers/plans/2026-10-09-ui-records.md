@@ -1562,7 +1562,7 @@ Co-Authored-By: Claude Opus 5.5 (1M context) <noreply@anthropic.com>"
 Why: spec §5.6 (one toolbar, the count beside the search, two visible secondaries and the primary last; below sm, search on row 1), §5.4 (removable chips), §5.5 (selects), audit S5.
 
 Layout of the toolbar (from `sm`; below `sm` in brackets):
-- `search`: `SearchInput` (label "Search by name or Revenact ID", placeholder "Search by name or ID").
+- `search`: `SearchInput` (label "Search by name or Alfred ID", placeholder "Search by name or ID").
 - `filters`: from `sm` `GroupSortControls`; `FiltersTrigger`; from `sm` "Pin fields" (List only, keeps its trigger ref for the popover); [below `sm` the `SelectToggle`, a mode switch that keeps `aria-pressed`].
 - `actions.secondary`: "Save as segment" (List only) and, from `sm`, "Export" (below `sm` Export stays in the Filters sheet footer, as today). Two secondaries at most, so nothing folds at `sm`.
 - `actions.primary`: from `sm` the "Add organization"/"Add account" `PRIMARY` button; below `sm` Add stays in the Filters sheet footer (today's phone behaviour; one primary on screen).
@@ -1577,7 +1577,7 @@ Append to `src/components/organizations/portfolio/PortfolioToolbar.test.tsx` (re
   it('is the one toolbar: search and count first, filters, two secondaries, the primary last', () => {
     setViewport(1440);
     renderToolbar({ onSaveAsSegment: vi.fn(), count: '14 organizations' });
-    const search = screen.getByRole('searchbox', { name: 'Search by name or Revenact ID' });
+    const search = screen.getByRole('searchbox', { name: 'Search by name or Alfred ID' });
     expect(search).toHaveAttribute('placeholder', 'Search by name or ID');
     const status = screen.getByRole('status');
     expect(status).toHaveTextContent('14 organizations');
@@ -2806,7 +2806,7 @@ export function ContactListItem({ contact, to, selected }: { contact: Contact; t
 | 171-195 sentiment | bare `section` with a dot, "Why this sentiment?" `` `${QUIET} -ml-2 w-fit` `` indented 16px past the line above | a `CardSection`: `<SentimentBadge value={history.sentiment} />` then the reason as `TYPE.body`, the meta line `TYPE.meta`, and "Why this sentiment?" `` `${QUIET} -ml-3 w-fit` `` (aligned with the text above: audit) |
 | Calls / Emails / Tickets | three `Section`s | three `Section`s as above, each a `CardSection` of the same card |
 
-`HistoryItems.tsx`: the three items take Task 9's anatomy (`li` `group relative flex gap-3 py-3` (no `px`: inside the `CardSection`'s padding), `IconChip`, title row `flex min-w-0 items-baseline gap-2 max-sm:min-h-11`, `h4` `` `min-w-0 flex-1 truncate ${TYPE.body} font-semibold` ``, title button `TITLE_CONTROL`, `When` → `` `shrink-0 ${TYPE.meta} ${NUM}` ``, summary `TYPE.bodyMuted`, meta `` `mt-0.5 flex min-w-0 items-center gap-2 ${TYPE.meta}` ``); `Reading` → `const reading = readingBadge(record); return reading ? <Badge tone={reading.tone}>{reading.label}</Badge> : null;`; `Place` → `<Badge truncate>{label}</Badge>`; the ticket number (`font-mono-brand tabular-nums text-ink-muted`) → `CODE`-free `NUM` (`#1234` is a figure; it is not a Revenact id); the recording/source links move into `<div className={`${ROW_ACTIONS} self-start`}>` as `QUIET` links (same names).
+`HistoryItems.tsx`: the three items take Task 9's anatomy (`li` `group relative flex gap-3 py-3` (no `px`: inside the `CardSection`'s padding), `IconChip`, title row `flex min-w-0 items-baseline gap-2 max-sm:min-h-11`, `h4` `` `min-w-0 flex-1 truncate ${TYPE.body} font-semibold` ``, title button `TITLE_CONTROL`, `When` → `` `shrink-0 ${TYPE.meta} ${NUM}` ``, summary `TYPE.bodyMuted`, meta `` `mt-0.5 flex min-w-0 items-center gap-2 ${TYPE.meta}` ``); `Reading` → `const reading = readingBadge(record); return reading ? <Badge tone={reading.tone}>{reading.label}</Badge> : null;`; `Place` → `<Badge truncate>{label}</Badge>`; the ticket number (`font-mono-brand tabular-nums text-ink-muted`) → `CODE`-free `NUM` (`#1234` is a figure; it is not an Alfred id); the recording/source links move into `<div className={`${ROW_ACTIONS} self-start`}>` as `QUIET` links (same names).
 
 `ContactsPage.tsx`:
 - Render `{allContactsSummary ? <ContactsTiles summary={allContactsSummary} /> : <LoadingState label="Loading the summary" variant="tiles" count={4} />}` above the toolbar in both layouts (in the two-pane layout: first in the `flex min-h-0 flex-1 flex-col gap-3` column).

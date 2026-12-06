@@ -1,6 +1,6 @@
 """A draft reply is read only by readers of its source (owner decision 2):
 its email's mailbox owner (or anyone who opens its record once the owner
-adds it to Revenact, 2026-10-17), its ticket's department. Everyone else, view-all
+adds it to Alfred, 2026-10-17), its ticket's department. Everyone else, view-all
 readers included, has it counted in `hidden`, never named, and may not
 open, decide or undo it."""
 
@@ -44,7 +44,7 @@ class DraftPrivacyTests(AgentsFixture):
         self.assertEqual(self.listed(self.vic), (set(), 2))
         # Dana can't open Pizza Hut at all.
         self.assertEqual(self.listed(self.other), (set(), 2))
-        # Carl adds the email to Revenact: whoever opens Pizza Hut reads it.
+        # Carl adds the email to Alfred: whoever opens Pizza Hut reads it.
         share(self.mail)
         self.assertEqual(self.listed(self.mona), ({email}, 1))
         self.assertEqual(self.listed(self.vic), ({email}, 1))
@@ -71,7 +71,7 @@ class DraftPrivacyTests(AgentsFixture):
         self.assertFalse(deciding.may_decide(self.vic, self.email_action))
         self.assertTrue(deciding.may_decide(self.admin, self.ticket_action))
         self.assertTrue(may_read_source(self.vic, self.email_action) is False)
-        # Once he adds it to Revenact, his manager decides it as his chain.
+        # Once he adds it to Alfred, his manager decides it as his chain.
         share(self.mail)
         self.assertEqual(deciding.decided_as(self.mona, self.email_action), "chain")
 

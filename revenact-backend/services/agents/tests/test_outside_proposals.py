@@ -9,6 +9,7 @@ from unittest.mock import patch
 from services.agents import evidence, run
 from services.agents.models import AgentPolicy
 from services.agents.outside.offered import offered
+from services.agents.tests.intake_fixtures import diagnosis_off
 from services.agents.tests.outside_fixtures import OutsideFixture
 from services.customers.models import Task
 from services.metrics.models import AgentAction
@@ -18,6 +19,10 @@ NIGHTLY = "services.agents.run.get_completion"
 
 
 class OutsideProposalTests(OutsideFixture):
+    def setUp(self):
+        super().setUp()
+        diagnosis_off(self.org)
+
     def test_what_each_context_offers(self):
         self.jira_connector()
         _, mail = self.mail_thread(self.pizza, self.csm)

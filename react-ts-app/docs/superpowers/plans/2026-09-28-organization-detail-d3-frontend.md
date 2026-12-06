@@ -1,14 +1,14 @@
-# Ask Revenact on the organisation page, frontend (delivery 3) Implementation Plan
+# Ask Alfred on the organisation page, frontend (delivery 3) Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Put Ask Revenact beside `/organizations/:id`. The page joins `OrganizationsAskLayout`, so one conversation lasts from the List into an organisation and back. Each question carries `{surface: "organizations", view: "detail", organization, account, focus}`. The chip reads "Pizza Hut" or "Pizza Hut · EMEA". "Ask about this" on a story item focuses one question. History tags a conversation with the server's label and reopens `/organizations/{id}?account=…`.
+**Goal:** Put Ask Alfred beside `/organizations/:id`. The page joins `OrganizationsAskLayout`, so one conversation lasts from the List into an organisation and back. Each question carries `{surface: "organizations", view: "detail", organization, account, focus}`. The chip reads "Pizza Hut" or "Pizza Hut · EMEA". "Ask about this" on a story item focuses one question. History tags a conversation with the server's label and reopens `/organizations/{id}?account=…`.
 
 **Architecture:** The organisation route moves under `OrganizationsAskLayout`. The layout draws the page's own `bleed` frame there, so the page keeps its full width and 24px gutter while the rail is closed. `useOrganizationsContext` builds a detail context from the path and `?account=`. A new `features/organizations/detailAskContext.ts` holds the pure pieces: the context, the chip, the History path and the focus words. The page reports its names to the layout through a small context, as the List reports its filter options. The shared Ask focus slot widens from `DashboardFocus` to `AskFocus` (adding `StoryFocus`). A stable `AskDraftContext` lets each story item prefill a question without re-rendering the story on every send. A `400` under `context.organization` or `context.account` shows on the rail as a refusal, with no Retry.
 
 **Tech Stack:** React 19, TypeScript, react-router 7, Redux Toolkit, Tailwind 4 (container queries `@container` / `@min-[…]:`), lucide-react, Vitest with Testing Library (jsdom).
 
-**Spec:** `docs/superpowers/specs/2026-09-26-organization-detail-design.md`. §3 "Ask Revenact on the page (delivery 3)" is binding, with §1.1 (frame), §1.11 (phones), §4 item 3 and §5. Read `docs/superpowers/specs/2026-09-27-organization-detail-delivery-2.md` for the page as it is now: the chips above the tabs, shown only on Story, People, Deals & risks and Files. The backend contract is `revenact-backend/docs/superpowers/plans/2026-09-28-organization-detail-d3-backend.md`, especially its pre-flight rows 2, 3 and 5 and "Notes for the frontend plan".
+**Spec:** `docs/superpowers/specs/2026-09-26-organization-detail-design.md`. §3 "Ask Alfred on the page (delivery 3)" is binding, with §1.1 (frame), §1.11 (phones), §4 item 3 and §5. Read `docs/superpowers/specs/2026-09-27-organization-detail-delivery-2.md` for the page as it is now: the chips above the tabs, shown only on Story, People, Deals & risks and Files. The backend contract is `revenact-backend/docs/superpowers/plans/2026-09-28-organization-detail-d3-backend.md`, especially its pre-flight rows 2, 3 and 5 and "Notes for the frontend plan".
 
 ## Global Constraints
 
@@ -348,7 +348,7 @@ import type { AskFocus, OrganizationDetailContext, OrganizationDetailOrigin, Sto
 import { ACCOUNT_TABS, type DetailParams } from './detailParams';
 import { KIND_NAME, isStoryKind } from './storyKinds';
 
-// Ask Revenact on one organisation's page (spec 2026-09-26 §3): the context
+// Ask Alfred on one organisation's page (spec 2026-09-26 §3): the context
 // a question carries, its chip, the History tag and the path a restore opens.
 
 const SEPARATOR = ' · ';
@@ -984,13 +984,13 @@ import { stubOrganizationPageAsk } from './testOrganizationsAsk';
 // Integration tier: the real organisation page under OrganizationsAskLayout,
 // the real rail and pill, store and router; fetch answers the page and the
 // Copilot with contract-shaped bodies (backend delivery 3).
-const rail = () => screen.queryByRole('complementary', { name: 'Ask Revenact' });
-const composer = () => screen.getByPlaceholderText('Ask Revenact');
+const rail = () => screen.queryByRole('complementary', { name: 'Ask Alfred' });
+const composer = () => screen.getByPlaceholderText('Ask Alfred');
 const heading = () => screen.findByRole('heading', { level: 1, name: 'Pizza Hut' });
 const column = () => document.querySelector('[data-part="column"]') as HTMLElement;
 const page = { surface: 'organizations', view: 'detail', organization: 7 };
 
-describe('Ask Revenact on the organisation page', () => {
+describe('Ask Alfred on the organisation page', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
     resetViewport();
@@ -1018,7 +1018,7 @@ describe('Ask Revenact on the organisation page', () => {
     expect(rail()).toHaveClass('w-[320px]');
     expect(frame).toContainElement(rail());
     expect(column().parentElement!.contains(rail())).toBe(false);
-    expect(within(rail()!).getByRole('region', { name: 'Ask Revenact conversation' })).toHaveClass('rv-card-glass');
+    expect(within(rail()!).getByRole('region', { name: 'Ask Alfred conversation' })).toHaveClass('rv-card-glass');
     // Glass is the rail's alone: the page's surfaces stay solid.
     expect(document.querySelectorAll('.rv-card-glass')).toHaveLength(1);
     await userEvent.click(screen.getByRole('button', { name: 'Hide Copilot' }));
@@ -1046,7 +1046,7 @@ describe('Ask Revenact on the organisation page', () => {
     await userEvent.type(composer(), 'What changed this month?{enter}');
     await screen.findByText('Answer to: What changed this month?');
     expect(postedBodies(copilot)[0]).toEqual({ content: 'What changed this month?', context: { ...page, account: 31, focus: null } });
-    const log = screen.getByRole('log', { name: 'Ask Revenact messages' });
+    const log = screen.getByRole('log', { name: 'Ask Alfred messages' });
     expect(within(log).getByText('Pizza Hut · EMEA')).toBeInTheDocument();
   });
 
@@ -1058,13 +1058,13 @@ describe('Ask Revenact on the organisation page', () => {
     await screen.findByText('Answer to: Who renews first?');
     await userEvent.click(screen.getByRole('link', { name: 'Pizza Hut' }));
     await heading();
-    const log = screen.getByRole('log', { name: 'Ask Revenact messages' });
+    const log = screen.getByRole('log', { name: 'Ask Alfred messages' });
     expect(within(log).getByText('Answer to: Who renews first?')).toBeInTheDocument();
     await userEvent.type(composer(), 'And here?{enter}');
     expect(await within(log).findByText('Answer to: And here?')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Browser back' }));
     await screen.findByRole('link', { name: 'Pizza Hut' });
-    expect(within(screen.getByRole('log', { name: 'Ask Revenact messages' })).getByText('Answer to: And here?')).toBeInTheDocument();
+    expect(within(screen.getByRole('log', { name: 'Ask Alfred messages' })).getByText('Answer to: And here?')).toBeInTheDocument();
   });
 });
 ```
@@ -1310,7 +1310,7 @@ Expected: PASS.
 
 ```bash
 git add src/pages/organizations/ask/useOrganizationsContext.ts src/pages/organizations/ask/useOrganizationsContext.test.tsx src/pages/organizations/ask/detailNames.ts src/pages/organizations/ask/OrganizationsAskLayout.tsx src/App.tsx src/pages/organizations/Details.tsx src/components/copilot/testCopilot.ts src/pages/organizations/testDetail.tsx src/pages/organizations/ask/testOrganizationsAsk.ts src/pages/organizations/ask/detailAsk.test.tsx
-git commit -m "feat(organizations): Ask Revenact beside the organisation page, one conversation from the List
+git commit -m "feat(organizations): Ask Alfred beside the organisation page, one conversation from the List
 
 Co-Authored-By: Claude Opus 5.5 (1M context) <noreply@anthropic.com>"
 ```
@@ -1364,7 +1364,7 @@ with:
 In `src/pages/organizations/ask/detailAsk.test.tsx`, replace:
 
 ```tsx
-    expect(within(screen.getByRole('log', { name: 'Ask Revenact messages' })).getByText('Answer to: And here?')).toBeInTheDocument();
+    expect(within(screen.getByRole('log', { name: 'Ask Alfred messages' })).getByText('Answer to: And here?')).toBeInTheDocument();
   });
 });
 ```
@@ -1372,7 +1372,7 @@ In `src/pages/organizations/ask/detailAsk.test.tsx`, replace:
 with:
 
 ```tsx
-    expect(within(screen.getByRole('log', { name: 'Ask Revenact messages' })).getByText('Answer to: And here?')).toBeInTheDocument();
+    expect(within(screen.getByRole('log', { name: 'Ask Alfred messages' })).getByText('Answer to: And here?')).toBeInTheDocument();
   });
 
   it('wraps the tiles to the page column, so they reflow beside the rail', async () => {
@@ -1389,13 +1389,13 @@ with:
     stubOrganizationPageAsk();
     renderOrganizationPage('/organizations/7?account=31', { ask: true, width: 375 });
     await heading();
-    expect(screen.queryByRole('dialog', { name: 'Ask Revenact' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('dialog', { name: 'Ask Alfred' })).not.toBeInTheDocument();
     expect(column().parentElement).toHaveClass('px-4', 'sm:px-0');
     await userEvent.click(screen.getByRole('button', { name: 'Show Copilot' }));
-    const sheet = await screen.findByRole('dialog', { name: 'Ask Revenact' });
+    const sheet = await screen.findByRole('dialog', { name: 'Ask Alfred' });
     expect(within(sheet).getByText('Pizza Hut · EMEA')).toBeInTheDocument();
-    await userEvent.click(within(sheet).getByRole('button', { name: 'Close Ask Revenact' }));
-    expect(screen.queryByRole('dialog', { name: 'Ask Revenact' })).not.toBeInTheDocument();
+    await userEvent.click(within(sheet).getByRole('button', { name: 'Close Ask Alfred' }));
+    expect(screen.queryByRole('dialog', { name: 'Ask Alfred' })).not.toBeInTheDocument();
   });
 
   it('never links to the old Copilot page', async () => {
@@ -1537,8 +1537,8 @@ import { stubOrganizationPageAsk } from './testOrganizationsAsk';
 
 // Integration tier: "Ask about this" on a story item (spec §3), through the
 // real page, layout, rail, store and router.
-const rail = () => screen.getByRole('complementary', { name: 'Ask Revenact' });
-const composer = () => screen.getByPlaceholderText('Ask Revenact') as HTMLInputElement;
+const rail = () => screen.getByRole('complementary', { name: 'Ask Alfred' });
+const composer = () => screen.getByPlaceholderText('Ask Alfred') as HTMLInputElement;
 const page = { surface: 'organizations', view: 'detail', organization: 7 };
 
 describe('Ask about this', () => {
@@ -1591,9 +1591,9 @@ describe('Ask about this', () => {
     stubOrganizationPageAsk();
     renderOrganizationPage('/organizations/7', { ask: true, width: 375 });
     await userEvent.click(await screen.findByRole('button', { name: 'Ask about this: Quarterly check-in' }));
-    const sheet = await screen.findByRole('dialog', { name: 'Ask Revenact' });
+    const sheet = await screen.findByRole('dialog', { name: 'Ask Alfred' });
     expect(within(sheet).getByText('Pizza Hut · This call')).toBeInTheDocument();
-    expect(within(sheet).getByPlaceholderText('Ask Revenact')).toHaveValue('What should I know about this call?');
+    expect(within(sheet).getByPlaceholderText('Ask Alfred')).toHaveValue('What should I know about this call?');
   });
 });
 ```
@@ -1858,7 +1858,7 @@ import { stubOrganizationPageAsk } from './testOrganizationsAsk';
 // Integration tier: History on an organisation's page (spec §3). The tag is
 // the server's label; restoring opens /organizations/{id}?account=….
 const where = () => screen.getByTestId('where').textContent;
-const log = () => screen.getByRole('log', { name: 'Ask Revenact messages' });
+const log = () => screen.getByRole('log', { name: 'Ask Alfred messages' });
 
 const emeaOrigin = { surface: 'organizations', view: 'detail', organization: 7, account: 31, label: 'Pizza Hut · EMEA' };
 const wholeOrigin = { surface: 'organizations', view: 'detail', organization: 7, account: null, label: 'Pizza Hut' };
@@ -2025,7 +2025,7 @@ with:
     for (const [refuse, message] of cases) {
       const { spy } = stubCopilot({ refuse });
       const { unmount } = renderRail({ context: { kind: 'surface', context: page, label: 'Pizza Hut · EMEA' } });
-      await userEvent.type(screen.getByPlaceholderText('Ask Revenact'), 'What changed?{enter}');
+      await userEvent.type(screen.getByPlaceholderText('Ask Alfred'), 'What changed?{enter}');
       expect(await screen.findByRole('alert')).toHaveTextContent(message);
       expect(screen.queryByRole('button', { name: 'Retry' })).not.toBeInTheDocument();
       // The question stays, with its chip.
@@ -2196,14 +2196,14 @@ Co-Authored-By: Claude Opus 5.5 (1M context) <noreply@anthropic.com>"
 In `docs/04-app-flow.md`, replace:
 
 ```md
-6. Ask Revenact on this page is delivery 3 of that spec; there is no Ask link
+6. Ask Alfred on this page is delivery 3 of that spec; there is no Ask link
    here meanwhile.
 ```
 
 with:
 
 ```md
-6. Ask Revenact sits beside this page (delivery 3 of that spec): the page is
+6. Ask Alfred sits beside this page (delivery 3 of that spec): the page is
    a child of `OrganizationsAskLayout`, so one conversation lasts from the List
    into an organisation and back. Each question posts `context:
    {surface:'organizations', view:'detail', organization, account, focus}`:
@@ -2222,14 +2222,14 @@ with:
 In `docs/04-app-flow.md`, replace:
 
 ```md
-**Ask Revenact** is on both routes (spec §3). `OrganizationsAskLayout`, a
+**Ask Alfred** is on both routes (spec §3). `OrganizationsAskLayout`, a
 pathless layout route above the list and the board, draws `OrganizationsFrame`
 ```
 
 with:
 
 ```md
-**Ask Revenact** is on both routes (spec §3), and on every organisation's page
+**Ask Alfred** is on both routes (spec §3), and on every organisation's page
 (delivery 3, item 6 above). `OrganizationsAskLayout`, a
 pathless layout route above the list, the board and `/organizations/:id`,
 draws `OrganizationsFrame` (the `bleed` variant on an organisation's page)
@@ -2313,13 +2313,13 @@ this" (Sparkles, 11px, a 44px target below `sm`).
 In `.claude/skills/revenact-design/SKILL.md`, replace:
 
 ```md
-and on the Organizations list and board (owner's decision of 2026-09-26, spec §3, Ask Revenact on Organizations). On Organizations it is the rail only: rows, cards, tiles, the side panel and the sheets stay solid.
+and on the Organizations list and board (owner's decision of 2026-09-26, spec §3, Ask Alfred on Organizations). On Organizations it is the rail only: rows, cards, tiles, the side panel and the sheets stay solid.
 ```
 
 with:
 
 ```md
-and on the Organizations list and board (owner's decision of 2026-09-26, spec §3, Ask Revenact on Organizations) and each organisation's page (spec 2026-09-26-organization-detail-design §3, delivery 3). On Organizations it is the rail only: rows, cards, tiles, story items, the side panel and the sheets stay solid.
+and on the Organizations list and board (owner's decision of 2026-09-26, spec §3, Ask Alfred on Organizations) and each organisation's page (spec 2026-09-26-organization-detail-design §3, delivery 3). On Organizations it is the rail only: rows, cards, tiles, story items, the side panel and the sheets stay solid.
 ```
 
 - [ ] **Step 4: Check the anchors landed**
@@ -2331,7 +2331,7 @@ Expected: PASS, printing `1` three times.
 
 ```bash
 git add docs/04-app-flow.md docs/03-ui-ux-design.md .claude/skills/revenact-design/SKILL.md
-git commit -m "docs(organizations): Ask Revenact on the organisation page
+git commit -m "docs(organizations): Ask Alfred on the organisation page
 
 Co-Authored-By: Claude Opus 5.5 (1M context) <noreply@anthropic.com>"
 ```

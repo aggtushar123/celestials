@@ -2,12 +2,12 @@
 
 **Owner's request (2026-10-10).** Each person in a company links their Gmail
 and stops needing Gmail itself: mail, and later calendar events and meeting
-links, live in Revenact, and Revenact builds the person's "persona" from them.
+links, live in Alfred, and Alfred builds the person's "persona" from them.
 
 The request covers three sub-projects, built in this order, each with its own
 spec, plans and PRs:
 
-- **A. Two-way Gmail** (this spec): Revenact becomes a real Gmail client.
+- **A. Two-way Gmail** (this spec): Alfred becomes a real Gmail client.
 - **B. Google Calendar + Meet**: agenda, meetings linked to customers, invites,
   Meet links. It adds the calendar permission to the same Google connection.
 - **C. Persona**: built from A and B. It has three parts: a hub (mail +
@@ -41,11 +41,11 @@ This is the personal-mailbox work of 2026-09-16 and 2026-09-21, backend
   are never seen.
 - `MailMessage` is the owner's whole inbox, text body only: no HTML, no CC or
   BCC split, no labels, no attachments. Its folder, flags, `state`
-  (done/muted) and rule-based category are all decided in Revenact. Nothing is
+  (done/muted) and rule-based category are all decided in Alfred. Nothing is
   written back.
 - Matched mail is filed as `customers.Email` and is visible to the owner and
   their chain.
-- Agent `draft.reply` drafts live only in Revenact (Agents D2). Sending goes
+- Agent `draft.reply` drafts live only in Alfred (Agents D2). Sending goes
   through the claimed / unconfirmed / superseded send states (cleanup batch
   #107).
 - Replies set no `In-Reply-To`, so they do not thread for the recipient.
@@ -56,11 +56,11 @@ Outlook and IMAP keep today's behaviour in this round.
 
 **Three gates, all required:**
 
-1. **The workspace is approved.** A Revenact staff member turns on a new
+1. **The workspace is approved.** An Alfred staff member turns on a new
    per-workspace switch, "Google two-way mail", in the platform portal. This
    is the pilot approval. While the Google app is unverified, staff also add
    each pilot user as a test user in Google Cloud. Settings says so plainly
-   ("Your workspace isn't enabled for Gmail yet: ask Revenact support").
+   ("Your workspace isn't enabled for Gmail yet: ask Alfred support").
 2. **The address is on a verified domain.** The Google account's address must
    end in one of the workspace's *verified* `identity.OrganizationDomain`
    domains. Anything else is refused: "Connect your pizzahut.com account".
@@ -72,7 +72,7 @@ Outlook and IMAP keep today's behaviour in this round.
 `gmail.modify`, `gmail.send` and `gmail.compose`. `gmail.modify` includes read
 access and the send-as signature listing; confirm this against Google's
 per-method scope table in D1. We do not ask for full mail access
-(`https://mail.google.com/`), so Revenact can never permanently delete mail.
+(`https://mail.google.com/`), so Alfred can never permanently delete mail.
 Calendar scopes are added in round B by incremental consent, and existing
 connections keep working until the person re-consents.
 
@@ -105,13 +105,13 @@ rules.
 
 Folder, read, starred and important are now *derived from labels* for Gmail
 mailboxes: INBOX, SENT, DRAFT, SPAM, TRASH, UNREAD, STARRED, IMPORTANT. A
-message with none of INBOX, SENT, DRAFT, SPAM or TRASH is archived. Revenact's
-`state=done` maps to "archived" for Gmail. `muted` stays Revenact-only.
+message with none of INBOX, SENT, DRAFT, SPAM or TRASH is archived. Alfred's
+`state=done` maps to "archived" for Gmail. `muted` stays Alfred-only.
 
 **New models (in `services/mail`):**
 - `MailLabel`: belongs to a connection; holds the Gmail id, name, colour and
   type (system or user). It is mirrored from Gmail on every full label list,
-  and created from Revenact through the outbox.
+  and created from Alfred through the outbox.
 - `MailAttachment`: belongs to a message; holds the Gmail attachment id, file
   name, MIME type, size and a cached file (empty until first opened). Only the
   details are synced. The file is fetched from Gmail on first open, stored
@@ -178,12 +178,12 @@ Without Pub/Sub, the 60-second check alone stays correct.
 
 ## 3. Actions back to Gmail (the outbox)
 
-An action in Revenact updates the row at once (the screen never waits) and
+An action in Alfred updates the row at once (the screen never waits) and
 writes a `MailOutbox` row. Each row holds: connection, message (or draft, or
 label), op, payload, attempts, next attempt, status (pending, sent or failed),
 the previous local values (for revert) and created_at.
 
-| Revenact action | Gmail call |
+| Alfred action | Gmail call |
 |---|---|
 | Open / mark unread | `messages.modify` −/+ `UNREAD` |
 | Star / unstar | ± `STARRED` |
@@ -192,7 +192,7 @@ the previous local values (for revert) and created_at.
 | Spam / not spam | + `SPAM` −`INBOX` / reverse |
 | Apply / remove label | ± label id |
 | Create label | `labels.create`; the local `MailLabel` takes the real id |
-| Mute | none: Revenact-only |
+| Mute | none: Alfred-only |
 
 - Actions on a conversation apply to every message in the thread, as Gmail
   does. Bulk actions use `messages.batchModify` (up to 1,000 ids).
@@ -207,14 +207,14 @@ the previous local values (for revert) and created_at.
   notification: "Couldn't archive in Gmail: the message no longer exists".
 
 **Drafts, both ways.**
-- A Revenact draft (written by a person, or an agent `draft.reply` whose
+- An Alfred draft (written by a person, or an agent `draft.reply` whose
   source mail is in the owner's own mailbox) is created as a real Gmail draft
   (`drafts.create`, with `threadId` for replies). Edits call `drafts.update`
   and discards call `drafts.delete`, all through the outbox.
 - Gmail drafts arrive by history (DRAFT label). They appear in Drafts and can
   be edited and sent here.
 - Another approver of an agent draft (someone up the chain or view-all) still
-  sees it only in Revenact. It is in the owner's Gmail because the source mail
+  sees it only in Alfred. It is in the owner's Gmail because the source mail
   is the owner's.
 - **Sending** a Gmail draft uses `drafts.send`, inside the existing claimed /
   unconfirmed / superseded send states. A late or failed answer behaves

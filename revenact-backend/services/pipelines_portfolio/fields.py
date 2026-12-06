@@ -21,7 +21,7 @@ def _owner(row):
 def fields_for(kind):
     return (
         Field("title", "Title", lambda row: row["title"]),
-        Field("revenactId", "Revenact ID", lambda row: row["id"]),
+        Field("revenactId", "Alfred ID", lambda row: row["id"]),
         Field("organizations", "Organizations", _organisations),
         Field("account", "Account", _account),
         Field("owner", "Owner", _owner),

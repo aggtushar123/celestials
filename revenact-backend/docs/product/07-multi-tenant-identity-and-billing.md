@@ -1,5 +1,5 @@
 ---
-description: Architecture assessment and target design for multi-tenant identity, RBAC, onboarding, seats and billing — mapped onto the existing Revenact codebase.
+description: Architecture assessment and target design for multi-tenant identity, RBAC, onboarding, seats and billing — mapped onto the existing Alfred codebase.
 ---
 
 # Multi-tenant identity, RBAC, seats and billing
@@ -8,7 +8,7 @@ description: Architecture assessment and target design for multi-tenant identity
 design: the brief's own Step 1 says inspect before changing files.
 **Date:** 2026-09-20. **Author:** engineering.
 
-This maps the requirement onto what Revenact actually is today. Where the
+This maps the requirement onto what Alfred actually is today. Where the
 codebase already provides a concept, the design reuses it rather than adding a
 parallel one.
 
@@ -314,7 +314,7 @@ server**, and the licence is evidence rather than a switch.
 
 ### 5.1 What stays server-side, always
 
-Revenact's value is already server-resident: the Copilot and every model call,
+Alfred's value is already server-resident: the Copilot and every model call,
 retrieval and embeddings, the metric layer and month-end snapshots, the health
 rubric, multi-tenant customer data, mail and ticket sync. A cracked client with
 no network is an empty shell, because none of that can be computed locally.

@@ -4,7 +4,7 @@ For a Google mailbox, Gmail's labels are the truth: the folder, read,
 starred and important are derived from `label_ids` at every store and at
 every label change, and an archived message (no INBOX, SENT, DRAFT, SPAM or
 TRASH) is `done` until Gmail puts it back in a folder. `muted` is
-Revenact's own and never touched; `locally_changed_at` does not freeze a
+Alfred's own and never touched; `locally_changed_at` does not freeze a
 Google row. D1's decision 11 (Gmail always wins) is superseded for a label
 with a pending or sending outbox row (D2 decision 3): its local presence is
 kept, and the row's `previous` takes what Gmail reported, so a revert lands

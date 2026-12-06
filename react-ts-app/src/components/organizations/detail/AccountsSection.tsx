@@ -164,7 +164,7 @@ function AccountItem({
         </Link>
         <p className={`truncate ${TYPE.meta}`}>{[account.owner?.name || 'No owner', account.domain || null].filter(Boolean).join(' · ')}</p>
         {/* Everything AccountSerializer adds beyond the chip's own fields
-           (health, lifecycle, ARR, renewal, NPS, CSAT, the Revenact ID) —
+           (health, lifecycle, ARR, renewal, NPS, CSAT, the Alfred ID) —
            round-1 fix, 2026-09-27: these used to live only in the old
            Accounts tab's table/banner and would otherwise be lost. */}
         <p className={`mt-1 flex flex-wrap items-baseline gap-x-1 gap-y-0.5 ${TYPE.meta}`}>
@@ -197,7 +197,7 @@ function AccountItem({
 /** Accounts on the Details tab (the owner's decision, 2026-09-26: an
  *  account's details are not lost with the old Accounts tab). One list item
  *  per connected account with what the accounts endpoint serves — including
- *  its health, lifecycle, ARR, renewal, NPS, CSAT and Revenact ID (round-1
+ *  its health, lifecycle, ARR, renewal, NPS, CSAT and Alfred ID (round-1
  *  fix, 2026-09-27: "don't lose information" — these were on the old table/
  *  banner and are not columns here, just a second meta line); the name opens
  *  `/accounts/:id`. A compact summary above the list replaces the old

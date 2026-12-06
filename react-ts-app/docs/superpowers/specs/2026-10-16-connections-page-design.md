@@ -14,7 +14,7 @@ are mixed together.
 
 ```
 Connections
-Your accounts and the tools Revenact reads from.
+Your accounts and the tools Alfred reads from.
 
 YOUR ACCOUNTS                                   (every member)
 ┌───────────────────────────────────────────────────────────────┐
@@ -93,14 +93,14 @@ GitHub · Figma · Microsoft Teams · Zoom
   - Unlink revokes the token (`auth.revoke`) and deletes it. Audited
     `slack_link.link` / `slack_link.unlink`; credentials restricted, never logged
     (SOC2:DATA-02, LOG-03).
-- **Send to Revenact (D: option A, owner 2026-10-16: privacy stays intact).** A
+- **Send to Alfred (D: option A, owner 2026-10-16: privacy stays intact).** A
   Slack **message shortcut** on every message (DMs, group DMs, channels): ⋯ →
-  Send to Revenact. Slack posts only that message, only when the person clicks.
+  Send to Alfred. Slack posts only that message, only when the person clicks.
   - `POST /api/v1/connectors/slack/interactivity/`: public, verifies Slack's
     signing secret and timestamp (SOC2:API-11), throttled; maps the Slack user to
-    a Revenact member of the workspace that installed the app (their SlackLink,
-    else their Slack email = Revenact email); anyone else gets an ephemeral
-    "Link Slack in Revenact first".
+    an Alfred member of the workspace that installed the app (their SlackLink,
+    else their Slack email = Alfred email); anyone else gets an ephemeral
+    "Link Slack in Alfred first".
   - The agent reads that one message, finds the customer it is about (sender's
     email on a contact, else names in the text), and creates a **Work suggestion
     visible only to that person**: summary, sender, customer, link back to Slack,
@@ -118,7 +118,7 @@ GitHub · Figma · Microsoft Teams · Zoom
 | PR | Contents |
 |---|---|
 | Frontend 1 | the page: Your accounts (Gmail IMAP, Jira link), Workspace (Slack, Jira), Coming soon; remove Account settings › Integrations and point its link here |
-| Backend 1 | SlackLink (link/unlink, post as me, attribution) + Send to Revenact endpoint → private Work suggestion |
+| Backend 1 | SlackLink (link/unlink, post as me, attribution) + Send to Alfred endpoint → private Work suggestion |
 | Frontend 2 | Link Slack row + the Slack-sourced suggestion in Work |
 
 Automatic DM triage (option B) is not built; if wanted later, it is opt-in per
@@ -129,4 +129,4 @@ person with its own consent screen.
 - Section names: Your accounts / Workspace / Coming soon (owner, 2026-10-16).
 - Account settings › Integrations is removed; its sidebar entry opens
   Settings › Connections (owner, 2026-10-16).
-- Slack DMs: Send to Revenact only; no DM scopes (owner, 2026-10-16).
+- Slack DMs: Send to Alfred only; no DM scopes (owner, 2026-10-16).

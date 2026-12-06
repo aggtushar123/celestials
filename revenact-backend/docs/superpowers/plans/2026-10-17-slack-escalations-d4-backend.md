@@ -31,7 +31,7 @@ This plan replaces the D3 backend plan written earlier on 2026-10-17 (the platfo
 | Participants may accept, the participant view | missing | Task 10 |
 | Change the person | missing | Task 11 |
 | `Ticket.conversation`, both-way links | missing | Tasks 1, 12 |
-| Send to Revenact (#139/#140/#161) | exists, separate flow; posts the Jira link into Slack Connect channels | Task 13 closes that |
+| Send to Alfred (#139/#140/#161) | exists, separate flow; posts the Jira link into Slack Connect channels | Task 13 closes that |
 
 ## Global Constraints
 
@@ -783,7 +783,7 @@ In `_replies`, ask for the metadata and mark a person-token post:
 In `fetch_threads`, ask `conversations.history` for metadata too (`include_all_metadata="true"`) and skip a top message carrying our key, beside the bot rule:
 
 ```python
-                # D3-26: a bot's post (Revenact's own, say) never starts a conversation;
+                # D3-26: a bot's post (Alfred's own, say) never starts a conversation;
                 # SE4-16: nor does one we posted as a person.
                 if raw.get("bot_id") or not raw.get("user") or not raw.get("text") or _ours_by_key(raw):
                     continue
@@ -1830,7 +1830,7 @@ LINK_REFUSED = "Couldn't add the Slack link in Jira. The description has it."
 
 ```python
         # D3-5: Jira readers see who ran it; SE4-8: and the thread it came from.
-        "description": adf(_described(payload), f"Created by {actor.name} from Revenact."),
+        "description": adf(_described(payload), f"Created by {actor.name} from Alfred."),
 ```
 
 with:
@@ -4778,7 +4778,7 @@ Co-Authored-By: Claude Opus 5.5 (1M context) <noreply@anthropic.com>"
 
 ---
 
-### Task 13: Send to Revenact never puts the Jira link in a shared channel
+### Task 13: Send to Alfred never puts the Jira link in a shared channel
 
 **Files:**
 - Modify: `services/connectors/providers/slack.py` (`channel_shared`), `services/agents/outside/tools.py` (`SlackTool.shared`), `services/agents/tests/outside_fakes.py` (`FakeSlack.shared`), `services/work/slack_actions.py` (`send_reply`)
@@ -4934,7 +4934,7 @@ Expected: PASS.
 
 ```bash
 git add services/connectors/providers/slack.py services/agents/outside/tools.py services/agents/tests/outside_fakes.py services/work/slack_actions.py services/work/tests/test_slack_message_actions.py
-git commit -m "fix(work): send to revenact never posts the jira link into a slack connect channel
+git commit -m "fix(work): send to alfred never posts the jira link into a slack connect channel
 
 Co-Authored-By: Claude Opus 5.5 (1M context) <noreply@anthropic.com>"
 ```
@@ -5200,6 +5200,6 @@ Hand-off (to the controller, not a PR): the head, the test count, the measured p
 
 ## Self-review
 
-1. **Spec coverage.** §5.1 when (an escalation or not; small talk none): SE4-2, Tasks 7, 9. §5.2 the decision (explicit request, statement, proposal; a bare mention never; the newest wins; checked by the platform): SE4-22, SE4-23, Tasks 7, 8, 9. §5.3 who the person is (Slack link, Slack email, a name, nobody with Change): SE4-24, Tasks 2, 8, 11. §5.4 no decision: `handler_for`, labelled: SE4-4, Task 9, and the frontend's words. §5.5 the four steps, run order, filed Ticket, `jira.assign` that skips, the to-do (owner when the person can't open it), the reply last as the accepter or the bot, the quote with its author and Change, the template: SE4-3 to SE4-5, SE4-13, SE4-27, Tasks 5, 6, 9, 11. §5.6 participants may accept, that bundle only, the privacy rule: SE4-25, SE4-26, Task 10. §5.7 `if_found`: SE4-9, SE4-10, Tasks 1, 6. §5.8 the reply's key and link, shared channels, `via_app`, Send to Revenact fail-closed: SE4-6, SE4-7, SE4-16, SE4-19, Tasks 2, 3, 13. §5.9 routing unchanged: SE4-14. §6 linked both ways: SE4-8, SE4-17, Tasks 1, 5, 12. §7 prompt: Task 7. §8 errors: the skip note (Task 6), "Choose who handles this" and "The thread named Faiz, but no member matches." (frontend, from `via`), the remote-link note (Task 5), shared channels (Tasks 3, 9, 13). §9 D4 tests: every case has a test above (Tasks 8 to 10 for the decision, the fallback and the participants). §11 live checks: contract §9; the frontend plan's last task. §16.2 items 1 to 10: Tasks 2 to 13; item 10 (no D3 needed): every test uses the one-channel connection.
+1. **Spec coverage.** §5.1 when (an escalation or not; small talk none): SE4-2, Tasks 7, 9. §5.2 the decision (explicit request, statement, proposal; a bare mention never; the newest wins; checked by the platform): SE4-22, SE4-23, Tasks 7, 8, 9. §5.3 who the person is (Slack link, Slack email, a name, nobody with Change): SE4-24, Tasks 2, 8, 11. §5.4 no decision: `handler_for`, labelled: SE4-4, Task 9, and the frontend's words. §5.5 the four steps, run order, filed Ticket, `jira.assign` that skips, the to-do (owner when the person can't open it), the reply last as the accepter or the bot, the quote with its author and Change, the template: SE4-3 to SE4-5, SE4-13, SE4-27, Tasks 5, 6, 9, 11. §5.6 participants may accept, that bundle only, the privacy rule: SE4-25, SE4-26, Task 10. §5.7 `if_found`: SE4-9, SE4-10, Tasks 1, 6. §5.8 the reply's key and link, shared channels, `via_app`, Send to Alfred fail-closed: SE4-6, SE4-7, SE4-16, SE4-19, Tasks 2, 3, 13. §5.9 routing unchanged: SE4-14. §6 linked both ways: SE4-8, SE4-17, Tasks 1, 5, 12. §7 prompt: Task 7. §8 errors: the skip note (Task 6), "Choose who handles this" and "The thread named Faiz, but no member matches." (frontend, from `via`), the remote-link note (Task 5), shared channels (Tasks 3, 9, 13). §9 D4 tests: every case has a test above (Tasks 8 to 10 for the decision, the fallback and the participants). §11 live checks: contract §9; the frontend plan's last task. §16.2 items 1 to 10: Tasks 2 to 13; item 10 (no D3 needed): every test uses the one-channel connection.
 2. **Placeholders.** Each code step holds its code. The measured pins (Tasks 9, 10, 12) start as `None` or "+1" on purpose, with the exact measuring step and the queries allowed; no step is conditional on what the code turns out to be.
 3. **Type consistency.** `Skipped(note, result=)` (Task 1) is what Task 6 raises; `BundleParticipant` (Task 1) is written by Task 9 and read by Task 10; `SlackConversation.people` (Task 1) is filled by Task 2 (`sync._people`) and read through `ctx.thread_slack["people"]` by Task 8; `ThreadAnswer.decision` (Task 7) is what `decision.read` (Task 8) checks; `Decision(by, quote, named, ts, user)` (Task 8) is stored by `escalation.stored` (Task 9) as `{by, by_id, quote, named, ts}` and shown by `escalation_block` (Task 11) as `{by, quote, named}`; `decision.participants` (Task 8) feeds Task 9's rows; `Kind.open_keys(payload, *, live=False)` (Task 1) is `slack_replies.open_keys` (Task 3); `ctx.escalation` (Task 2) is set by `intake_bundles.place` (Task 9) and read by Tasks 3, 5, 6; `escalation.who`, `template`, `Escalation` (Task 9) by Task 11; `bulk.participating` (Task 10) by `deciding._participant` and `participant_only`; `conversation_links.attach` / `tickets_for` / `record_of` (Task 12) by the story, `find_item` and the thread route.

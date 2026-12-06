@@ -1,4 +1,4 @@
-import { Bot, Building2, CreditCard, Database, Globe, Info, ListTodo, Package, Plug, SlidersHorizontal, Sparkles, Upload, User, Users, Webhook, Zap, type LucideIcon } from 'lucide-react';
+import { Bot, Building2, CreditCard, Database, Globe, HeartPulse, Info, ListTodo, Package, Plug, SlidersHorizontal, Sparkles, Upload, User, Users, Webhook, Zap, type LucideIcon } from 'lucide-react';
 import type { Capability } from '../../features/auth/authSlice';
 
 export interface WorkspaceSettingsTab {
@@ -55,6 +55,20 @@ export const WORKSPACE_SETTINGS_NAV: readonly WorkspaceSettingsGroup[] = [
       { label: 'Attributes', path: '/settings/data', icon: Database },
       { label: 'Defaults', path: '/settings/defaults', icon: SlidersHorizontal },
       { label: 'Products', path: '/settings/products', icon: Package },
+      {
+        // Under Data, not Automation: this decides what a health score *means*
+        // for this workspace, the same kind of decision as Attributes and
+        // Defaults. Deliberately not capability-gated — reads are open to
+        // every member (HRA-2), because a CSM has to be able to see why a
+        // customer scores what it does. The writes inside the page are gated.
+        label: 'Health scoring',
+        path: '/settings/health',
+        icon: HeartPulse,
+        tabs: [
+          { label: 'Organizations', path: '/settings/health/organizations' },
+          { label: 'Accounts', path: '/settings/health/accounts' },
+        ],
+      },
       { label: 'Imports', path: '/settings/entity-uploads', icon: Upload },
     ],
   },
@@ -146,9 +160,21 @@ export function settingsTabsFor(pathname: string, permissions: readonly Capabili
     .flatMap((group) => group.items)
     .find((entry) => entry.tabs && under(pathname, entry.path));
   if (!item?.tabs) return null;
+  // How many tabs the page *defines*, before permissions narrowed it. A page
+  // with one section shows no strip at all (a lone tab is a control that does
+  // nothing), but a page whose four tabs are down to one for this reader keeps
+  // its strip: there the row still says the page has sections and which one
+  // they are on, and hiding it would change an existing screen for a CSM as a
+  // side effect of a new page's layout.
+  const defines = DEFINED_TAB_COUNTS.get(item.path) ?? item.tabs.length;
   const tabs = [...item.tabs];
   const current = tabs
     .filter((tab) => under(pathname, tab.path))
     .sort((a, b) => b.path.length - a.path.length)[0]?.path ?? tabs[0].path;
-  return { item, tabs, current };
+  return { item, tabs, current, defines };
 }
+
+/** `path -> how many tabs that page declares`, read once from the nav. */
+const DEFINED_TAB_COUNTS = new Map(
+  ITEMS.filter((item) => item.tabs).map((item) => [item.path, item.tabs!.length]),
+);

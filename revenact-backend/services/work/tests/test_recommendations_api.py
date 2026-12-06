@@ -280,6 +280,6 @@ class DefaultsTests(RecommendFixture):
     def test_the_description_lists_the_facts(self):
         self.assertEqual(
             describe(["Renews in 9 days", "Renewal date 6 Nov"]),
-            "Recommended by Revenact:\n- Renews in 9 days\n- Renewal date 6 Nov",
+            "Recommended by Alfred:\n- Renews in 9 days\n- Renewal date 6 Nov",
         )
         self.assertEqual(describe([]), "")

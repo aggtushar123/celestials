@@ -80,7 +80,7 @@ class JiraCommentTests(OutsideFixture):
         self.assertEqual(comment["issue"], "SUP-12")
         self.assertIn(BODY, comment["text"])
         self.assertIn(
-            f"Posted by {self.csm.name} from Revenact · ref b{bundle.pk}-s{step.pk}.",
+            f"Posted by {self.csm.name} from Alfred · ref b{bundle.pk}-s{step.pk}.",
             comment["text"],
         )
         url = f"https://acme.atlassian.net/browse/SUP-12?focusedCommentId={comment['id']}"

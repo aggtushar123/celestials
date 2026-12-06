@@ -17,9 +17,9 @@
 
 These replace the spec's first draft of §2:
 
-1. **Drafts live in Revenact.**
+1. **Drafts live in Alfred.**
    - No provider can hold a draft. Gmail is connected read and send only, Microsoft `Mail.Read`/`Mail.Send`, IMAP has no APPEND, and no ticket connector writes back.
-   - So a draft is a Revenact row (`ReplyDraft`). Mail drafts are listed in Communications' Drafts, with Edit, Send and Discard. Send uses today's send path.
+   - So a draft is an Alfred row (`ReplyDraft`). Mail drafts are listed in Communications' Drafts, with Edit, Send and Discard. Send uses today's send path.
    - A ticket draft is shown on its ticket. A person copies it into the source system and marks it sent.
    - A later "two-way connectors" round will sync drafts into the real mailbox and send ticket replies.
 2. **Only source readers see a draft reply.**
@@ -147,7 +147,7 @@ Every other delivery 1 kind is unchanged. A fresh workspace is still all `"ask"`
   - Copilot's `GET/POST /copilot/conversations/<id>/session/decisions/` and session close keep their `proposals` shape unchanged.
 - **The Ops agent's figures read without `DISTINCT`.** The forecast's counted opportunities and risks, activity tracking's inbound and tasks, and the support count use `id IN` subqueries, with query-shape tests. There is no API change.
 - **A reply threads on its original.**
-  - When Revenact sends a reply (the Communications reply and a draft's Send), the filed sent email takes the original's `thread_id` when the provider returns none. Microsoft and IMAP both return none.
+  - When Alfred sends a reply (the Communications reply and a draft's Send), the filed sent email takes the original's `thread_id` when the provider returns none. Microsoft and IMAP both return none.
   - So the reply clears the original from the queue's "replies owed".
   - It is also sent with `In-Reply-To` and `References` headers when the original's `provider_message_id` looks like a Message-ID (IMAP).
 
@@ -183,7 +183,7 @@ Every other delivery 1 kind is unchanged. A fresh workspace is still all `"ask"`
 **Fields:**
 - **`channel`** is `email` or `ticket`.
 - **`status`** is `open` or `sent`. A discarded draft no longer exists.
-- **`source` for a ticket:** `{"kind": "ticket", "id": 55, "number": "TKT-1042", "title": "Export fails", "external_url": "https://...", "source_name": "Zendesk"}`. `external_url` and `source_name` are `null` for a ticket raised in Revenact.
+- **`source` for a ticket:** `{"kind": "ticket", "id": 55, "number": "TKT-1042", "title": "Export fails", "external_url": "https://...", "source_name": "Zendesk"}`. `external_url` and `source_name` are `null` for a ticket raised in Alfred.
 - **`to` and `subject`** are `null` on a ticket draft.
 - **`edited`** is true once the body or subject differs from what the agent wrote.
 - **`can_edit`** is true only for the draft's owner while it is open. Every write below is owner-only.

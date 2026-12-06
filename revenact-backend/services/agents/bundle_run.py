@@ -74,7 +74,7 @@ def cant_run_step(step):
 
 
 def _name(user):
-    return "Revenact" if user is None else user.name
+    return "Alfred" if user is None else user.name
 
 
 def ran_sentence(bundle, now):
@@ -103,7 +103,7 @@ def conflict(bundle, reader, now):
                 .values_list("decided_by__name", flat=True)
                 .first()
             )
-        body = {"code": "BUNDLE_REJECTED", "detail": f"{rejecter or 'Revenact'} rejected this."}
+        body = {"code": "BUNDLE_REJECTED", "detail": f"{rejecter or 'Alfred'} rejected this."}
     elif bundle.status == B.EXPIRED:
         reason = (
             bundle.steps.exclude(expired_reason="").values_list("expired_reason", flat=True).first()

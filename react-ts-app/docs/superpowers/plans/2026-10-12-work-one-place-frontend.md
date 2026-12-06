@@ -1221,8 +1221,8 @@ export function taskRow(task: TaskDetail): TaskRow {
 function fromOf(task: TaskDetail): FeedFrom {
   if (task.source === 'agent') return { type: 'agent', label: 'AI agent' };
   if (task.source === 'rule') return { type: 'rule', label: 'A rule' };
-  if (task.source === 'recommendation') return { type: 'revenact', label: 'Revenact' };
-  return task.created_by ? { type: 'person', label: task.created_by.name } : { type: 'revenact', label: 'Revenact' };
+  if (task.source === 'recommendation') return { type: 'revenact', label: 'Alfred' };
+  return task.created_by ? { type: 'person', label: task.created_by.name } : { type: 'revenact', label: 'Alfred' };
 }
 
 /** A task or to-do as the feed lists it (contract §2.2). */
@@ -1251,7 +1251,7 @@ export function suggestionItem(row: RecommendationRow): SuggestionFeedItem {
     id: row.id,
     title: row.title,
     record: row.record ? { type: row.record.kind, id: row.record.id, name: row.record.name } : null,
-    from: { type: 'revenact', label: 'Revenact' },
+    from: { type: 'revenact', label: 'Alfred' },
     at: row.created_at,
     actions: ['add', 'assign', 'dismiss'],
     detail: row,
@@ -2396,7 +2396,7 @@ describe('FeedRow and the suggestion row (spec §5 rows)', () => {
     const p = props({});
     renderPage(<ul><FeedRow {...p} /></ul>, '/work/mine');
     const article = screen.getByRole('article', { name: "Prepare Pizza Hut's renewal" });
-    expect(article.querySelector('[data-part="meta"]')).toHaveTextContent('Pizza Hut · Revenact');
+    expect(article.querySelector('[data-part="meta"]')).toHaveTextContent('Pizza Hut · Alfred');
     expect(within(article).getByText('Renews in 9 days')).toBeInTheDocument();
     await userEvent.dblClick(within(article).getByRole('button', { name: 'Add to my work' }));
     await vi.waitFor(() => expect(p.onSettled).toHaveBeenCalledTimes(1));
@@ -2601,7 +2601,7 @@ export function FeedSuggestionRow({
 }
 ```
 
-(`taskLink(id)` returns `{ to, state }`; spreading it into `link` gives `{ label, to, state }`. The row's meta shows "Revenact" from `from.label`; the recommendation's kind is in its title already.)
+(`taskLink(id)` returns `{ to, state }`; spreading it into `link` gives `{ label, to, state }`. The row's meta shows "Alfred" from `from.label`; the recommendation's kind is in its title already.)
 
 - [ ] **Step 4: Write the dispatcher**
 
@@ -4045,10 +4045,10 @@ describe('Work: a member works their day on My work', () => {
 
 2. In "a manager reads the team": `stubWork(...)` becomes `stubFeed(...)` with the same options and `renderWork('/work/today', …)` becomes `renderWork('/work/mine', …)`.
 3. In "Work at phone width": `stubWork()` becomes `stubFeed()`, the URL `/work/mine?task=41`, and the last line asserts the quick-add instead: `expect(screen.getByRole('button', { name: 'Add', hidden: true })).toHaveClass('min-h-11');`.
-4. Replace `describe('Work: a manager decides what Revenact recommends', …)` with:
+4. Replace `describe('Work: a manager decides what Alfred recommends', …)` with:
 
 ```tsx
-describe('Work: a member decides what Revenact suggests', () => {
+describe('Work: a member decides what Alfred suggests', () => {
   it('adds one to their work, finds it in This week, and dismisses another for a reason of its own', { timeout: 30000 }, async () => {
     const { spy } = stubFeed();
     renderWork('/work/recommended', { nav: true });
@@ -4070,7 +4070,7 @@ describe('Work: a member decides what Revenact suggests', () => {
     await userEvent.click(screen.getByRole('button', { name: 'All' }));
     const week = await screen.findByRole('region', { name: 'This week 3' });
     expect(within(week).getByRole('link', { name: "Prepare Pizza Hut's renewal" })).toBeInTheDocument();
-    expect(week).toHaveTextContent('Recommended by Revenact');
+    expect(week).toHaveTextContent('Recommended by Alfred');
     expect(screen.queryByRole('region', { name: /^Suggested/ })).toBeNull();
   });
 });

@@ -65,7 +65,7 @@ class DraftReadTests(DraftsApiFixture):
         # Mail is owner-only (2026-10-17): Carl's manager doesn't read it...
         for outsider in (self.mona, self.admin, self.other, self.stranger):
             self.assertEqual(self.get(outsider, url).status_code, 404, outsider.name)
-        # ...nor once Carl adds the email to Revenact: his unsent reply stays his.
+        # ...nor once Carl adds the email to Alfred: his unsent reply stays his.
         share(self.mail)
         self.assertEqual(self.get(self.mona, url).status_code, 404)
 

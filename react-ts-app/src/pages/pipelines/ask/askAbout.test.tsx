@@ -10,8 +10,8 @@ import { stubPipelinesAsk } from './testPipelinesAsk';
 // PipelinesAskLayout, the real rail and sheet, store and router; fetch
 // answers the book and the Copilot (feat/pipelines-ask, #79). Opening an
 // item or card narrows nothing (plan Decision 8); only this button focuses.
-const rail = () => screen.getByRole('complementary', { name: 'Ask Revenact' });
-const composer = () => screen.getByPlaceholderText('Ask Revenact') as HTMLInputElement;
+const rail = () => screen.getByRole('complementary', { name: 'Ask Alfred' });
+const composer = () => screen.getByPlaceholderText('Ask Alfred') as HTMLInputElement;
 const kinds = () => screen.getByRole('group', { name: 'Opportunities or risks' });
 const LIST = { surface: 'pipelines', kind: 'opportunities', view: 'list', filters: {} };
 
@@ -56,7 +56,7 @@ describe('Ask about this on Pipelines', () => {
   it('opens the rail below xl with the question about a Board card', async () => {
     const { copilot } = stubPipelinesAsk();
     renderPipelines('/pipelines/board?kind=risks', { ask: true, width: 1100 });
-    expect(screen.queryByRole('complementary', { name: 'Ask Revenact' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('complementary', { name: 'Ask Alfred' })).not.toBeInTheDocument();
     await userEvent.click(await screen.findByRole('button', { name: 'Ask about this: Admin left' }));
     expect(await within(rail()).findByText('Pipelines · Risks · This risk')).toBeInTheDocument();
     expect(composer()).toHaveValue('What should I know about this risk?');
@@ -69,9 +69,9 @@ describe('Ask about this on Pipelines', () => {
     stubPipelinesAsk();
     renderPipelines('/pipelines/list', { ask: true, width: 375 });
     await userEvent.click(await screen.findByRole('button', { name: 'Ask about this: Globex uplift' }));
-    const sheet = await screen.findByRole('dialog', { name: 'Ask Revenact' });
+    const sheet = await screen.findByRole('dialog', { name: 'Ask Alfred' });
     expect(within(sheet).getByText('Pipelines · Opportunities · This opportunity')).toBeInTheDocument();
-    expect(within(sheet).getByPlaceholderText('Ask Revenact')).toHaveValue('What should I know about this opportunity?');
+    expect(within(sheet).getByPlaceholderText('Ask Alfred')).toHaveValue('What should I know about this opportunity?');
   });
 
   it('drops an unsent focus and its untouched question when the kind changes', async () => {

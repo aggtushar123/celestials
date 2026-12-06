@@ -1,8 +1,8 @@
 ---
-description: Backend schema reference — every model, field, relation, constraint and visibility rule in the Revenact database.
+description: Backend schema reference — every model, field, relation, constraint and visibility rule in the Alfred database.
 ---
 
-# Revenact — Backend Schema
+# Alfred — Backend Schema
 
 Forty-six concrete models across fifteen Django apps, 148 migrations, PostgreSQL 16.
 Current as of 2026-09-18, read from `models.py` in every app.
@@ -186,6 +186,16 @@ One parent's health on one date: `captured_on`, `health_score`,
 parent per date; indexed on `(parent, captured_on)`. Written monthly at the last
 completed month end.
 
+`rubric_version` (FK `health.RubricVersion`, null, **PROTECT**) names the scorecard
+that produced that row's score, so the trend chart can mark where a tenant changed
+how health is measured and a step in the line is explained rather than investigated.
+Null for every row written before scorecards were configurable — **not backfilled**,
+because nobody knows which scorecard scored last March, there were none then — for a
+tenant with no published scorecard (those score on the catalogue's shipped defaults),
+and always for an Account snapshot in this delivery. PROTECT rather than CASCADE or
+SET_NULL: a published version is the only explanation a historical score has, so
+deleting one is refused rather than silently unexplaining a year of history.
+
 ### `AIClassified` (abstract)
 Base of `Email`, `Ticket` and `Call`. Adds `sentiment` (positive, neutral,
 negative), `ai_area`, `ai_category`, `ai_subcategory`, `ai_classified_at` and
@@ -203,7 +213,7 @@ available in `taxonomy.py`.
 | `Activity` | `type` (11 kinds of thing we did), `occurred_at`, `links`, `watchers` |
 | `Email` | `subject`, `sender_name`, `recipient_name`, `body`, `sent_at`, `is_starred`, plus the sync set: `mailbox`, `mailbox_owner` (decides visibility), `direction`, `from_address`, `to_addresses`, `thread_id`, `provider_message_id`, `synced_at`. Unique per mailbox and provider message. Indexed on `(mailbox_owner, -sent_at)` |
 | `Task` | `title`, `description`, `assignee_name` (kept equal to `assignee.name`), `created_by`, `assignee`, `due_date`, `priority`, `status` (pending, in-progress, blocked, completed), `blocked_reason` (only while blocked; CheckConstraint), `source` (manual, plan, rule, recommendation, agent), `initiative` (links work to a decision), `plan`, `milestone` (a plan's work; services/plans). At most one of `customer`/`account` (`task_at_most_one_parent`); with neither it is a to-do, its creator's alone; `due_date` may be null only on a to-do (`task_dated_unless_todo`). Index `(assignee, status, due_date)` |
-| `TaskEvent` | A task's trail: `task` (CASCADE), `actor` (null = Revenact), `kind` (created, assigned, status, due_changed, edited, comment, recommended, nudged, escalated), `data` JSON, `body`, `created_at`; read only with its task |
+| `TaskEvent` | A task's trail: `task` (CASCADE), `actor` (null = Alfred), `kind` (created, assigned, status, due_changed, edited, comment, recommended, nudged, escalated), `data` JSON, `body`, `created_at`; read only with its task |
 | `Note` | `title`, `author_name`, `author` (decides visibility), `body`, `logged_at`, `links` |
 | `Ticket` | `ticket_number`, `title`, `status`, `priority`, `connector`, `department` (decides visibility), `opened_at`, `resolved_at`, external id and url, `requester_*`, `synced_at`. Unique per connector and external id |
 | `SlackConversation` (`customers`) | One Slack thread on exactly one customer or account (never a ticket; not AIClassified). It has no `organisation` column: the workspace is its customer's or account's. `customer` / `account` (cascade, one only), `connector` (SET_NULL), `department` (≤ 16), `channel` (≤ 32), `channel_name` (≤ 80), `thread_ts` (≤ 32), `title` (≤ 255), `messages` (JSON, at most 50, text cut at 3,000), `latest_reply`, `started_by` (FK User, SET_NULL), `started_by_name`, `started_by_email`, `url`, `last_message_at`, `matched_by` (channel, name, person, earlier), `external_shared`, `synced_at`, `created_at`, `updated_at`. Constraints `slack_conversation_one_parent` and `slack_conversation_once` (unique `(connector, thread_ts)` while the connector exists); indexes `slack_conversation_story` on (customer, last_message_at) and `slack_conversation_story_acct` on (account, last_message_at) |
@@ -387,6 +397,39 @@ The organisation page's Story (`services.organizations.story`) has no model eith
 visible accounts, each under its own record rule, plus `Question` and `AnomalyEvidence` for the Needs attention
 block.
 
+### `health`
+
+What a health score is **made of**, per tenant. Four tables in two pairs — a working
+definition an admin edits, and a frozen copy of each publish.
+
+- **`Rubric`** — one scorecard. `organisation`, `name`, `applies_to`
+  (`organization`|`account`; only Organizations are scored in this delivery),
+  `segment` (FK `segments.Segment`, null = the tenant's default), `priority`,
+  `is_archived`, `band_good_min` / `band_average_min`. Two unique constraints carry
+  the rules: one non-archived default per `(organisation, applies_to)`, and
+  `priority` unique among a tenant's live segment rubrics — ties have to break on an
+  explicit integer and never on a name or an id, so the integer is made a total order
+  and the database refuses a clash. A check constraint keeps `good_min > average_min`.
+- **`RubricComponent`** — the working definition, one row per enabled component.
+  `key` (a `services/health/catalogue.py` key, deliberately **no** `choices`: the
+  catalogue belongs to code and a key stored before an entry was retired must stay
+  readable rather than fatal), `weight` (any Decimal > 0, no required total),
+  `when_missing` (`exclude` | `zero` | `neutral`), `settings` (thresholds, validated
+  against the entry's own schema), `position`.
+- **`RubricVersion`** — a frozen publish. `number`, both bands, `note`,
+  `published_by`, `published_at`.
+- **`RubricVersionComponent`** — the components as frozen, plus a `label` the working
+  row does not carry: a published version keeps the names its components had the day
+  it was published, so renaming or retiring a catalogue entry never rewrites what an
+  old version said it measured.
+
+The two component tables share an abstract base, so a column added to one is added to
+both and publishing stays a plain copy. Cross-app FKs use Django's lazy string form
+(`"segments.Segment"`) because `customers` → `health` → `segments` → `customers` is
+circular at import time. A rubric with no version is a **draft** and never resolves.
+`services/health/catalogue.py` holds the ten things a scorecard can be made of and is
+code, not data — it gains entries with a deploy, never a migration.
+
 ### `accounts_portfolio`
 
 No model. `services.accounts_portfolio.book.load_portfolio` reads `Account` (with the account last-touch
@@ -460,7 +503,7 @@ its own record rule, and `Account.renewal_date` for Needs attention.
 
 | Model | Purpose |
 |---|---|
-| `McpToken` | One person's key for an agent that reads Revenact as them. Stored hashed, shown once, revocable. Every MCP tool runs under that person's own visibility |
+| `McpToken` | One person's key for an agent that reads Alfred as them. Stored hashed, shown once, revocable. Every MCP tool runs under that person's own visibility |
 
 ---
 
@@ -468,7 +511,7 @@ its own record rule, and `Account.renewal_date` for Needs attention.
 
 | Model | Purpose |
 |---|---|
-| `Recommendation` | A task Revenact recommends from a signal (renewal_due, health_drop, urgent_tickets, overdue_tasks, open_questions, anomaly, agent_action): `organisation`, `customer`, `account` (null), `title`, `why` JSON (facts, evidence), `proposal` (the legacy FK, kept), `agent_action` (agent_action kind only; one open per action), `suggested_assignee`, `recipient`, `status` (open, assigned, dismissed, expired), `dismiss_reason`, `dismiss_note`, `decided_by`, `decided_at`, `task` (OneToOne), `signal_value`. Partial uniques: one open per organisation, kind and customer (account null), one open per organisation, kind, customer and account (account set), neither for agent; one open per proposal (an expired one may sit beside it). `dismiss_reason` may be `retired` (set only by `work.0006_retire_recommendation_kinds`, which dismissed every open `overdue_tasks`, `open_questions` and `agent_action` row); those three kinds are no longer made. |
+| `Recommendation` | A task Alfred recommends from a signal (renewal_due, health_drop, urgent_tickets, overdue_tasks, open_questions, anomaly, agent_action): `organisation`, `customer`, `account` (null), `title`, `why` JSON (facts, evidence), `proposal` (the legacy FK, kept), `agent_action` (agent_action kind only; one open per action), `suggested_assignee`, `recipient`, `status` (open, assigned, dismissed, expired), `dismiss_reason`, `dismiss_note`, `decided_by`, `decided_at`, `task` (OneToOne), `signal_value`. Partial uniques: one open per organisation, kind and customer (account null), one open per organisation, kind, customer and account (account set), neither for agent; one open per proposal (an expired one may sit beside it). `dismiss_reason` may be `retired` (set only by `work.0006_retire_recommendation_kinds`, which dismissed every open `overdue_tasks`, `open_questions` and `agent_action` row); those three kinds are no longer made. |
 | `WorkSettings` | One per organisation, made lazily: `recommend_to` (manager, owner), `sources` JSON (per kind: on or off and its threshold), `dismiss_cooldown_days`, and (delivery 3) `timezone` (IANA name, default UTC), `working_days` (weekday numbers 0 Monday to 6 Sunday, default 0-4), `escalate_after_days` (1-30, default 2), `digest_enabled` (default true), `digest_hour` (0-23 local, default 8). `email_ready` is computed from `EMAIL_BACKEND`, not stored |
 | `DigestSend` | One row per person per workspace-local date (`user`, `local_date`, `status` pending, sent, empty, failed; unique on user and date), inserted as pending before anything is sent so a day's digest goes at most once |
 
@@ -654,7 +697,7 @@ person. Named downside in Brain prompts is counted as the reader.
 
 | Migration | Change |
 |---|---|
-| `customers 0065_email_shared` | `Email.shared_at` (when its owner added it to Revenact), `Email.shared_by` (SET_NULL). Existing rows start unshared: mail is its owner's until shared |
+| `customers 0065_email_shared` | `Email.shared_at` (when its owner added it to Alfred), `Email.shared_by` (SET_NULL). Existing rows start unshared: mail is its owner's until shared |
 
 ## Email agent (2026-10-17): migrations
 
@@ -666,7 +709,7 @@ person. Named downside in Brain prompts is counted as the reader.
 
 ## Slack bundles (2026-10-17): migrations
 
-"Send to Revenact" becomes an agent bundle: after the Work card is made, the per-minute tick proposes a bundle of steps on the one record the message is about, read and run by the person who sent it alone.
+"Send to Alfred" becomes an agent bundle: after the Work card is made, the per-minute tick proposes a bundle of steps on the one record the message is about, read and run by the person who sent it alone.
 
 | Migration | Change |
 |---|---|

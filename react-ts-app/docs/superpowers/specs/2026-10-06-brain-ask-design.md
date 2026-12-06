@@ -1,4 +1,4 @@
-# Ask Revenact on the Brain
+# Ask Alfred on the Brain
 
 The owner approved this design on 2026-10-06, as the delivery after the Brain UI (#117). It adds the same Ask rail as Organizations, Accounts and Pipelines to the four Brain tabs. Answers are grounded in the current tab and scope.
 

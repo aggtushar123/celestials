@@ -60,7 +60,7 @@ def inbound(
 
 
 def share(email):
-    """Its owner adds `email` to Revenact: mail is owner-only (2026-10-17)
+    """Its owner adds `email` to Alfred: mail is owner-only (2026-10-17)
     until then, and readable by whoever opens its record after."""
     Email.objects.filter(pk=email.pk).update(shared_at=timezone.now())
     email.refresh_from_db()

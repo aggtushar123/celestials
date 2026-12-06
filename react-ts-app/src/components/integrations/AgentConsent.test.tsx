@@ -18,7 +18,7 @@ describe('The email agent consent (off by default)', () => {
     render(<Provider store={configureStore({ reducer: rootReducer })}><AgentConsent on={false} /></Provider>);
     const toggle = screen.getByRole('switch', { name: 'Suggest tasks and meetings from what I send colleagues' });
     expect(toggle).toHaveAttribute('aria-checked', 'false');
-    expect(toggle).toHaveAccessibleDescription(/Mail between colleagues is never kept in Revenact/);
+    expect(toggle).toHaveAccessibleDescription(/Mail between colleagues is never kept in Alfred/);
     await userEvent.click(toggle);
     await waitFor(() => expect(toggle).toHaveAttribute('aria-checked', 'true'));
     const patch = calls.find((c) => c.init?.method === 'PATCH');

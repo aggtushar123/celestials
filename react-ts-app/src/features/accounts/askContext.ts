@@ -14,7 +14,7 @@ import { parseAccountId } from './accountPageParams';
 import { ACCOUNT_PARAMS } from './portfolioParams';
 import type { AccountFilterOptions } from './portfolioTypes';
 
-// Ask Revenact on Accounts (spec 2026-09-29 §3): the context a question
+// Ask Alfred on Accounts (spec 2026-09-29 §3): the context a question
 // carries, its live chip, and the page a History pick reopens.
 
 const SEPARATOR = ' · ';

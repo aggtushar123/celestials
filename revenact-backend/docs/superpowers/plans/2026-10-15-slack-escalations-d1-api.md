@@ -268,8 +268,8 @@ classifying conversations.
 
 - Settings › Connections › the Slack connection "Slack" (id 7) › **Choose its customer**: leave it
   on "Any customer the message names" for the live checks.
-- After the merge and `migrate`: delete the QA contacts `faiz.jamal10@gmail.com` (Globex (QA)) and
-  `jeshsanghvi20@gmail.com` (Initech (QA)), added only for the old poster-email rule.
+- After the merge and `migrate`: delete the QA contacts `qa-contact-1@example.com` (Globex (QA)) and
+  `qa-contact-2@example.com` (Initech (QA)), added only for the old poster-email rule.
 - **LC-D1a** After `migrate`, SL-15357099 shows under Globex (QA) › Story › Conversations as a Slack
   thread, not under Tickets; bundle 23 still opens in Work.
 - **LC-D1b** Faiz posts "Initech's login is broken" in `#all-alfiee`; after a sync it is filed under

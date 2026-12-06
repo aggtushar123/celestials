@@ -25,7 +25,7 @@ from django.utils import timezone
 from services.customers.models import Task
 from services.customers.scoping import can_open
 
-from . import proposal_notice
+from . import drop_alerts, proposal_notice
 from . import sources as signal_sources
 from .clock import start_of_day, today_for
 from .models import LIVE_KINDS, Recommendation
@@ -76,7 +76,8 @@ def held_back(last, signal, params, cooldown_days, now):
     """An earlier decision on the same record (`last`, its latest assignment
     or dismissal, from `last_decisions`) holds a new recommendation back: an
     assignment while its task is open; then any assignment or dismissal for
-    `cooldown_days`, unless the signal has since got worse."""
+    `cooldown_days`, unless the signal has since got worse or something
+    new has happened since (`Signal.fresh_at`)."""
     if last is None:
         return False
     if (
@@ -87,6 +88,8 @@ def held_back(last, signal, params, cooldown_days, now):
         return True
     if last.decided_at is None or last.decided_at < now - timedelta(days=cooldown_days):
         return False
+    if signal.fresh_at is not None and signal.fresh_at > last.decided_at:
+        return False  # something new has happened since that decision
     return not worse(signal.kind, signal.value, last.signal_value, params)
 
 
@@ -123,15 +126,25 @@ def _lost_the_insert(exc):
     return getattr(diag, "constraint_name", None) in ONE_OPEN
 
 
-def _apply(organisation, kind, signals, params, prefs, router, now, result):
+def _in_scope(rec, only):
+    if only is None:
+        return True
+    if rec.account_id is not None:
+        return rec.account_id in only["accounts"]
+    return rec.customer_id in only["customers"]
+
+
+def _apply(organisation, kind, signals, params, prefs, router, now, result, only=None):
     """Upsert `kind`'s signals and expire its open ones that stopped.
     Returns what is news to its recipient: the recommendations it made and
-    the open ones it re-routed to someone new."""
+    the open ones it re-routed to someone new. With `only` (the book's),
+    open ones on other records are left alone: nothing looked at them."""
     open_now = {
         _key(rec): rec
         for rec in Recommendation.objects.filter(
             organisation=organisation, kind=kind, status=S.OPEN
         )
+        if _in_scope(rec, only)
     }
     decisions = last_decisions(organisation, kind, signals)
     seen, news = set(), []
@@ -197,13 +210,18 @@ def _apply(organisation, kind, signals, params, prefs, router, now, result):
     return news
 
 
-def refresh(organisation, *, today, now=None, actor=None, kinds=None):
+def refresh(organisation, *, today, now=None, actor=None, kinds=None, only=None):
     """One pass over `organisation`. See the module. `actor`, the person who
-    ran it (Run now), is never told about it."""
+    ran it (Run now), is never told about it. `only`
+    (`{"customers": {pk}, "accounts": {pk}}`) is the `health` tick's pass
+    over the records it has just re-scored: health drops alone, and nothing
+    about any other record is made, refreshed or expired."""
     now = now or timezone.now()
     prefs = settings_for(organisation)
     params = effective_sources(prefs)
-    book = signal_sources.load_book(organisation, today=today, now=now)
+    if only is not None:
+        kinds = (K.HEALTH_DROP,)
+    book = signal_sources.load_book(organisation, today=today, now=now, only=only)
     router = Router.for_book(book, prefs.recommend_to)
     result, news = RefreshResult(), []
     for kind in kinds or LIVE_KINDS:
@@ -213,7 +231,9 @@ def refresh(organisation, *, today, now=None, actor=None, kinds=None):
                 found = []
                 if params[kind]["enabled"]:
                     found = signal_sources.SOURCES[kind](book, params[kind])
-                made = _apply(organisation, kind, found, params[kind], prefs, router, now, part)
+                made = _apply(
+                    organisation, kind, found, params[kind], prefs, router, now, part, only
+                )
         except Exception as exc:  # noqa: BLE001 - one source never stops the others
             logger.warning(
                 "work recommendations: %s failed for organisation %s: %s",
@@ -225,8 +245,13 @@ def refresh(organisation, *, today, now=None, actor=None, kinds=None):
             continue
         result.add(part)
         news += made
+    # A health drop is told at once and by name (drop_alerts); the rest are
+    # counted into one notice a day.
+    drops = [rec for rec in news if rec.kind == K.HEALTH_DROP]
     try:
-        result.notified = notify_waiting(news, today=today, actor=actor)
+        result.notified = drop_alerts.announce(drops, actor=actor) + notify_waiting(
+            [rec for rec in news if rec.kind != K.HEALTH_DROP], today=today, actor=actor
+        )
     except Exception as exc:  # noqa: BLE001 - the recommendations are made either way
         logger.warning(
             "work recommendations: the notice failed for organisation %s: %s",
@@ -234,6 +259,8 @@ def refresh(organisation, *, today, now=None, actor=None, kinds=None):
             type(exc).__name__,
         )
         result.failed.append(WAITING)
+    if only is not None:
+        return result
     try:
         with transaction.atomic():
             proposal_notice.notify_proposals(organisation, today=today, now=now, actor=actor)
@@ -289,7 +316,7 @@ def waiting_message(recipient, recs):
         and can_open(recipient, recs[0].record)
         and (recs[0].agent_action_id is None or may_read_source(recipient, recs[0].agent_action))
     ):
-        return f"Revenact recommends “{recs[0].title}”."[:500]
+        return f"Alfred recommends “{recs[0].title}”."[:500]
     whose = "you" if all(r.suggested_assignee_id == recipient.pk for r in recs) else "your team"
     return f"{signal_sources.plural(len(recs), 'task')} recommended for {whose}."
 

@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Finish Gmail, Outlook, Jira and Slack as agent tools: a new `jira.comment` step (internal, found again by its ref on Retry); Outlook replies threaded through Graph's reply and signed with a signature the person writes in Revenact; the Gmail signature kept whole in edited drafts and added to sends that skip a draft; and every D3 leftover (the pick lists' 404, an unreadable refusal body, the assign lookup's outcome, `needs: "reconnect"`, a demoted admin's OAuth refusal audited, a found reply's `threaded`, the `API_CONTRACTS.md` comment).
+**Goal:** Finish Gmail, Outlook, Jira and Slack as agent tools: a new `jira.comment` step (internal, found again by its ref on Retry); Outlook replies threaded through Graph's reply and signed with a signature the person writes in Alfred; the Gmail signature kept whole in edited drafts and added to sends that skip a draft; and every D3 leftover (the pick lists' 404, an unreadable refusal body, the assign lookup's outcome, `needs: "reconnect"`, a demoted admin's OAuth refusal audited, a found reply's `threaded`, the `API_CONTRACTS.md` comment).
 
 **Architecture:** No new app. The new kind lives in `services/agents/actions/jira_comments.py` like its siblings and talks to Jira only through the outside facade (`services/agents/outside/tools.py` gains `JiraTool.comment` / `find_comment`), which calls two new `JiraProvider` methods. Outlook threading is inside `MicrosoftProvider.send` (a Message-ID lookup, then Graph's `reply`, falling back to `sendMail`), switched on by `sync.send_via_provider`. Signatures have one home, `services/mail/signing.py`, used by the agent reply, every send that skips a draft, and the mailbox's new `PATCH`. The Gmail draft fix is one function in `services/mail/html.py` called from `drafts.clean`.
 
@@ -449,7 +449,7 @@ Append to `JiraActionTests` in `services/connectors/tests/test_jira_actions.py` 
 ```python
 def test_a_comment_is_internal_and_found_by_its_marker(self):
     # Round 2 D1 contract §2, R2D1-3, R2D1-4.
-    body = adf("Seen on Chrome too.", "Posted by Carl CSM from Revenact · ref b12-s41.")
+    body = adf("Seen on Chrome too.", "Posted by Carl CSM from Alfred · ref b12-s41.")
     comment = self.jira.add_comment(CONFIG, CREDS, "SUP-12", body=body)
     method, path, _, sent = self.api.calls[-1]
     self.assertEqual((method, path), ("POST", "/rest/api/3/issue/SUP-12/comment"))
@@ -849,7 +849,7 @@ class JiraCommentTests(OutsideFixture):
         self.assertEqual(comment["issue"], "SUP-12")
         self.assertIn(BODY, comment["text"])
         self.assertIn(
-            f"Posted by {self.csm.name} from Revenact · ref b{bundle.pk}-s{step.pk}.",
+            f"Posted by {self.csm.name} from Alfred · ref b{bundle.pk}-s{step.pk}.",
             comment["text"],
         )
         url = f"https://acme.atlassian.net/browse/SUP-12?focusedCommentId={comment['id']}"
@@ -1144,7 +1144,7 @@ def apply(action, actor, **_):
         )
         if found is not None:
             return _done(found, attempt)
-    body = adf(payload["body"], f"Posted by {actor.name} from Revenact · {marker(action)}.")
+    body = adf(payload["body"], f"Posted by {actor.name} from Alfred · {marker(action)}.")
     try:
         made = tool.comment(connector, issue=issue, body=body)
     except tools.Unconfirmed as exc:
@@ -1881,7 +1881,7 @@ Create `services/mail/tests/test_signing.py`:
 
 ```python
 """Signatures (agent bundles round 2 D1 contract R2D1-15, R2D1-17): Gmail's
-send-as signature in HTML and text, an Outlook signature written in Revenact
+send-as signature in HTML and text, an Outlook signature written in Alfred
 in text, nothing for IMAP, nothing twice. Gmail and Graph are fakes."""
 
 from datetime import timedelta
@@ -1999,7 +1999,7 @@ Create `services/mail/signing.py`:
 ```python
 """A person's signature on a send (agent bundles round 2 D1 contract R2D1-15
 to R2D1-17). Gmail's is read from Gmail (send_as) and goes out in HTML and
-text; an Outlook mailbox's is written by its owner in Revenact (Graph has no
+text; an Outlook mailbox's is written by its owner in Alfred (Graph has no
 signature API) and goes out in text; IMAP has none in round 2. A text that
 already carries a "-- " signature (a mirrored draft) is never signed twice.
 A draft carries its own signature block from when it was made (Gmail D3
@@ -2173,7 +2173,7 @@ class MailboxSignatureTests(GmailFixture):
                 409,
                 {
                     "code": "SIGNATURE_IN_GMAIL",
-                    "detail": "Change your signature in Gmail. Revenact uses it from there.",
+                    "detail": "Change your signature in Gmail. Alfred uses it from there.",
                 },
             ),
         )
@@ -2238,7 +2238,7 @@ def patch(self, request):
         return Response(
             {
                 "code": "SIGNATURE_IN_GMAIL",
-                "detail": "Change your signature in Gmail. Revenact uses it from there.",
+                "detail": "Change your signature in Gmail. Alfred uses it from there.",
             },
             status=status.HTTP_409_CONFLICT,
         )
@@ -2307,7 +2307,7 @@ class RestoreSignatureTests(SimpleTestCase):
 Create `services/mail/tests/test_draft_signature.py`:
 
 ```python
-"""A Gmail draft edited in Revenact keeps its signature whole (agent bundles
+"""A Gmail draft edited in Alfred keeps its signature whole (agent bundles
 round 2 D1 contract R2D1-16): the block the editor reduced to text is put
 back from the mailbox's Gmail signature. Gmail is a fake."""
 
@@ -2478,7 +2478,7 @@ confirm", and his Retry finds the comment by its ref and posts nothing more.
 History links to the issue and the comment.
 
 Journey 2 (Outlook): Carl's mailbox is Outlook. He writes a signature in
-Revenact and answers a customer from Communications: the reply goes through
+Alfred and answers a customer from Communications: the reply goes through
 Graph's reply (threaded) and ends with his signature."""
 
 import json

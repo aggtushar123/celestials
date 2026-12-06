@@ -107,7 +107,13 @@ class Connector(models.Model):
         default="",
         help_text='What the last pass did, e.g. "3 new, 2 updated, 1 without a matching account".',
     )
-    #: What the tool says Revenact may do (agent bundles D3 §1.1): Slack's bot
+    #: Live health, delivery 4 (`push.py`): the source calls us when a ticket
+    #: changes. The push secret itself is in `credentials`.
+    push_enabled = models.BooleanField(default=False)
+    last_push_at = models.DateTimeField(null=True, blank=True)
+    #: A push arrived while a sync was running and has not been acted on yet.
+    sync_requested_at = models.DateTimeField(null=True, blank=True)
+    #: What the tool says Alfred may do (agent bundles D3 §1.1): Slack's bot
     #: scopes, Jira's project permissions found by the last check.
     granted_scopes = models.JSONField(default=list, blank=True)
     #: "Allow agents to act" (D3-9): an admin's switch; Can act also needs the grant.
@@ -224,6 +230,9 @@ class JiraLink(models.Model):
     linked_at = models.DateTimeField(auto_now_add=True)
     refreshed_at = models.DateTimeField(null=True, blank=True)
     lost_at = models.DateTimeField(null=True, blank=True)
+    #: When `name` and `email` were last read from Atlassian (blank: at
+    #: `linked_at`). Reported to Atlassian's personal data reporting API.
+    profile_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         constraints = [

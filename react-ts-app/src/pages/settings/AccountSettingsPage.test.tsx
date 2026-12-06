@@ -107,7 +107,7 @@ describe('Account settings', () => {
   it('enrols an authenticator app and shows the recovery codes once', async () => {
     const fetchMock = vi.fn(async (url: string) => {
       if (String(url).includes('/mfa/setup/')) {
-        return jsonResponse(200, { secret: 'JBSWY3DPEHPK3PXP', otpauth_uri: 'otpauth://totp/Revenact:alice%40acme.io?secret=JBSWY3DPEHPK3PXP&issuer=Revenact' });
+        return jsonResponse(200, { secret: 'JBSWY3DPEHPK3PXP', otpauth_uri: 'otpauth://totp/Alfred:alice%40acme.io?secret=JBSWY3DPEHPK3PXP&issuer=Alfred' });
       }
       if (String(url).includes('/mfa/confirm/')) {
         return jsonResponse(200, { recovery_codes: ['abcde-fghjk', 'mnpqr-stuvw'] });

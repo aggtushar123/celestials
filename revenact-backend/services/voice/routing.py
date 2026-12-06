@@ -1,0 +1,9 @@
+"""WebSocket routing for spoken sessions, mounted in config/asgi.py."""
+
+from django.urls import re_path
+
+from . import consumers
+
+websocket_urlpatterns = [
+    re_path(r"^ws/voice/$", consumers.VoiceConsumer.as_asgi()),
+]

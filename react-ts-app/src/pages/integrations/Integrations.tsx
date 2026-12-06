@@ -10,7 +10,7 @@ import { SlackAccountRow } from '../../components/integrations/SlackAccountRow';
 import { JiraAccountRow } from '../../components/integrations/JiraAccountRow';
 import { WorkspaceToolRow } from '../../components/integrations/WorkspaceToolRow';
 import { ConnectionPart } from '../../components/integrations/ConnectionRow';
-import { PROVIDER_LOGOS } from '../../components/integrations/providerLogos';
+import { OUTLOOK_LOGO, PROVIDER_LOGOS } from '../../components/integrations/providerLogos';
 import { ConfirmDialog } from '../../components/organizations/ConfirmDialog';
 import { FORM_ALERT, FORM_OK, SettingsCard, SettingsFrame, TYPE } from '../../components/ui';
 import { settingsTitle } from '../settings/workspaceSettingsNav';
@@ -27,6 +27,11 @@ export function Integrations() {
   const dispatch = useAppDispatch();
   const canManage = useCapability('manage_integrations');
   const { items, error, saveError } = useAppSelector((s) => s.connectors);
+  // Outlook's card when this deployment offers Microsoft sign-in, or the
+  // person's mailbox is already Outlook.
+  const outlookOffered = useAppSelector(
+    (s) => (s.mail?.providers ?? []).some((p) => p.key === 'microsoft' && p.uses_oauth) || s.mail?.connection?.provider === 'microsoft',
+  );
   // The one confirm on screen: a disconnect (credentials removed) or a
   // disable (sync stops until enabled again). Never a native dialog.
   const [confirming, setConfirming] = useState<{ kind: 'disconnect' | 'disable'; connector: Connector } | null>(null);
@@ -69,6 +74,14 @@ export function Integrations() {
             <GmailAccountRow />
           </ConnectionPart>
         </SettingsCard>
+
+        {outlookOffered ? (
+          <SettingsCard title={TOOL_CARDS.outlook.name} description={TOOL_CARDS.outlook.desc} logo={OUTLOOK_LOGO} list={TOOL_CARDS.outlook.name}>
+            <ConnectionPart label={CONNECTIONS.PART_YOURS}>
+              <GmailAccountRow variant="outlook" />
+            </ConnectionPart>
+          </SettingsCard>
+        ) : null}
 
         {WORKSPACE_TOOLS.map((tool) => (
           <SettingsCard key={tool.id} title={TOOL_CARDS[tool.id].name} description={TOOL_CARDS[tool.id].desc} logo={PROVIDER_LOGOS[tool.id]} list={TOOL_CARDS[tool.id].name}>

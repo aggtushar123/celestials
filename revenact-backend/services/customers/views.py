@@ -67,6 +67,7 @@ from .scoping import (
     visible_customers,
 )
 from .serializers import (
+    AccountDetailSerializer,
     AccountSerializer,
     ActivitySerializer,
     AttachmentSerializer,
@@ -155,13 +156,50 @@ def after_account_update(account, *, actor, previous_owner, handover_note=""):
     )
 
 
-class CustomerListCreateView(generics.ListCreateAPIView):
+class ResolvedRubricMixin:
+    """Resolve each page's scorecard once, rather than once per row.
+
+    `Customer.resolved_rubric_version` can resolve for a lone instance, which
+    is what makes a shell session or a one-off read work — but a page of 25
+    would then pay for 25 resolutions to render one column. Attaching here
+    makes it O(tenants + rubrics) for the page however many rows it holds.
+
+    An unpaginated list still falls back to per-row resolution. That is
+    correct, only slower, and no customer endpoint returns one.
+
+    `attach_versions` is imported inside the methods, not at module scope: this
+    module → `services.health.scoring` → `services.health.resolve` →
+    `services.segments.evaluate` → back into `services.customers` is a cycle at
+    import time. The spec called this one (`customers` → `health` → `segments`
+    → `customers`) and solved it for model FKs with lazy strings; this is the
+    same cycle reached through code rather than fields, and the same answer the
+    rest of this app already uses for it.
+    """
+
+    def _attach(self, records):
+        from services.health.scoring import attach_versions
+
+        attach_versions(records, today=timezone.localdate())
+
+    def paginate_queryset(self, queryset):
+        page = super().paginate_queryset(queryset)
+        if page is not None:
+            self._attach(page)
+        return page
+
+    def get_object(self):
+        instance = super().get_object()
+        self._attach([instance])
+        return instance
+
+
+class CustomerListCreateView(ResolvedRubricMixin, generics.ListCreateAPIView):
     """GET/POST /api/v1/customers/ — scoped to the caller's own
     organisation (tenant). Any authenticated user (admin or CSM) can list
     and add — unlike User Management, there's no admin-only gate here.
 
     GET supports `?search=` — matches against name (substring, case-
-    insensitive) or Revenact ID (the row's own `id`, also substring —
+    insensitive) or Alfred ID (the row's own `id`, also substring —
     `id` is cast to text via `Cast` rather than relying on a database's
     own icontains-on-integer behaviour, which isn't portable). There's no
     separate "External ID" field in the schema yet, so that part of the
@@ -805,7 +843,7 @@ class CustomerStatsView(views.APIView):
         )
 
 
-class CustomerDetailView(generics.RetrieveUpdateAPIView):
+class CustomerDetailView(ResolvedRubricMixin, generics.RetrieveUpdateAPIView):
     """GET/PATCH /api/v1/customers/<id>/ — scoped to the caller's own
     organisation. 404, not 403, for a customer outside that scope."""
 
@@ -888,6 +926,9 @@ class AccountListCreateView(generics.ListCreateAPIView):
             **({} if serializer.validated_data.get("owner") else {"owner": self.request.user})
         )
         account.customers.add(customer)
+        # Only now does the account belong to a tenant, so only now can its
+        # scorecard resolve (and a pinned score land). See AccountSerializer.
+        account.recalculate_health()
         _notify_owner_assigned(
             instance=account,
             actor=self.request.user,
@@ -907,9 +948,10 @@ class AccountDetailView(generics.RetrieveUpdateAPIView):
     *any* linked organisation, this one included (down to the
     "at least one" floor validate_customer_ids enforces).
     Also mounted flat at `/api/v1/accounts/<id>/…` for the account page
-    (`get_url_account`)."""
+    (`get_url_account`). Uses `AccountDetailSerializer`, so the account page
+    gets the health breakdown and the scorecard that produced the score."""
 
-    serializer_class = AccountSerializer
+    serializer_class = AccountDetailSerializer
     permission_classes = [IsAuthenticated]
 
     def get_queryset(self):
@@ -2542,7 +2584,7 @@ class TicketStatsView(views.APIView):
     **Drill.** `?drill=` opens any chart segment into the companies
     behind it: `all`; `on_hold`; `sentiment:<value>`; `priority:<value>`;
     `status:<value>`; `origin:<connector id>` or `origin:none` (no
-    connector, shown as "Revenact"); `assignee:<assignee_name>` (exact
+    connector, shown as "Alfred"); `assignee:<assignee_name>` (exact
     match). An unknown choice value ignores the drill, same as every
     other filter here."""
 
@@ -2651,7 +2693,7 @@ class TicketStatsView(views.APIView):
 
         origin = [
             {
-                "name": row["connector__name"] or "Revenact",
+                "name": row["connector__name"] or "Alfred",
                 "value": row["n"],
                 "provider": row["connector__provider"] or "",
                 "connector_id": row["connector_id"],

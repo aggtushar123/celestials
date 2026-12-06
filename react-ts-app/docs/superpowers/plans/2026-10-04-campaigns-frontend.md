@@ -4961,7 +4961,7 @@ Spec §2.4 (public, outside the signed-in guard and the app frame; reads no stor
 - Test: `src/pages/campaigns/Unsubscribe.test.tsx`
 
 **Interfaces:**
-- Consumes: Task 2's `fetchUnsubscribe`, `confirmUnsubscribe`, `stubCampaigns`; `LINK_DAYS`; `THROTTLED`; `RevenactMark`; `useSubmitOnce`.
+- Consumes: Task 2's `fetchUnsubscribe`, `confirmUnsubscribe`, `stubCampaigns`; `LINK_DAYS`; `THROTTLED`; `AlfredMark`; `useSubmitOnce`.
 - Produces: `Unsubscribe` (the `/u/:token` page); `renderUnsubscribe(token, { width? })` in `testPages.tsx` (no store at all); `LIGHT_ONLY` matches `/s/…` and `/u/…`.
 
 - [ ] **Step 1: Write the failing tests**
@@ -5094,7 +5094,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useParams } from 'react-router-dom';
 import { FOCUS, PRIMARY, QUIET } from '../../components/organizations/portfolio/styles';
 import { useSubmitOnce } from '../../components/plans/useSubmitOnce';
-import { RevenactMark } from '../../components/shared/RevenactMark';
+import { AlfredMark } from '../../components/shared/AlfredMark';
 import { confirmUnsubscribe, fetchUnsubscribe } from '../../features/campaigns/campaignApi';
 import { LINK_DAYS } from '../../features/campaigns/campaignOptions';
 import { THROTTLED } from '../../features/surveys/surveyErrors';
@@ -5140,7 +5140,7 @@ export function Unsubscribe() {
   return (
     <main className="flex min-h-[100dvh] w-full justify-center bg-base px-4 py-10 text-ink">
       <div className="flex w-full max-w-xl flex-col gap-6">
-        <RevenactMark withWordmark size="sm" />
+        <AlfredMark withWordmark size="sm" />
         <div className="rounded-xl border border-line bg-surface p-5 sm:p-6">
           {view.status === 'loading' ? (
             <div role="status" aria-label="Opening the link" className="flex flex-col gap-3">

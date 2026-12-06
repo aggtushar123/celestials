@@ -5,7 +5,7 @@ import { saveUrl } from '../mail/mailAttachments';
  *  (revenact-backend GET /api/v1/knowledge/okf/): metrics with their attested
  *  computations, customers and what people know about them, zipped. Only for
  *  someone who may see every account; the server refuses anyone else. */
-export const OKF_FILENAME = 'revenact-knowledge-okf.zip';
+export const OKF_FILENAME = 'alfred-knowledge-okf.zip';
 
 export async function downloadOkfBundle(): Promise<void> {
   const blob = await apiFetchBlob('/knowledge/okf/');

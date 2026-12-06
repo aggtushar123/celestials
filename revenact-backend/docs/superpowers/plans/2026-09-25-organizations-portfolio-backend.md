@@ -8,7 +8,7 @@
 
 **Tech Stack:** Django 5, DRF, PostgreSQL, `TestCase`/`SimpleTestCase`/`APIClient`, `LiveServerTestCase` for the e2e test.
 
-**Spec:** `react-ts-app/docs/superpowers/specs/2026-09-25-organizations-portfolio-design.md`: §2 is the scope; §1 sets the data needs (all 34 fields, the six `details` panels, the row's eight elements, the tiles, the filters); §4 item 1 is this delivery; §5 "Backend" lists the tests. §3 (Ask Revenact) and the board (§4 item 2) are later deliveries. This plan only has to keep `group_value` good enough for the board.
+**Spec:** `react-ts-app/docs/superpowers/specs/2026-09-25-organizations-portfolio-design.md`: §2 is the scope; §1 sets the data needs (all 34 fields, the six `details` panels, the row's eight elements, the tiles, the filters); §4 item 1 is this delivery; §5 "Backend" lists the tests. §3 (Ask Alfred) and the board (§4 item 2) are later deliveries. This plan only has to keep `group_value` good enough for the board.
 
 ## Global Constraints
 
@@ -35,7 +35,7 @@
 
 | # | Spec says | Code has | Resolution |
 |---|---|---|---|
-| 1 | Search covers "name / Revenact ID / external ID" | `Customer` has no external-id field. Only `Ticket.external_id` exists, and `CustomerListCreateView`'s docstring says the placeholder "isn't wired to anything real". "Revenact ID" is the row's own `id`. | Search matches `name` (icontains) and the `id` cast to text (icontains), the same as `/customers/?search=`. External ID is **not searched**, and no field is added. The frontend placeholder must say "Search name or ID". This is flagged for the frontend plan. |
+| 1 | Search covers "name / Alfred ID / external ID" | `Customer` has no external-id field. Only `Ticket.external_id` exists, and `CustomerListCreateView`'s docstring says the placeholder "isn't wired to anything real". "Alfred ID" is the row's own `id`. | Search matches `name` (icontains) and the `id` cast to text (icontains), the same as `/customers/?search=`. External ID is **not searched**, and no field is added. The frontend placeholder must say "Search name or ID". This is flagged for the frontend plan. |
 | 2 | "Churned … included only when `lifecycle` includes `churn` or `include_churned=1`, **matching today's list**" | Today's `/customers/` excludes only archived and **shows churned**. The dashboards' `live_customers` treats "churned" as `churn_date` being set. The churn modal sets `churn_date` and the stage together. | The spec's rule is adopted, as a deliberate change from today's list. "Churned" means `churn_date` is set **or** `lifecycle_stage == "churn"` (`book.CHURNED`), so a seeded stage-only churn row also hides. Consequence: the summary equals `/customers/stats/` (which uses `live_customers`) whenever the two markers agree, and the equality test builds its data that way. |
 | 3 | A new module for the portfolio | `services/customers/portfolio.py` already exists: it is the **Customer Overview** dashboard's rollups. `services/customers/views.py` is 2,966 lines. The API convention is "one Django app per domain, mounted at `/api/v1/<domain>/`". | A new app, `services/organizations/`, mounted at `/api/v1/organizations/`. It has no models. It depends on `services.customers` one way only, and delivery 3's `organizations_grounding` imports `book.load_portfolio` from it. |
 | 4 | "`cursor`, `limit`: cursor pagination" | There is no `CursorPagination` anywhere. The default is `PageNumberPagination`. `risk`, `touch` and converted-ARR sorts are computed in Python, so DRF's `CursorPagination` cannot order by them. Groups and summary need the whole set loaded anyway. | The cursor is opaque. It is base64 JSON `{"id": <last row id>, "offset": <rows served>}` over the Python-ordered list. The next page starts after that id. If that row has left the set, it starts at `offset - 1`. A malformed cursor gives the first page. `next_cursor` is a string, not a URL (semgrep trap). |
@@ -488,7 +488,7 @@ class FilteredQuerysetTests(PortfolioFixture):
         self.assertEqual(self.names(search="Dana"), set())
         self.assertEqual(self.names(user=self.admin), {"Mine", "Nobody's", "Dana's"})
 
-    def test_search_matches_name_or_revenact_id(self):
+    def test_search_matches_name_or_alfred_id(self):
         pizza = self.customer("Pizza Hut")
         self.customer("Globex")
         self.assertEqual(self.names(search="pIZ"), {"Pizza Hut"})
@@ -2213,7 +2213,7 @@ def _products(row):
 
 FIELDS = (
     Field("organization", "Organization", lambda row: row["name"]),
-    Field("revenactId", "Revenact ID", _detail("profile", "revenact_id")),
+    Field("revenactId", "Alfred ID", _detail("profile", "revenact_id")),
     Field("owner", "Owner", lambda row: row["owner"]["name"] if row["owner"] else "Unassigned"),
     Field("lifecycleStage", "Lifecycle Stage", lambda row: row["lifecycle"]["label"]),
     Field("health", "Health", lambda row: row["health"]["score"]),
@@ -3230,7 +3230,7 @@ are included; ids outside visibility are silently absent. Unknown parameter valu
 
 | Param | Meaning |
 |---|---|
-| `search` | name or Revenact ID (the row id as text), case-insensitive contains. There is no external-ID field on Customer, so none is searched |
+| `search` | name or Alfred ID (the row id as text), case-insensitive contains. There is no external-ID field on Customer, so none is searched |
 | `owner` | user id or `unassigned` |
 | `lifecycle` | comma list of `Customer.LifecycleStage` values |
 | `health` | comma list of `good,average,poor` (score bands ≥ 7, 4–6.9, < 4) |
@@ -3635,7 +3635,7 @@ Use superpowers:verification-before-completion. Report the test count, the ruff/
 | Docs: API_CONTRACTS, audit events, data classification, PRD, schema | Task 10 |
 | E2E | Task 11 |
 | Verification | Task 12 |
-| §3 Ask Revenact and the board UI | Out of scope (deliveries 2 and 3). `group_value` and `book.load_portfolio` are what they will reuse |
+| §3 Ask Alfred and the board UI | Out of scope (deliveries 2 and 3). `group_value` and `book.load_portfolio` are what they will reuse |
 
 **Placeholder scan.** Every code step has complete code. The only value that must be read at run time is the pinned query count, and Task 7 lists every query it covers.
 

@@ -1,7 +1,7 @@
 """The task kinds (spec §1.3). A change goes through the task's own write
 path (`snapshot` -> save -> `record_changes`), so its events, re-arming and
 notices are a person's. Plan tasks never reach the evidence (Decision 3).
-`actor` None is the agent acting on its own: events show Revenact."""
+`actor` None is the agent acting on its own: events show Alfred."""
 
 from datetime import date, timedelta
 
@@ -25,7 +25,7 @@ from services.customers.task_views import (
     NO_TITLE,
 )
 from services.metrics.models import AgentAction
-from services.work.clock import today_for
+from services.work.clock import add_working_days, today_for, working_days_for
 
 from .. import bulk
 from ..edits import PAST, checked
@@ -85,6 +85,18 @@ def _not_past(day, action):
     """A date that passed while the action waited is stale (workspace's today)."""
     if day < today_for(action.organisation):
         raise Stale("that date has passed", reason="date_passed")
+
+
+def _due(payload, organisation):
+    """A proposed to-do's due date: the stored one, or, once that has passed
+    for a date proposed as "in N days", N days from the workspace's today. A
+    date a person chose (an edit drops `due_in_days`) never moves."""
+    due = date.fromisoformat(str(payload["due_date"]))
+    days = payload.get("due_in_days")
+    today = today_for(organisation)
+    if due < today and _whole(days) and days > 0:
+        return today + timedelta(days=days)
+    return due
 
 
 def _change(task, actor, **values):
@@ -174,6 +186,9 @@ def create_validate(payload, row, ctx, evidence):
         "assignee_id": None if member is None else member.pk,
         "assignee_name": "" if member is None else member.name,
         "due_date": (ctx.today + timedelta(days=due_in)).isoformat(),
+        # The date was "in N days": if it passes while the step waits, the
+        # to-do is due N days after it is made (`_due`), not thrown away.
+        "due_in_days": due_in,
         "priority": priority,
     }
 
@@ -215,7 +230,7 @@ def create_apply(
     if record is None:
         raise Stale("the record no longer exists")
     payload = action.payload
-    due = due_date or date.fromisoformat(str(payload["due_date"]))
+    due = due_date or _due(payload, action.organisation)
     if due_date is None:
         _not_past(due, action)
     task = add_task(
@@ -256,6 +271,20 @@ def create_undo(action, actor):
     task.delete()
 
 
+def _previewed_due(action, payload):
+    """The date the to-do would get if run now. The workspace's clock is
+    read only for an "in N days" date that may have passed (a day's slack
+    for its time zone), so a page of waiting steps costs no query each."""
+    stored = payload.get("due_date")
+    try:
+        fixed = not _whole(payload.get("due_in_days"))
+        if fixed or date.fromisoformat(str(stored)) > date.today() + timedelta(days=1):
+            return stored
+        return _due(payload, action.organisation).isoformat()
+    except (KeyError, TypeError, ValueError):
+        return stored
+
+
 def create_preview(action):
     # A malformed payload (not the dict generation validated) previews as
     # empty, never a 500 reading a list.
@@ -268,7 +297,7 @@ def create_preview(action):
         "task": {
             "title": payload.get("title", action.title),
             "assignee": assignee,
-            "due_date": payload.get("due_date"),
+            "due_date": _previewed_due(action, payload),
             "priority": payload.get("priority"),
         }
     }
@@ -315,6 +344,7 @@ def create_edit(action, fields, runner):
         if clean["due_date"] < today_for(action.organisation):
             raise FieldErrors({"due_date": [PAST]})
         payload["due_date"] = clean["due_date"].isoformat()
+        payload.pop("due_in_days", None)
     if "assignee_id" in clean:
         try:
             # SOC2:AUTH-02 the task goes only to an active member who can open its record
@@ -372,15 +402,47 @@ def reassign_current(action):
     return None if task is None else task.assignee_id
 
 
+#: A to-do handed over already overdue is due this many working days on
+#: (owner, 2026-12-05: it landed in the new owner's Overdue list at once).
+REASSIGN_DAYS = 2
+
+
+def _fresh_due(task, organisation):
+    """The date an overdue to-do gets when it changes hands, or None for
+    one that is not overdue (its date stands)."""
+    today = today_for(organisation)
+    if task is None or task.due_date is None or task.due_date >= today:
+        return None
+    return add_working_days(today, REASSIGN_DAYS, working_days_for(organisation))
+
+
 def reassign_apply(action, actor, **_):
     task = _task(action, lock=True)
     person = _person(action.organisation_id, action.payload["assignee_id"])
     # SOC2:AUTH-02 checked again when it applies
     if not _open(task) or person is None or not can_open(person, action.record):
         raise Stale("the task or the person changed")
-    _change(task, actor, assignee=person)
+    was, due = task.due_date, _fresh_due(task, action.organisation)
+    _change(task, actor, assignee=person, **({} if due is None else {"due_date": due}))
     notify_assigned(task, actor=actor)
-    return person.pk, {}
+    moved = {} if due is None else {"due_before": was.isoformat(), "due_after": due.isoformat()}
+    return person.pk, moved
+
+
+def _reassign_to(action):
+    """The preview's "to": the new owner, and the fresh date an overdue
+    to-do would get if run now."""
+    name = _name_of(action.organisation_id, action.payload["assignee_id"])
+    if action.status != AgentAction.Status.PROPOSED:
+        moved = (action.result or {}).get("due_after")
+        due = date.fromisoformat(moved) if moved else None
+    else:
+        # The workspace's clock is read only for a to-do that may be overdue
+        # (a day's slack for its time zone): a page of steps costs no query each.
+        task = _task(action)
+        near = task is not None and task.due_date <= date.today() + timedelta(days=1)
+        due = _fresh_due(task, action.organisation) if near else None
+    return name if due is None else f"{name}, due {due.day} {due:%b}"
 
 
 def reassign_undo(action, actor):
@@ -402,7 +464,14 @@ def reassign_undo(action, actor):
             current=_name_of(action.organisation_id, task.assignee_id),
             applied=_name_of(action.organisation_id, action.after),
         )
-    _change(task, actor, assignee=previous, **({} if previous else {"assignee_name": ""}))
+    # The date it moved with the hand-over goes back too, unless changed since.
+    moved = action.result or {}
+    back = (
+        {"due_date": date.fromisoformat(moved["due_before"])}
+        if moved.get("due_after") and task.due_date.isoformat() == moved["due_after"]
+        else {}
+    )
+    _change(task, actor, assignee=previous, **({} if previous else {"assignee_name": ""}), **back)
     if previous is not None:
         notify_assigned(task, actor=actor)
 
@@ -420,7 +489,7 @@ REASSIGN = Kind(
         action,
         "Assignee",
         _name_of(action.organisation_id, action.before),
-        _name_of(action.organisation_id, action.payload["assignee_id"]),
+        _reassign_to(action),
     ),
     apply=reassign_apply,
     undo=reassign_undo,

@@ -35,9 +35,16 @@ ROLES = (
 )
 
 
-#: The steps that make a bundle guided: a diagnosis, or a sales review's
-#: report (2026-10-18, docs/superpowers/specs/2026-10-18-sales-review-report-design.md).
-LEADS = (K.RECORD_DIAGNOSE, K.REPORT_SALES)
+#: The steps that make a bundle guided: a diagnosis, a sales review's report
+#: (2026-10-18, docs/superpowers/specs/2026-10-18-sales-review-report-design.md)
+#: or a portfolio review's deck.
+LEADS = (
+    K.RECORD_DIAGNOSE,
+    K.REPORT_SALES,
+    K.REPORT_PORTFOLIO,
+    K.MESSAGE_CHOOSE,
+    K.REPORT_ONEPAGER,
+)
 
 
 def is_guided(steps):
@@ -76,12 +83,51 @@ def drop_partial(bundle_id, created_ids):
     rows = list(
         AgentAction.objects.filter(pk__in=list(created_ids), bundle_id=bundle_id, kind__in=TRIO)
         .order_by("position")
-        .values_list("pk", "kind")
+        .values_list("pk", "kind", "payload")
     )
-    if not rows or [kind for _, kind in rows] == list(TRIO):
+    kinds = [kind for _, kind, _ in rows]
+    if not rows or kinds == list(TRIO):
         return 0
-    AgentAction.objects.filter(pk__in=[pk for pk, _ in rows]).delete()
+    if kinds == [K.RECORD_DIAGNOSE] and (_named(rows[0][2]) or _message(rows[0][2])):
+        # GD-4: a diagnosis that plans its own next steps stands alone.
+        return 0
+    AgentAction.objects.filter(pk__in=[pk for pk, _, _ in rows]).delete()
     return len(rows)
+
+
+def _named(payload):
+    pk = payload.get("named_ticket_id") if isinstance(payload, dict) else None
+    return isinstance(pk, int) and not isinstance(pk, bool)
+
+
+def _message(payload):
+    return isinstance(payload, dict) and payload.get("message_led") is True
+
+
+def message_led(step):
+    """A diagnose step for a message sent to Alfred that named no ticket: the
+    message itself is the issue, and the next steps are planned from what is
+    found (`diagnose_plan`), as for a ticket-led one."""
+    return step.kind == K.RECORD_DIAGNOSE and _message(step.payload)
+
+
+def task_asked(step):
+    """Ask Alfred on a task (TA-6): the task's title a diagnose step was asked
+    about, or "". Kept on the step (`about`); an item made before that reads
+    its bundle's title, which is "<record>: <task title>"."""
+    payload = step.payload if isinstance(step.payload, dict) else {}
+    about = str(payload.get("about") or "").strip()
+    if about or not _message(payload) or step.bundle_id is None:
+        return about
+    bundle = step.bundle
+    if bundle.source != bundle.Source.TASK:
+        return ""
+    return bundle.title.partition(": ")[2].strip()
+
+
+def ticket_led(step):
+    """GD-1: a diagnose step proposed for a message that named a ticket."""
+    return step.kind == K.RECORD_DIAGNOSE and _named(step.payload)
 
 
 def _field(record):
@@ -120,6 +166,18 @@ def poor_health(record):
     return record.health_category == Customer.HealthCategory.POOR or (
         health_change(record) is not None
     )
+
+
+def health_line(record):
+    """GD-3: the health sentence a ticket-led question shows as its context, or None."""
+    if record is None:
+        return None
+    change = health_change(record)
+    if change is not None:
+        return f"{record.name}'s health dropped from {_score(change[0])} to {_score(change[1])}."
+    if record.health_score is not None and record.health_category == Customer.HealthCategory.POOR:
+        return f"{record.name}'s health is {_score(record.health_score)}, which is poor."
+    return None
 
 
 def priority_for(record, *, urgent, guided):
@@ -172,6 +230,12 @@ def question(step, record, reader):
     """The question a guided bundle asks before `step` (spec §3)."""
     name = record.name if record is not None else "this customer"
     if step.kind == K.RECORD_DIAGNOSE:
+        about = task_asked(step)
+        if about:
+            # TA-6: a task's item asks about the task, not the record at large.
+            return f'Should I look into "{about}" for {name}?'
+        if ticket_led(step):
+            return "Should I diagnose?"
         change = health_change(record)
         if change is not None:
             return (
@@ -186,6 +250,22 @@ def question(step, record, reader):
         from .sales_review import question as report_question
 
         return report_question(step)
+    if step.kind == K.MESSAGE_CHOOSE:
+        from .actions.message_choose import TITLE
+
+        return TITLE
+    if step.kind == K.RECORD_SUMMARY:
+        from .actions.record_summary import question as summary_question
+
+        return summary_question(step, record)
+    if step.kind == K.REPORT_ONEPAGER:
+        from .one_pager import question as page_question
+
+        return page_question(step)
+    if step.kind == K.REPORT_PORTFOLIO:
+        from .portfolio_review import question as deck_question
+
+        return deck_question(step)
     if step.kind == K.MAIL_COMPOSE:
         return f"Should I write an email to save {name}?"
     if step.kind == K.MAIL_SEND_DRAFT:
@@ -195,6 +275,12 @@ def question(step, record, reader):
             found = main_contact(record, reader)
             to = found.name if found is not None else ""
         return f"Should I send it to {to}?" if to else "Should I send it?"
+    payload = step.payload if isinstance(step.payload, dict) else {}
+    if payload.get("planned"):
+        # Guided diagnose demo D2 (GD-20 to GD-23): a planned step's own question
+        from .diagnose_plan import question as planned_question
+
+        return planned_question(step, record)
     return f"Next: {step.title}. Should I go ahead?"
 
 

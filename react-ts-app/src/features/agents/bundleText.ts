@@ -394,7 +394,7 @@ export function finishedByText(bundle: Bundle): string | null {
 
 /** The source line's words (Decision 3): "Zendesk ZD-1042 from ann@x.com", then "3 messages" for mail. */
 export function sourceParts(source: BundleSource): string[] {
-  if (source.kind === 'meeting') return [source.label, source.title].filter(Boolean);
+  if (source.kind === 'meeting' || source.kind === 'task') return [source.label, source.title].filter(Boolean);
   if (source.kind === 'slack_message') return [source.sender ? `${source.label} from ${source.sender}` : source.label];
   const head = [source.label, source.ticket].filter(Boolean).join(' ');
   const parts = [source.from ? `${head} from ${source.from}` : head];

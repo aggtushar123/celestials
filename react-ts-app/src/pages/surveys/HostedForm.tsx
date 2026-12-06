@@ -1,7 +1,7 @@
 import { useEffect, useId, useState, type FormEvent, type ReactNode } from 'react';
 import { useParams } from 'react-router-dom';
 import { FOCUS, MONO, PRIMARY, QUIET } from '../../components/organizations/portfolio/styles';
-import { RevenactMark } from '../../components/shared/RevenactMark';
+import { AlfredMark } from '../../components/shared/AlfredMark';
 import { ScaleButtons } from '../../components/surveys/ScaleButtons';
 import { ApiError } from '../../lib/apiClient';
 import { COMMENT_MAX, LINK_DAYS, SCALES } from '../../features/surveys/questions';
@@ -50,7 +50,7 @@ export function HostedForm() {
   return (
     <main className="flex min-h-[100dvh] w-full justify-center bg-base px-4 py-10 text-ink">
       <div className="flex w-full max-w-xl flex-col gap-6">
-        <RevenactMark withWordmark size="sm" />
+        <AlfredMark withWordmark size="sm" />
         <div className="rounded-xl border border-line bg-surface p-5 sm:p-6">
           {view.status === 'loading' ? (
             <div role="status" aria-label="Loading the survey" className="flex flex-col gap-3">

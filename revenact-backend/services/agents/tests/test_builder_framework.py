@@ -86,6 +86,11 @@ class FrameworkTests(AgentsFixture):
             "mail.send_draft",
             # Sales review report: the counts the organiser may see.
             "report.sales",
+            # Portfolio deck: the counts the organiser may see.
+            "report.portfolio",
+            # Meeting one pager: the counts its preparer may see.
+            "report.onepager",
+            "record.summary",
         }
         for spec in REGISTRY.values():
             if spec.key in builders | {"plan.template"}:

@@ -4,6 +4,22 @@ import { apiFetch, ApiError } from '../../lib/apiClient';
 import type { CurrencyCode } from '../auth/authSlice';
 import { toHealthDataRows } from './toHealthDataRow';
 import type { CustomerHealthApiResponse } from './toHealthDataRow';
+import type {
+  CatalogueEntry,
+  CatalogueResponse,
+  ModuleCatalogue,
+  ComponentWriteRow,
+  PreviewResponse,
+  PublishResponse,
+  RubricAppliesTo,
+  RubricCreateBody,
+  RubricDetail,
+  RubricListResponse,
+  RubricSummary,
+  RubricUpdateBody,
+  RubricVersionDetail,
+  RubricVersionsResponse,
+} from './rubricTypes';
 import type { HealthDataRow } from './types';
 
 /**
@@ -44,6 +60,26 @@ interface HealthState {
    * from Triage to Movement is one thought, not two.
    */
   filters: HealthFilters;
+
+  // --- Scorecards (Settings › Health scoring) ---
+  /** The catalogue, served from backend code. Empty until first fetched. */
+  catalogue: CatalogueEntry[];
+  /** What modules can be built from; null until fetched, or on an older server. */
+  moduleCatalogue: ModuleCatalogue | null;
+  rubrics: RubricSummary[];
+  rubricsLoading: boolean;
+  /** The scorecard open in the editor. */
+  rubric: RubricDetail | null;
+  rubricLoading: boolean;
+  /** A refusal from any scorecard read or write — the server's own sentence. */
+  rubricError: string | null;
+  /** The last successful preview, and when. Null means Publish stays disabled. */
+  preview: PreviewResponse | null;
+  previewedAt: string | null;
+  previewLoading: boolean;
+  previewError: string | null;
+  /** Version history, keyed by rubric id. */
+  versions: Record<number, RubricVersionDetail[]>;
 }
 
 /**
@@ -112,7 +148,15 @@ export function pruneFilters(rows: HealthDataRow[], filters: HealthFilters): Hea
   return pruned;
 }
 
-const initialState: HealthState = {
+/**
+ * Exported so a test can spread it instead of restating every field.
+ *
+ * It used to be private, and the test helpers each built their own partial
+ * `HealthState` by hand — which meant adding a field to this slice broke four
+ * files that had nothing to do with the change. Spreading this makes a new
+ * field free for every existing test and still type-checked.
+ */
+export const initialHealthState: HealthState = {
   rows: [],
   isLoading: false,
   error: null,
@@ -124,6 +168,18 @@ const initialState: HealthState = {
   currency: 'USD',
   unconvertedCount: 0,
   filters: NO_FILTERS,
+  catalogue: [],
+  moduleCatalogue: null,
+  rubrics: [],
+  rubricsLoading: false,
+  rubric: null,
+  rubricLoading: false,
+  rubricError: null,
+  preview: null,
+  previewedAt: null,
+  previewLoading: false,
+  previewError: null,
+  versions: {},
 };
 
 interface HealthPayload {
@@ -156,10 +212,183 @@ export const fetchHealthOverview = createAsyncThunk<
   }
 });
 
+// --- Scorecards (Settings › Health scoring) --------------------------------
+//
+// In this slice rather than a new one, as the plan says: both halves are "the
+// health of the book", the dashboard reads scores and this edits what a score
+// means, and two slices would mean two places to remember when the editor
+// should invalidate what the dashboard is showing.
+//
+// Every thunk takes the same shape as `fetchHealthOverview`: a refusal becomes
+// `rejectWithValue(message)` and lands as state. The editor shows the server's
+// own sentence — it knows refusals this UI does not, and paraphrasing a 400
+// into "Something went wrong" is how an admin ends up stuck.
+
+/** The server's sentence for a refusal, or a fallback that names the action. */
+function refusalFrom(err: unknown, fallback: string): string {
+  return err instanceof ApiError ? err.message : fallback;
+}
+
+export const fetchCatalogue = createAsyncThunk<CatalogueResponse, void, { rejectValue: string }>(
+  'health/fetchCatalogue',
+  async (_void, { rejectWithValue }) => {
+    try {
+      return await apiFetch<CatalogueResponse>('/health/catalogue/');
+    } catch (err) {
+      return rejectWithValue(refusalFrom(err, 'Could not load the scorecard catalogue.'));
+    }
+  },
+);
+
+export const fetchRubrics = createAsyncThunk<
+  RubricSummary[],
+  { includeArchived?: boolean; appliesTo?: RubricAppliesTo } | void,
+  { rejectValue: string }
+>('health/fetchRubrics', async (options, { rejectWithValue }) => {
+  const query = new URLSearchParams();
+  // One record type per tab: the list is read in resolution order, and the
+  // two types never compete, so mixing them would make that order meaningless.
+  if (options?.appliesTo) query.set('applies_to', options.appliesTo);
+  if (options?.includeArchived) query.set('include_archived', 'true');
+  const search = query.toString();
+  try {
+    const data = await apiFetch<RubricListResponse>(`/health/rubrics/${search ? `?${search}` : ''}`);
+    return data.results;
+  } catch (err) {
+    return rejectWithValue(refusalFrom(err, 'Could not load the scorecards.'));
+  }
+});
+
+export const fetchRubric = createAsyncThunk<RubricDetail, number, { rejectValue: string }>(
+  'health/fetchRubric',
+  async (id, { rejectWithValue }) => {
+    try {
+      return await apiFetch<RubricDetail>(`/health/rubrics/${id}/`);
+    } catch (err) {
+      return rejectWithValue(refusalFrom(err, 'Could not load that scorecard.'));
+    }
+  },
+);
+
+export const createRubric = createAsyncThunk<RubricDetail, RubricCreateBody, { rejectValue: string }>(
+  'health/createRubric',
+  async (body, { rejectWithValue }) => {
+    try {
+      return await apiFetch<RubricDetail>('/health/rubrics/', {
+        method: 'POST',
+        body,
+      });
+    } catch (err) {
+      return rejectWithValue(refusalFrom(err, 'Could not create the scorecard.'));
+    }
+  },
+);
+
+export const saveRubric = createAsyncThunk<
+  RubricDetail,
+  { id: number; body: RubricUpdateBody },
+  { rejectValue: string }
+>('health/saveRubric', async ({ id, body }, { rejectWithValue }) => {
+  try {
+    return await apiFetch<RubricDetail>(`/health/rubrics/${id}/`, {
+      method: 'PATCH',
+      body,
+    });
+  } catch (err) {
+    return rejectWithValue(refusalFrom(err, 'Could not save the scorecard.'));
+  }
+});
+
+/** The working set, replaced wholesale (HRA-4) — never patched per row. */
+export const saveComponents = createAsyncThunk<
+  RubricDetail,
+  { id: number; components: ComponentWriteRow[] },
+  { rejectValue: string }
+>('health/saveComponents', async ({ id, components }, { rejectWithValue }) => {
+  try {
+    return await apiFetch<RubricDetail>(`/health/rubrics/${id}/components/`, {
+      method: 'PUT',
+      body: { components },
+    });
+  } catch (err) {
+    return rejectWithValue(refusalFrom(err, 'Could not save the components.'));
+  }
+});
+
+export const previewRubric = createAsyncThunk<PreviewResponse, number, { rejectValue: string }>(
+  'health/previewRubric',
+  async (id, { rejectWithValue }) => {
+    try {
+      return await apiFetch<PreviewResponse>(`/health/rubrics/${id}/preview/`, {
+        method: 'POST',
+        body: {},
+      });
+    } catch (err) {
+      return rejectWithValue(refusalFrom(err, 'Could not preview the change.'));
+    }
+  },
+);
+
+export const publishRubric = createAsyncThunk<
+  PublishResponse,
+  { id: number; note?: string },
+  { rejectValue: string }
+>('health/publishRubric', async ({ id, note }, { rejectWithValue }) => {
+  try {
+    return await apiFetch<PublishResponse>(`/health/rubrics/${id}/publish/`, {
+      method: 'POST',
+      body: note ? { note } : {},
+    });
+  } catch (err) {
+    return rejectWithValue(refusalFrom(err, 'Could not publish the scorecard.'));
+  }
+});
+
+export const archiveRubric = createAsyncThunk<number, number, { rejectValue: string }>(
+  'health/archiveRubric',
+  async (id, { rejectWithValue }) => {
+    try {
+      await apiFetch<void>(`/health/rubrics/${id}/`, { method: 'DELETE' });
+      return id;
+    } catch (err) {
+      return rejectWithValue(refusalFrom(err, 'Could not archive the scorecard.'));
+    }
+  },
+);
+
+export const fetchVersions = createAsyncThunk<
+  { id: number; versions: RubricVersionDetail[] },
+  number,
+  { rejectValue: string }
+>('health/fetchVersions', async (id, { rejectWithValue }) => {
+  try {
+    const data = await apiFetch<RubricVersionsResponse>(`/health/rubrics/${id}/versions/`);
+    return { id, versions: data.results };
+  } catch (err) {
+    return rejectWithValue(refusalFrom(err, 'Could not load the version history.'));
+  }
+});
+
 export const healthSlice = createSlice({
   name: 'health',
-  initialState,
+  initialState: initialHealthState,
   reducers: {
+    /**
+     * Forget the last preview.
+     *
+     * FD-2: a preview is evidence about the working set it ran against, so any
+     * edit after it invalidates it and Publish goes back to disabled. Kept in
+     * the store rather than in the editor's own state because the editor
+     * unmounts when a drawer opens over it, and a preview surviving that is
+     * exactly the stale evidence this is meant to prevent.
+     */
+    clearPreview(state) {
+      state.preview = null;
+      state.previewedAt = null;
+    },
+    clearRubricError(state) {
+      state.rubricError = null;
+    },
     setHealthFilter(
       state,
       action: PayloadAction<{ key: keyof HealthFilters; value: string | null }>
@@ -203,10 +432,96 @@ export const healthSlice = createSlice({
         // Previously loaded rows are kept: a failed refresh shouldn't blank a
         // dashboard the user is reading.
         state.error = action.payload ?? 'Could not load account health.';
-      });
+      })
+      // --- Scorecards ---
+      .addCase(fetchCatalogue.fulfilled, (state, action) => {
+        state.catalogue = action.payload.components;
+        state.moduleCatalogue = action.payload.modules ?? null;
+      })
+      .addCase(fetchRubrics.pending, (state) => {
+        state.rubricsLoading = true;
+        state.rubricError = null;
+      })
+      .addCase(fetchRubrics.fulfilled, (state, action) => {
+        state.rubricsLoading = false;
+        state.rubrics = action.payload;
+      })
+      .addCase(fetchRubrics.rejected, (state, action) => {
+        state.rubricsLoading = false;
+        state.rubricError = action.payload ?? 'Could not load the scorecards.';
+      })
+      .addCase(fetchRubric.pending, (state) => {
+        state.rubricLoading = true;
+        state.rubricError = null;
+      })
+      .addCase(fetchRubric.fulfilled, (state, action) => {
+        state.rubricLoading = false;
+        state.rubric = action.payload;
+        // A fresh load starts a new edit session, so last session's preview is
+        // not evidence about this one (FD-2).
+        state.preview = null;
+        state.previewedAt = null;
+      })
+      .addCase(fetchRubric.rejected, (state, action) => {
+        state.rubricLoading = false;
+        state.rubricError = action.payload ?? 'Could not load that scorecard.';
+      })
+      .addCase(previewRubric.pending, (state) => {
+        state.previewLoading = true;
+        state.previewError = null;
+      })
+      .addCase(previewRubric.fulfilled, (state, action) => {
+        state.previewLoading = false;
+        state.preview = action.payload;
+        state.previewedAt = new Date().toISOString();
+      })
+      .addCase(previewRubric.rejected, (state, action) => {
+        state.previewLoading = false;
+        state.previewError = action.payload ?? 'Could not preview the change.';
+        // A failed preview must not leave Publish enabled, so the evidence is
+        // cleared rather than left as whatever ran last.
+        state.preview = null;
+        state.previewedAt = null;
+      })
+      .addCase(publishRubric.fulfilled, (state) => {
+        // The rubric is re-fetched by the editor afterwards; what matters here
+        // is that the session starts again from nothing published-pending.
+        state.preview = null;
+        state.previewedAt = null;
+      })
+      .addCase(fetchVersions.fulfilled, (state, action) => {
+        state.versions[action.payload.id] = action.payload.versions;
+      })
+      // Every write refusal lands in one place. The editor shows the server's
+      // own sentence verbatim rather than inventing one of its own.
+      .addMatcher(
+        (action): action is { type: string; payload?: string } =>
+          [
+            createRubric.rejected.type,
+            saveRubric.rejected.type,
+            saveComponents.rejected.type,
+            publishRubric.rejected.type,
+            archiveRubric.rejected.type,
+            fetchVersions.rejected.type,
+          ].includes(action.type),
+        (state, action) => {
+          state.rubricError = action.payload ?? 'That change was refused.';
+        },
+      )
+      .addMatcher(
+        (action): action is { type: string; payload: RubricDetail } =>
+          [createRubric.fulfilled.type, saveRubric.fulfilled.type, saveComponents.fulfilled.type].includes(
+            action.type,
+          ),
+        (state, action) => {
+          state.rubric = action.payload;
+          state.rubricError = null;
+        },
+      );
   },
 });
 
-export const { setHealthFilter, replaceHealthFilters, clearHealthFilters } = healthSlice.actions;
+export const { setHealthFilter, replaceHealthFilters, clearHealthFilters, clearPreview, clearRubricError } =
+  healthSlice.actions;
 
 export default healthSlice.reducer;

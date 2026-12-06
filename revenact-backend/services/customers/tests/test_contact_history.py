@@ -314,7 +314,7 @@ class SentimentReadableTests(Fixture):
         # fed the sentiment (shared mail only, 2026-10-17): nothing to count.
         self.assertEqual((readable["calls"], readable["emails"], readable["tickets"]), (2, 0, 0))
         self.assertTrue(readable["others"])
-        # They add it to Revenact: it weighs in, and they read it.
+        # They add it to Alfred: it weighs in, and they read it.
         from services.customers.contact_sentiment import recompute
 
         Email.objects.filter(subject="Colleague's").update(shared_at=WHEN)

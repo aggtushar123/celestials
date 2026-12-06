@@ -10,13 +10,14 @@ from services.accounts.models import Organisation
 from services.agents.models import AgentBundle, AgentProfile
 from services.agents.policy import profiles_for
 from services.agents.tests.bundle_fixtures import BUNDLES, note
-from services.agents.tests.intake_fixtures import IntakeFixture
+from services.agents.tests.intake_fixtures import IntakeFixture, diagnosis_off
 from services.copilot.anthropic_client import BudgetExceeded, CopilotRequestFailed
 from services.metrics.models import AgentAction
 
 
 class RefreshTests(IntakeFixture):
     def setUp(self):
+        diagnosis_off(self.org)
         _, self.thread = self.ticket_thread(self.pizza)
         self.ctx, _ = self.thread_ctx(self.thread)
         self.line = self.thread_line(self.ctx, "ticket ")

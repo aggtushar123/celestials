@@ -55,7 +55,7 @@ class FilteredQuerysetTests(PortfolioFixture):
         self.assertEqual(self.names(search="Dana"), set())
         self.assertEqual(self.names(user=self.admin), {"Mine", "Nobody's", "Dana's"})
 
-    def test_search_matches_name_or_revenact_id(self):
+    def test_search_matches_name_or_alfred_id(self):
         pizza = self.customer("Pizza Hut")
         self.customer("Globex")
         self.assertEqual(self.names(search="pIZ"), {"Pizza Hut"})

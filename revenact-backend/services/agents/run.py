@@ -245,10 +245,10 @@ def _consider(organisation, agent, item, ctx, prefs, batch, now, actor, kept, re
         else:
             # A message bundle's step may name its own source (D2-12); nothing else.
             channel = ctx.thread_channel if threaded else None
-        # SOC2:AUTH-02 text that leaves Revenact (a draft reply, a sent reply, a Slack
+        # SOC2:AUTH-02 text that leaves Alfred (a draft reply, a sent reply, a Slack
         # message, a Jira issue) names no task, note, plan or other source (D3-19)
         if evidence_.internal_mentions(ctx, ref, texts, channel):
-            raise Invalid("text that leaves Revenact names something internal")
+            raise Invalid("text that leaves Alfred names something internal")
     # SOC2:AUTH-02 and no other action names its record's mail or tickets
     # (a message bundle's steps may: D2-12)
     elif not threaded and evidence_.source_mentions(ctx, ref, texts):

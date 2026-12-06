@@ -35,6 +35,16 @@ urlpatterns = [
         name="agent-bundle-step-report",
     ),
     path(
+        "bundles/<int:pk>/steps/<int:step_pk>/deck/",
+        bundle_views.PortfolioDeckView.as_view(),
+        name="agent-bundle-step-deck",
+    ),
+    path(
+        "bundles/<int:pk>/steps/<int:step_pk>/one-pager/",
+        bundle_views.OnePagerView.as_view(),
+        name="agent-bundle-step-one-pager",
+    ),
+    path(
         "bundles/<int:pk>/stop/",
         bundle_views.BundleStopView.as_view(),
         name="agent-bundle-stop",

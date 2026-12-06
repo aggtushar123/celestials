@@ -88,7 +88,7 @@ def create_task(action, rule, record, kind, *, today, made, working=None):
     parents already given one. `record_owner` is the parent's own owner,
     falling back to the rule's owner when there is none or they are not
     active for work (inactive, or their membership suspended or revoked).
-    The task is Revenact's (`actor` None): it writes a `created` event and
+    The task is Alfred's (`actor` None): it writes a `created` event and
     tells the assignee, the rule owner included. `working` is the run's
     active-for-work ids (`work.standing`), so no task reads them again;
     without it, the assignee is checked on their own."""
@@ -111,7 +111,7 @@ def create_task(action, rule, record, kind, *, today, made, working=None):
         priority=Task.Priority.MEDIUM,
         assignee=assignee,
         created_by=rule.owner,
-        # Revenact acts: the rule is never named, only its id is kept.
+        # Alfred acts: the rule is never named, only its id is kept.
         actor=None,
         source=Task.Source.RULE,
         event_data={"rule": rule.pk},

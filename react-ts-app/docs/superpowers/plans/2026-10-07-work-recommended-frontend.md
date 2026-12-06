@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** A Recommended tab in Work (`/work/recommended`) where a manager reads what Revenact recommends (title, facts, evidence, record, suggested person) and assigns each one (person, due date and title prefilled) or dismisses it with a reason; the sidebar badge counts overdue tasks plus recommendations waiting; the bell gets `recommendations_waiting`; and a new Settings › Work › Recommendations page sets who receives them, each source's switch and threshold, the dismiss cooldown and "Run now".
+**Goal:** A Recommended tab in Work (`/work/recommended`) where a manager reads what Alfred recommends (title, facts, evidence, record, suggested person) and assigns each one (person, due date and title prefilled) or dismisses it with a reason; the sidebar badge counts overdue tasks plus recommendations waiting; the bell gets `recommendations_waiting`; and a new Settings › Work › Recommendations page sets who receives them, each source's switch and threshold, the dismiss cooldown and "Run now".
 
 **Architecture:** Delivery 1's `features/work` layer gains the contract's recommendation and settings shapes, their API calls, two pure modules (`recommended.ts` for the page's words and rules, `workSettings.ts` for the settings draft, validation, patch and refusals) and a stateful stub extension. `components/work` gains the card, its Assign and Dismiss forms, a list hook and a waiting-count hook; the existing change bus (`taskChanges.ts`) gets a second event, `recommendationsChanged()`, for changes that are not task changes (Brain deciding an AI-agent proposal, "Run now"). `pages/work/Recommended.tsx` is the page; `pages/settings/WorkRecommendationsPage.tsx` is the settings page, in a new Work group of `WORKSPACE_SETTINGS_NAV`. No Redux slice: every read goes through hooks, as delivery 1 does.
 
@@ -43,7 +43,7 @@
 12. **Run now** (only when `can_edit`) posts `refresh/` and shows "Run finished: 2 new, 5 updated, 1 expired. 2 people told.", plus "N couldn't be sent to anyone who can open the record." when `unrouted > 0` and "These sources failed this run: Renewal due." when `failed` is not empty; then `recommendationsChanged()`. It runs with the saved settings ("Runs with the saved settings.").
 13. **The bell.** `recommendations_waiting` gets Lucide `Lightbulb`; its link `/work/recommended` is an ordinary navigation (no task-panel history state).
 14. **Brain stays consistent.** Brain › Waiting on you still shows AI-agent proposals and decides them through `/metrics/proposals/`; the backend settles the matching recommendation. After a decision (or a 404/409 there), `ProposalDecision` calls `recommendationsChanged()` so the Work badge and an open Recommended list catch up. A Recommended decision calls `taskChanged()`, which already re-reads Brain's desk and badge (delivery 1).
-15. **Copy for the page.** Section heading "Yours to decide" (scope `me`) or "Yours and your team's" (scope `team`), with the count in DM Mono; "Showing 100 of 130" under the list when `count` exceeds the items. Empty: "Nothing to decide" / "Revenact recommends work here when a renewal nears, health drops or tickets pile up." Error: "Could not load recommendations." with Try again.
+15. **Copy for the page.** Section heading "Yours to decide" (scope `me`) or "Yours and your team's" (scope `team`), with the count in DM Mono; "Showing 100 of 130" under the list when `count` exceeds the items. Empty: "Nothing to decide" / "Alfred recommends work here when a renewal nears, health drops or tickets pile up." Error: "Could not load recommendations." with Try again.
 
 ---
 
@@ -504,7 +504,7 @@ import type { AssigneeOption, DismissReason, RecKind, RecScope, RecommendationRo
 export const REC = {
   LOAD: 'Could not load recommendations.',
   EMPTY_TITLE: 'Nothing to decide',
-  EMPTY_DETAIL: 'Revenact recommends work here when a renewal nears, health drops or tickets pile up.',
+  EMPTY_DETAIL: 'Alfred recommends work here when a renewal nears, health drops or tickets pile up.',
   ASSIGN: 'Assign',
   ASSIGN_TASK: 'Assign task',
   ASSIGNING: 'Assigning…',
@@ -846,7 +846,7 @@ describe('stubWork: delivery 2 (contract 2026-10-07-work-recommended-api.md)', (
       assignee: { id: 1, name: 'Alice', active: true },
     });
     const task = tasks.get(answer.task.id)!;
-    expect(task.description).toBe('Recommended by Revenact:\n- Renews in 9 days\n- Renewal date 16 Oct');
+    expect(task.description).toBe('Recommended by Alfred:\n- Renews in 9 days\n- Renewal date 16 Oct');
     expect(task.events.map((event) => event.kind)).toEqual(['created', 'recommended']);
     expect((await post('/work/recommendations/5/dismiss/', { reason: 'not_relevant' })).body).toEqual({
       code: 'ALREADY_DECIDED',
@@ -1136,7 +1136,7 @@ After the `today()`/`team()` helpers (before `function write`), add:
       created_by: me,
       created_at: NOW,
       source,
-      description: `Recommended by Revenact:\n${facts.map((fact) => `- ${fact}`).join('\n')}`,
+      description: `Recommended by Alfred:\n${facts.map((fact) => `- ${fact}`).join('\n')}`,
       events: [
         taskEvent(nextEvent++, 'created', me, {
           source,
@@ -1982,7 +1982,7 @@ import { useAppSelector, useCapability } from '../../hooks';
 
 const TITLE_ID = 'work-recommended-title';
 
-/** /work/recommended (spec §2.4): what Revenact recommends that the reader
+/** /work/recommended (spec §2.4): what Alfred recommends that the reader
  *  may decide, newest first, Me or My team (Decision 3). Anything about a
  *  record they cannot open is counted, never named. */
 export function RecommendedPage() {
@@ -2433,7 +2433,7 @@ import { useAppSelector, useCapability } from '../../hooks';
 
 const TITLE_ID = 'work-recommended-title';
 
-/** /work/recommended (spec §2.4): what Revenact recommends that the reader
+/** /work/recommended (spec §2.4): what Alfred recommends that the reader
  *  may decide, newest first, Me or My team (Decision 3). Anything about a
  *  record they cannot open is counted, never named. A decided row leaves at
  *  once; the status line says what happened and takes focus (Decision 9). */
@@ -2898,7 +2898,7 @@ In `src/features/notifications/types.ts`, change the last member of `Notificatio
 
 ```ts
   | 'task_assigned'
-  // "3 tasks recommended for your team." (or "Revenact recommends “<title>”.")
+  // "3 tasks recommended for your team." (or "Alfred recommends “<title>”.")
   // for a recipient with new open recommendations, at most once a day; links
   // to /work/recommended (Work spec §2.2).
   | 'recommendations_waiting';
@@ -3161,7 +3161,7 @@ import type { RecKind, RecommendTo, RefreshResult, SourceField, SourceSettings, 
 
 export const SET = {
   TITLE: 'Recommendations',
-  INTRO: 'Revenact reads the workspace once a day and recommends a task wherever one of these signals triggers.',
+  INTRO: 'Alfred reads the workspace once a day and recommends a task wherever one of these signals triggers.',
   LOAD: 'Could not load these settings.',
   LOADING: 'Loading these settings',
   READ_ONLY: 'Only admins can change these.',
@@ -3188,7 +3188,7 @@ export const RECEIVE_OPTIONS: { value: RecommendTo; label: string; detail: strin
     label: "The suggested person's manager",
     detail: 'When they have an active manager who can open the record; otherwise the person themselves.',
   },
-  { value: 'owner', label: 'The suggested person', detail: 'Straight to the person Revenact suggests.' },
+  { value: 'owner', label: 'The suggested person', detail: 'Straight to the person Alfred suggests.' },
 ];
 
 export interface FieldSpec {
@@ -4148,7 +4148,7 @@ Expected: PASS. If a target or size test fails, fix the named file (never the ru
 In `src/e2e/work.test.tsx`, change the `@testing-library/react` import to `import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';`, add `import { renderPage } from '../pages/work/testPages';` beside the `renderWork` import (one import: `import { renderPage, renderWork, where } from '../pages/work/testPages';`) and `import { WorkRecommendationsPage } from '../pages/settings/WorkRecommendationsPage';`, add to the header comment `// Delivery 2 (spec §2.4, §6): a recommendation assigned appears in Today, is marked done and leaves the badge; one dismissed is gone; an admin saves the settings and a member reads them.`, and append:
 
 ```tsx
-describe('Work: a manager decides what Revenact recommends', () => {
+describe('Work: a manager decides what Alfred recommends', () => {
   const bar = () => within(screen.getByRole('navigation', { name: 'Work' }));
 
   it('assigns one to themself, finds it in Today, marks it done, and the badge drops', { timeout: 30000 }, async () => {
@@ -4174,11 +4174,11 @@ describe('Work: a manager decides what Revenact recommends', () => {
     expect(await screen.findByRole('link', { name: 'Work, 2 overdue, 2 recommended' })).toBeInTheDocument();
     expect(sent(spy, 'POST', '/work/recommendations/5/assign/')).toEqual([{ assignee_id: 1, due_date: '2026-10-06', title: "Prepare Pizza Hut's renewal" }]);
 
-    // 4. Today has it, overdue, recommended by Revenact; Done takes it off the badge.
+    // 4. Today has it, overdue, recommended by Alfred; Done takes it off the badge.
     await userEvent.click(bar().getByRole('link', { name: 'Today' }));
     await waitFor(() => expect(where()).toBe('/work/today'));
     const overdue = await screen.findByRole('region', { name: 'Overdue 2' });
-    expect(overdue).toHaveTextContent('Recommended by Revenact');
+    expect(overdue).toHaveTextContent('Recommended by Alfred');
     await userEvent.click(within(overdue).getByRole('button', { name: 'Mark “Prepare Pizza Hut\'s renewal” done' }));
     expect(await screen.findByText("Done: Prepare Pizza Hut's renewal.")).toBeInTheDocument();
     expect(await screen.findByRole('link', { name: 'Work, 1 overdue, 2 recommended' })).toBeInTheDocument();

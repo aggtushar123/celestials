@@ -57,9 +57,9 @@ expects.
 | — (infra) | `core` | ✅ Built — health check only |
 | Auth (`authSlice.ts`, `Login.tsx`) | `accounts` | ✅ Built — signup, login, logout, token refresh |
 | User Profile / User Management | `accounts` | ✅ Built — own profile (`/me/`), change password, admin list/add/edit/deactivate CSMs (`/csms/`) |
-| Connections: personal Slack link, Send to Revenact (`/settings/connections`) | `connectors`, `work` | ✅ Built (backend) — `GET/POST/DELETE /connectors/slack-link/`, `GET /connectors/slack-link/callback/`, `POST /connectors/slack/interactivity/`, `DELETE /work/slack-messages/<id>/`; Work feed kind `slack_message` |
+| Connections: personal Slack link, Send to Alfred (`/settings/connections`) | `connectors`, `work` | ✅ Built (backend) — `GET/POST/DELETE /connectors/slack-link/`, `GET /connectors/slack-link/callback/`, `POST /connectors/slack/interactivity/`, `DELETE /work/slack-messages/<id>/`; Work feed kind `slack_message` |
 | Organizations (list/board/detail) | `customers` | 🟢 Full `tableData.ts` schema built, API-complete — see below. List view, MetricsPanel, Add/Edit/Churn/Archive, and the Details page's General tab all fetch real data. Board, nested Contacts not started. |
-| Organizations portfolio (`/organizations` list redesign) | `organizations` | ✅ Built — `GET /organizations/portfolio/` (rows, details, groups, summary, filters, cursor pages), `GET /organizations/portfolio/export.csv`, `POST /organizations/bulk/`; Ask Revenact on the page is `POST /copilot/messages/` with `context.surface = "organizations"` (see `copilot`); the organisation page's Story is `GET /organizations/<id>/story/`, and Ask on that page is the same send with `view: "detail"` |
+| Organizations portfolio (`/organizations` list redesign) | `organizations` | ✅ Built — `GET /organizations/portfolio/` (rows, details, groups, summary, filters, cursor pages), `GET /organizations/portfolio/export.csv`, `POST /organizations/bulk/`; Ask Alfred on the page is `POST /copilot/messages/` with `context.surface = "organizations"` (see `copilot`); the organisation page's Story is `GET /organizations/<id>/story/`, and Ask on that page is the same send with `view: "detail"` |
 | Accounts portfolio (`/accounts` list and Board redesign) | `accounts_portfolio` | ✅ Built — `GET /accounts/portfolio/` (rows, details, groups, summary, filters, cursor pages, `group_value` for a Board column), `GET /accounts/portfolio/export.csv`, `POST /accounts/bulk/` (owner, lifecycle). `/accounts/` and `/accounts/stats/` are unchanged — see below. |
 | Accounts (standalone `/accounts/list` page, Details page's Accounts tab) | `customers` (`Account` model) | 🟢 Model + full CRUD built, many-to-many under `Customer` — see below. A global paginated+searchable list (`AccountListView`, GET-only — Add/Edit reuse the nested endpoints below, see that view's own docstring), an aggregate `AccountStatsView` (Health/NPS/Lifecycle rollups, same shape as `CustomerStatsView`) backing the standalone page's own MetricsPanel, plus the nested per-Customer list-create/detail endpoints. Both the standalone list page and the Details page's own Accounts tab fetch/display real accounts and have Add/Edit wired (`createAccount`/`updateAccount`/`fetchAllAccounts`/`fetchAccountStats` in `features/customers/customersSlice.ts`, `AccountFormModal.tsx`). Churn/Archive for Account don't exist yet — not asked for, and Account has no `churn_date`/`is_archived` fields to back them. No Delete either — not asked for, matching the nested `AccountDetailView`'s own PATCH-only scope. The `/accounts/list` and `/accounts/board` UI above is what the Accounts portfolio row replaces once its frontend ships; `AccountListView`/`AccountStatsView` are unaffected either way and keep backing the Details page's Accounts tab and any other caller. |
 | Account page (`/accounts/:id` redesign) | `account_story` | ✅ Built — the account's Story is `GET /accounts/<id>/story/`; its tabs and creates are `GET/POST /accounts/<id>/{contacts,opportunities,risks,files,calls,surveys,tasks,notes,canvases}/` (canvases: GET only) and `GET/PATCH /accounts/<id>/` (the nested account endpoints, keyed by the account alone) |
@@ -93,8 +93,118 @@ expects.
 | Company Brain | — | ⏳ Not started |
 | Settings > Currency / Global Presets / AI Agent | `accounts` (`Organisation` model), `customers` (`Customer.currency`), `fx_rates` | 🟢 `Organisation.currency` actually controls money formatting everywhere now (every `$` in the frontend is currency-aware) and, since Tier 1, each `Customer` can carry its *own* contract currency independent of the org's, with an admin-maintained `fx_rates` table converting cross-currency rollups (see `GET /api/v1/customers/stats/`'s `unconverted_count`) — see the `fx_rates` app's own section below. `ai_agent_enabled`/`ai_agent_tone` are now genuinely read by the `copilot` app's own `SendMessageView` (see that app's own section below) — disabling AI Agent really blocks Copilot sends, and tone really changes the system prompt; `default_lifecycle_stage` is real end to end — it's what the standalone Add Organization flow actually pre-fills. |
 | Settings > Entity Uploads | — (no new endpoint) | 🟢 CSV bulk-create for Organizations, one real `POST /customers/` per mapped row via the existing `CustomerListCreateView` — see react-ts-app's EntityUploadsPage.tsx. Accounts/Contacts import not built yet. |
+| Settings > Health scoring (`HealthScoringPage.tsx`) | `health` | 🟡 Built (backend, delivery 1) — each tenant's own health scorecards: `GET /health/catalogue/`, `GET/POST /health/rubrics/`, `GET/PATCH/DELETE /health/rubrics/<id>/`, `PUT /health/rubrics/<id>/components/`, `POST /health/rubrics/<id>/preview/`, `POST /health/rubrics/<id>/publish/`, `GET /health/rubrics/<id>/versions/`. Reads open to every member, writes behind the new `manage_health_rubric` capability. Organizations only in this delivery (Accounts have no computed health to reconfigure). Every route of the contract is built; the frontend page is not. See below. |
 | Settings > Webhooks | `webhooks` | 🟡 Full CRUD + real delivery for one event (`customer.created`) — see below. Admin-only both ways (unlike every other settings tab above, which any authenticated user can view). |
 | Settings > Activities / Connect Widget | — | ⏳ Not started — Activities has no create/update endpoint to configure types *for* (Activity is fully read-only, seed-data only); Connect Widget would be a new public, unauthenticated surface this app doesn't have anywhere else, and needs a product decision on what a submission actually does before it's buildable as more than a generated snippet. |
+| Public waitlist (`alfred-site/`, tryalfred.co — **not** `react-ts-app`) | `waitlist` | ✅ Built (2026-10-20) — `POST /public/waitlist/` and `POST /public/waitlist/<token>/feedback/`, the marketing site's two-step signup. No sign-in and no organisation: the people in the table have no account yet. Plus `POST /public/waitlist/ask/`, a follow-up question under one FAQ answer answered from a fixed corpus, with a deterministic filter over the question (2026-10-22) and a guard over the output. Gated on the site's shared key rather than a user, throttled per visitor and per address, feedback append-only. Read in the Django admin; nothing in the product reads it. |
+
+---
+
+## `mobile` — the phone and watch apps (spec 2026-11-29, delivery 1)
+
+Everything else the apps do goes through the routes the web uses: sign-in (`/auth/login/`,
+`/auth/login/mfa/`, `/auth/token/refresh/`), Work's full feed and Ask Alfred. Auth for every
+route here: any signed-in member, acting only on what is theirs.
+
+### `POST /api/v1/mobile/devices/`
+
+This install's push token. Body `{"token", "platform": "ios|watchos|android",
+"environment": "production|sandbox" (default production), "app_version"?}`; `token` is 16–512 of
+`A-Za-z0-9:_-`. `201` the first time, `200` after, with
+`{"id", "platform", "environment", "app_version", "push_ready"}` and **never the token**.
+Idempotent; a token last registered by someone else moves to the caller, and a disabled one is
+re-enabled. `push_ready` is false until the server holds an Apple key (and always for `android`
+in this delivery). Audited `mobile.device_registered {platform}` on first registration.
+
+### `POST /api/v1/mobile/devices/unregister/`
+
+On sign-out. Body `{"token"}`. Deletes the caller's own device with that token; `204` whether or
+not there was one. A POST so the token is never in a URL.
+
+### `GET|PATCH /api/v1/mobile/settings/`
+
+`{"lock_screen_detail": false}`. Off (the default), a push names no customer, figure or reason.
+`PATCH {"lock_screen_detail": true|false}`; anything else is `400`.
+
+### `GET /api/v1/mobile/feed/`
+
+What the caller can answer Yes or No, newest first, at most 30: Alfred's suggestions waiting in
+their queue and agents' waiting bundles on their desk, by the same rules as `GET /work/feed/`.
+
+```json
+{"count": 2, "as_of": "2026-11-29T09:30:00+00:00", "items": [
+  {"ref": "suggestion:41", "kind": "suggestion", "title": "Acme Corp needs attention",
+   "reasons": ["A critical ticket is open"],
+   "record": {"type": "customer", "id": 9, "name": "Acme Corp"},
+   "at": "2026-11-29T09:28:00Z", "yes": "Assign it", "no": "Dismiss", "confirm": []},
+  {"ref": "bundle:7", "kind": "bundle", "title": "Answer Acme about the outage",
+   "reasons": ["Send an email reply", "File a note"],
+   "record": {"type": "customer", "id": 9, "name": "Acme Corp"},
+   "at": "2026-11-29T09:20:00Z", "yes": "Run it", "no": "Reject",
+   "confirm": ["Send an email reply"]}
+]}
+```
+
+`reasons`: up to two; a suggestion's facts, a bundle's waiting steps by name. `confirm`: what Yes
+would send outside Alfred, by name; non-empty means `decide` will ask again. `record` is null for a
+workspace-level bundle.
+
+### `POST /api/v1/mobile/decide/`
+
+Body `{"ref", "answer": "yes|no", "confirmed"?: bool}`.
+
+- **A suggestion.** Yes assigns it to its suggested person (the caller, when nobody is suggested)
+  with the default title, date and priority, as `POST /work/recommendations/<id>/assign/` would;
+  No dismisses it with reason `not_relevant`. Audited as the web's are, with `via: "mobile"`.
+- **A bundle.** Yes runs every waiting step as proposed, as `POST /agents/bundles/<id>/run/`
+  would; No rejects it with reason `not_relevant`.
+- **The guard.** Yes on a bundle with a step that reaches outside Alfred (`mail.send_reply`,
+  `mail.send_draft`, `slack.reply`, `jira.create`, `jira.assign`, `jira.comment`, `survey.send`,
+  `survey.record`, `campaign.send`) answers
+  `409 {"ref", "status": "needs_confirmation", "confirm": ["Send an email reply"]}` and runs
+  nothing; it runs when the request repeats with `"confirmed": true`.
+- `200 {"ref", "status": "done", "summary": "Assigned to Carl CSM"}`;
+  `200 {"ref", "status": "already_decided"}` when someone got there first.
+- `404` for an unknown ref or an item the caller may not read; `403 CANT_DECIDE` for a suggestion
+  they may open but not decide; a refusal from the bundle run (`409 BUNDLE_RUNNING`, `403 CANT_RUN`)
+  is passed through as the web answers it.
+
+### `POST /api/v1/mobile/pairing/`
+
+Signs a watch in as the caller without typing a password on it (spec AM-11). No body. `201`
+`{"code": "48213907", "expires_at": "2026-11-29T09:35:00+00:00"}`: eight digits, returned this
+once, good for five minutes and one use. Asking again withdraws the previous code. Only a keyed
+hash is stored. Audited `mobile.pairing_created`, never the code.
+
+### `POST /api/v1/mobile/pairing/claim/` (public)
+
+The watch's sign-in. Body `{"code"}` (spaces and dashes are ignored). `200`
+`{"access", "refresh", "user"}`, as `/auth/login/` answers; the tokens carry the two-factor claim
+only if the session that made the code did. `401 {"detail": "That code is wrong or has expired.
+Get a new one on your phone."}` for a wrong, expired or used code and for a deactivated member,
+without saying which. Throttled as sign-in is (`THROTTLE_LOGIN`, per source address). Audited
+`mobile.pairing_claimed`, success or failure.
+
+### Push notifications
+
+When a `Notification` of a work kind is created (`recommendations_waiting`, `task_assigned`,
+`task_overdue`, `task_escalated`, `plan_task_assigned`, `question_asked`, `agent_proposal_waiting`,
+`agent_draft_ready`, `agent_bundle_priority`, `agent_step_failed`, `meeting_proposed`), it is pushed
+to the recipient's enabled Apple devices after the transaction commits
+(`services/mobile/push.py`). Payload:
+
+```json
+{"aps": {"alert": {"title": "Alfred", "body": "Something needs your decision."},
+         "sound": "default", "category": "ALFRED_DECIDE", "thread-id": "recommendations_waiting"},
+ "kind": "recommendations_waiting", "link": "/work/mine?kind=suggestion", "ref": "suggestion:41"}
+```
+
+`body` is the notification's own sentence only when the member turned `lock_screen_detail` on.
+`ref` and category `ALFRED_DECIDE` are set when the notification is about one item the recipient
+can decide (a health drop, to the person whose queue it is in); otherwise `ref` is `""` and the
+category `ALFRED_INFO`. With no Apple key configured (`APNS_KEY_ID`, `APNS_TEAM_ID`,
+`APNS_AUTH_KEY`, `APNS_TOPIC`) nothing is attempted. A token Apple reports gone is disabled. A
+push never fails or delays what caused it.
 
 ---
 
@@ -117,7 +227,7 @@ Liveness check. No auth, no params.
 
 One scheduled run of a background task (`core/ticks.py`), replacing the sleep-loop containers on Cloud Run. `AllowAny`, no authentication, throttle `tick` (`THROTTLE_TICK`, 60/min per source IP). No body.
 - **The token** is checked first, exactly as for the Gmail push (below): an RS256 Google OIDC token with `aud == TICK_AUDIENCE` and `email == TICK_SERVICE_ACCOUNT` (verified). A missing or bad token, a wrong audience or issuer, or an unset setting is `401`; another service account is `403`. Both are audited `tick.rejected {reason}`, anonymous.
-- **Tasks:** `mail` (one pass of the mail loop: claim the due mailboxes and sync them, sweep the gates), `deliver` (`deliver_pending`), `tickets` (`sync_tickets`), `agents` (`run_agent_signals`). Any other name is `404`.
+- **Tasks:** `mail` (one pass of the mail loop: claim the due mailboxes and sync them, sweep the gates), `deliver` (`deliver_pending`), `tickets` (`sync_tickets`), `agents` (`run_agent_signals`), `health` (re-score up to 500 records something happened to since the last pass and write today's `DailyHealth` reading, `services/health/live.py`; then raise a health-drop recommendation for any of them with a reason, `services/health/drops.py`; summary `re-scored N organization(s) and M account(s); C changed; A alert(s); R still waiting`). Any other name is `404`.
 - **Overlap:** each task holds a Postgres advisory lock while it runs; a tick that finds it held answers `200` with `ran: false`.
 - **Response `200`:** `{"task": "deliver", "ran": true, "ok": true, "summary": "<the command's last output line, counts only>", "seconds": 0.412}`. A task that raises is `500` `{"task", "ran": true, "ok": false}`; only the exception's class name is logged.
 
@@ -450,13 +560,13 @@ the detail payload's keys.
 | `POST organisations/<id>/owner/` `{user_id}` | Move ownership when the owner cannot (audited `by_platform`) |
 | `GET staff/` | Who holds platform access and whether their second factor is on |
 
-### Private mail and Add to Revenact (2026-10-17)
+### Private mail and Add to Alfred (2026-10-17)
 
 Mail is its owner's alone (`services/mail/visibility.py`): an `Email` is read by its `mailbox_owner`, or by anyone who can open its customer or account once it is **shared** (`shared_at`). Logged, seeded and campaign mail (no owner, never synced) stays visible to all. Synced mail whose owner was deleted is read by nobody. The management chain no longer reads a report's mail. Reply drafts on mail are their mailbox owner's alone, shared or not, and agent bundles from mail go to the mailbox owner only. Outputs others read (headlines, feature requests, contact sentiment, anomalies, attributes, briefs, scenarios) draw only on shared or logged mail. `EmailSerializer` gains `shared_at`; the mailbox message detail gains `shared`.
 
 | Call | Auth | Purpose |
 |---|---|---|
-| `POST communications/emails/<id>/share/` · `DELETE` | the email's mailbox owner | Add the whole thread (every filed message of it in the owner's mailbox) to Revenact, or take it back. `200 {shared, count}`; `404` for mail the caller may not read; `403 NOT_YOURS` for shared mail that isn't theirs, or logged mail with no owner. Audited `email.shared` / `email.unshared {count}` |
+| `POST communications/emails/<id>/share/` · `DELETE` | the email's mailbox owner | Add the whole thread (every filed message of it in the owner's mailbox) to Alfred, or take it back. `200 {shared, count}`; `404` for mail the caller may not read; `403 NOT_YOURS` for shared mail that isn't theirs, or logged mail with no owner. Audited `email.shared` / `email.unshared {count}` |
 | `POST mail/messages/<id>/share/` · `DELETE` | owner (their mailbox) | From the mailbox: files the message on the customer its people belong to if it isn't filed yet, then shares its thread; `DELETE` unshares. `200 {shared, email_id}`; `400 CUSTOMER_NOT_FOUND` (internal mail, or nobody matches); `404` someone else's message |
 
 ### Email agent — `/api/v1/email-agent/` (2026-10-17)
@@ -646,7 +756,7 @@ still renders entirely from `tableData.ts`. This is schema/API only,
 ahead of the frontend, by design (see Status above).
 
 **Naming**: this is a separate model from `accounts.Organisation`. `Organisation`
-is the tenant (the company paying for Revenact — one admin, its CSMs).
+is the tenant (the company paying for Alfred — one admin, its CSMs).
 `Customer` is one of *that tenant's own* customers — the company a CSM is
 tracking. Same real-world shape ("a company"), two different roles in the
 system, hence two different names — never call a `Customer` an
@@ -670,7 +780,7 @@ system, hence two different names — never call a `Customer` an
   server-set** from the caller on create/update — not client-settable
   even if present in the request body), `created_at`/`updated_at` (the
   "Created Date"/"Modified Date" halves of those two mock columns).
-  "Revenact ID" is just this row's own `id` — no separate field.
+  "Alfred ID" is just this row's own `id` — no separate field.
 - **Lifecycle/health**: `lifecycle_stage` (choices, unchanged from the
   first pass), `health_score` (decimal **0.0–10.0** — matches this
   table's actual scale, which is *not* the 0–100 scale used elsewhere in
@@ -1006,7 +1116,7 @@ frontend hides "Open as a list" when `truncated` is true.
 Auth: `IsAuthenticated` (any role). Scoped to the caller's own organisation.
 
 GET: standard paginated envelope, ordered by name. `?search=<text>` filters
-to customers whose `name` (case-insensitive substring) or Revenact ID
+to customers whose `name` (case-insensitive substring) or Alfred ID
 (the row's own `id`, also substring — e.g. `?search=8` matches id `8`
 and `18`) matches; blank/omitted returns everything. Powers the
 frontend's search box — there's no separate "External ID" field in the
@@ -1211,7 +1321,17 @@ from "not your customer").
 **Response `200`** (GET) — a **plain array** (no pagination envelope; an
 individual customer's account list is expected to stay small), each
 entry with `owner` nested and `health_category` computed, same
-conventions as `CustomerSerializer`.
+conventions as `CustomerSerializer`. `health_score_is_overridden` says
+whether the score is a human's pin; the breakdown and the scorecard that
+produced the score are on the detail endpoint only (below), because
+resolving a scorecard per row would make this unpaginated list pay per
+row for them.
+
+`health_score` on write **pins** it (`Account.health_score_override`),
+the same as on an Organization; `null` clears the pin and hands the
+score back to the tenant's published Account scorecard, or leaves the
+stored number if there is none (see `health` › Accounts). A created
+account is scored once it is linked to the URL's organisation.
 
 POST: only `name` is required. `customer` is always taken from the URL's
 `customer_id` — sending a different value in the body is silently
@@ -1246,7 +1366,20 @@ kept regardless of whether the submitted list mentions it.
 
 **Response `200`** (both) — the (possibly updated) account, `customers`
 filtered the same visibility-aware way as every other read of this
-serializer.
+serializer, plus two health fields the list does not carry
+(`AccountDetailSerializer`):
+
+```json
+{"health_breakdown": [{"key": "ai_pulse", "label": "AI Pulse", "weight": "2.0",
+                       "points": "2.0", "ratio": 1.0, "available": true,
+                       "imputed": false}],
+ "health_rubric": {"id": 7, "name": "Alfred default", "version": 1}}
+```
+
+Same shapes as the Organization detail. `health_breakdown` is `[]` and
+`health_rubric` `null` while the tenant has not published an Account
+scorecard (nothing computed the stored score); `health_rubric` is also
+`null` when the score is pinned.
 
 ### `GET /api/v1/accounts/`
 
@@ -2151,7 +2284,7 @@ Same "belongs to exactly one of `Customer` or `Account`" shape as `Activity`/`Em
 
 Fields: `title`, `description` (blank), `assignee` (a real `User`, SET_NULL) with `assignee_name` kept equal to its name on every save that touches it (the only name an old seeded task has), `created_by`, `due_date`, `priority` (`high`/`medium`/`low`), `status` (`pending`/`in-progress`/`blocked`/`completed`, default `pending`), `blocked_reason` (≤ 255; set exactly while Blocked — `Task.save` and the CheckConstraint `task_blocked_reason_only_when_blocked`), `source` (`manual`/`plan`/`rule`/`recommendation`/`agent`, default `manual`; customers migration 0056 backfilled `plan` from `plan_id`, then `agent` from `initiative_id`, else `manual`), `initiative`, `plan`, `milestone`, `created_at`. Index `(assignee, status, due_date)`. No `group` field: the date bucket is computed when read.
 
-`TaskEvent` is a task's trail: `task` (CASCADE, `task.events`), `actor` (null = Revenact), `kind` (`created`, `assigned`, `status`, `due_changed`, `edited`, `comment`, `recommended`, `nudged`, `escalated`), `data` (JSON, the values a sentence is written from), `body` (a comment), `created_at`; oldest first. Read only with its task (`services/customers/task_access.openable_tasks`).
+`TaskEvent` is a task's trail: `task` (CASCADE, `task.events`), `actor` (null = Alfred), `kind` (`created`, `assigned`, `status`, `due_changed`, `edited`, `comment`, `recommended`, `nudged`, `escalated`), `data` (JSON, the values a sentence is written from), `body` (a comment), `created_at`; oldest first. Read only with its task (`services/customers/task_access.openable_tasks`).
 
 Every way a task is made (the record's Tasks tab, a plan, a rule, an approved AI-agent proposal; except the Scenarios engine's Create Task, which is deferred with the Scenarios round) goes through `services/customers/task_changes.add_task` (a plan's start through `created_events`): it stores the real assignee, writes `created` and tells the assignee (`task_assigned`) unless they are the one acting; plans tell theirs with `plan_task_assigned` instead.
 
@@ -2362,7 +2495,7 @@ interactions stats endpoint:
   empty ones, ordered as they appear on the form.
 - `status`: `[{name, value}, ...]` — all five statuses, even empty ones.
 - `origin`: `[{name, value, provider, connector_id}, ...]` —
-  connector name or "Revenact" if unattached, ordered by count descending.
+  connector name or "Alfred" if unattached, ordered by count descending.
 - `assignees`: `[{name, total, [Status.label]: count, ...}, ...]` —
   per-assignee breakdown by status, ordered by total ascending (quietest
   first) for a horizontal chart.
@@ -2398,6 +2531,10 @@ thing in all three.
   is a contradiction, not a judgement call, and the dashboard's Category
   and Subcategory bars are read together. A category with no
   subcategory is fine; a subcategory with no category is not.
+* `ai_risk` — `cancellation_intent`, `champion_left` or blank: a churn risk
+  the customer states outright, read by the same classification call
+  (live health, delivery 2). Not serialised on any endpoint yet; it
+  becomes a risk flag on the record's `health.Signal`.
 * `ai_classified_at` — read-only in practice. Null means nothing has
   ever classified this row, which is what `classify_interactions` looks
   for and what separates "no opinion yet" from a deliberate blank.
@@ -2453,7 +2590,7 @@ dates — the CallSense card renders a time, and two calls in a day are
 ordinary), `duration_minutes` (nullable — "the recorder didn't say" is
 not a zero-minute call), `summary` (the recap the card shows; blank for
 an unsummarised call), `connector` (the recorder — `Connector.Provider`
-gained `zoom` for this; null means logged by hand in Revenact, a real
+gained `zoom` for this; null means logged by hand in Alfred, a real
 case), `links`, plus the shared taxonomy above. No transcript field —
 it would be megabytes per row, nothing renders one, and a copy we
 can't keep in sync is a liability.
@@ -2686,7 +2823,7 @@ are included; ids outside visibility are silently absent. Unknown parameter valu
 
 | Param | Meaning |
 |---|---|
-| `search` | name or Revenact ID (the row id as text), case-insensitive contains. There is no external-ID field on Customer, so none is searched |
+| `search` | name or Alfred ID (the row id as text), case-insensitive contains. There is no external-ID field on Customer, so none is searched |
 | `owner` | user id or `unassigned` |
 | `lifecycle` | comma list of `Customer.LifecycleStage` values |
 | `health` | comma list of `good,average,poor` (score bands ≥ 7, 4–6.9, < 4) |
@@ -2875,7 +3012,7 @@ otherwise `404` (archived and churned organisations open). Unknown parameter val
   pulse that moved ("AI pulse rose to 4", "CSM pulse fell to 2", "… set to N" from no reading, "… cleared" to
   none), or "Pulse changed" when both did. Its `summary` lists only what moved, e.g. "Health 7.6 → 3.5 · AI pulse
   3 → 1" (the score part only when the score itself changed). An organisation reading and an account reading on
-  the same date are two items. Not sources: Slack, in-app conversations and Revenact Support (added when real), lifecycle changes (not
+  the same date are two items. Not sources: Slack, in-app conversations and Alfred Support (added when real), lifecycle changes (not
   stored), and `Customer.pulse`'s undated dots.
 - **Horizon.** A record dated after today is not story yet: every source excludes rows at or past tomorrow
   midnight UTC (an upcoming meeting, a future-dated ticket), and the health snapshots read under the same horizon.
@@ -2914,7 +3051,7 @@ otherwise `404` (archived and churned organisations open). Unknown parameter val
 - 33 constant queries per request, whatever the organisation's size — 31 in `build_story` plus 2 the view itself
   adds loading the fresh request's user (organisation, role) (pinned by `StoryQueryCountTests`).
 
-### Ask Revenact on Organizations
+### Ask Alfred on Organizations
 
 Not an endpoint of this app: the page's Ask rail sends `POST /api/v1/copilot/messages/` with
 `context.surface = "organizations"` (see the `copilot` section). The answer is grounded in
@@ -2940,7 +3077,7 @@ it are silently absent. Unknown parameter values are ignored, never a 400.
 
 | Param | Meaning |
 |---|---|
-| `search` | name or Revenact ID (the row id as text), case-insensitive contains |
+| `search` | name or Alfred ID (the row id as text), case-insensitive contains |
 | `organisation` | comma list of linked `Customer` ids the viewer may open; an account on any of them matches |
 | `owner` | user id or `unassigned` |
 | `lifecycle` | comma list of `Customer.LifecycleStage` values (Churn included — accounts have no churn field, so it behaves like any other stage) |
@@ -3170,7 +3307,7 @@ unlike the Organizations list, which hides archived organisations.
 ### `GET /api/v1/pipelines/{opportunities,risks}/export.csv`
 
 Auth: `IsAuthenticated`. Same parameters (`cursor`/`limit` ignored); every row the list would page through, in list
-order. `text/csv`, `Content-Disposition: attachment; filename="<kind>-<date>.csv"`. 12 columns: Title, Revenact ID,
+order. `text/csv`, `Content-Disposition: attachment; filename="<kind>-<date>.csv"`. 12 columns: Title, Alfred ID,
 Organizations (the openable ones, `; `-joined), Account (blank for an organisation-level item), Owner, Stage, Priority,
 Department, MRR, Expected Close (risks: Due By), Stage Changed At, Created Date, then a 13th, `Currency` — every
 field. Text cells beginning with `= + - @`, tab or CR are prefixed with `'`. An error response renders as a two-row
@@ -5794,7 +5931,7 @@ First real backend consumer of `Organisation.ai_agent_enabled`/
 real system-prompt tone instructions (`professional`/`friendly`/
 `concise`).
 
-**Ask Revenact on the Dashboard** (`services/copilot/dashboard_context.py`,
+**Ask Alfred on the Dashboard** (`services/copilot/dashboard_context.py`,
 `dashboard_figures.py`, `dashboard_grounding.py`) is the same send endpoint
 with an optional `context` — see `POST /api/v1/copilot/messages/` below for
 the request/response shape. `DashboardContextSerializer` validates `context`
@@ -5813,7 +5950,7 @@ are only the values among the asker's own filter options (`forecast.
 filter_options`); anything else is treated as "all" rather than copied into
 the prompt verbatim.
 
-**Ask Revenact on Organizations** (`services/copilot/organizations_context.py`,
+**Ask Alfred on Organizations** (`services/copilot/organizations_context.py`,
 `organizations_grounding.py`) is the same send with `context.surface =
 "organizations"`. `services/copilot/ask.py` holds one row per surface — the
 serializer, the grounding, the fenced system prompt and the metering
@@ -6235,7 +6372,7 @@ readable record the weighted reading rests on, named or only counted, goes into 
 snapshot below, so a shared reader can open each one before the reply is shown to them. A hand-set
 sentiment says so and skips the why block entirely.
 
-Metered as the `contacts` purpose (`usage.PURPOSES["contacts"] = "Ask Revenact on Contacts"`).
+Metered as the `contacts` purpose (`usage.PURPOSES["contacts"] = "Ask Alfred on Contacts"`).
 Grounded like every Ask surface: `Grounding.customer_ids` (the organisations named), `.records`
 (the calls, emails and tickets quoted, plus every account a person or record sits on) and
 `.tickets` (`{account_ids, departments}` of the tickets counted) are fixed on the reply when it is
@@ -6332,7 +6469,7 @@ serves it:
 Story and record text is record text, fenced inside `<dashboard_data>` like every Ask digest, with
 the same neutralising of fence tags.
 
-Metered as the `accounts` purpose (`usage.PURPOSES["accounts"] = "Ask Revenact on Accounts"`).
+Metered as the `accounts` purpose (`usage.PURPOSES["accounts"] = "Ask Alfred on Accounts"`).
 Grounded like every Ask surface: `Grounding.customer_ids` (the organisations the digest names —
 every quoted row's organisation, plus the organisation filter, on the list and Board; the "Part of"
 organisations on the account page), `.records` (every account the digest counted, every story item
@@ -6408,7 +6545,7 @@ An item names only its own organisation or account and an owner from the caller'
 Titles, names and the search text are record text, fenced inside `<dashboard_data>`. Nothing is
 retrieved for the question; `sources` is empty.
 
-Metered as the `pipelines` purpose (`usage.PURPOSES["pipelines"] = "Ask Revenact on Pipelines"`).
+Metered as the `pipelines` purpose (`usage.PURPOSES["pipelines"] = "Ask Alfred on Pipelines"`).
 The snapshot fixed on the reply:
 
 - `grounded_customer_ids`: the organisation of every organisation-level item counted (every stage
@@ -6696,6 +6833,74 @@ audited as `connector.inbound_rejected`). Body: one ticket object, or
 `202` with `{created, updated, unmatched}`. The same `external_id` again
 updates the ticket.
 
+**Any signal** (live health, delivery 4). The same endpoint takes `signals`, beside `tickets` or
+alone, up to 500 at a time: something that happened with a customer that health should count, with
+**no text**.
+
+```json
+{"signals": [
+  {"external_id": "evt-9812", "kind": "usage", "customer_email": "sam@pizzahut.com",
+   "occurred_at": "2026-11-29T09:30:00Z", "sentiment": "positive", "severity": "",
+   "risk_flags": []}
+]}
+```
+
+- `external_id` (required, at most 128 characters): the sender's own id; the same one again on
+  the same connector updates that signal.
+- `kind` (required): `usage`, `email`, `call`, `message` or `activity`. Not `ticket`: a ticket is
+  sent as a ticket.
+- `customer_email` (required; `requester_email` is accepted too): matched to an organization or
+  account as a ticket's requester is, by contact then by domain, inside what the connector covers.
+- `occurred_at`: ISO 8601, default now; no more than a day ahead or 13 months back.
+- `sentiment`: `negative`, `neutral`, `positive` or `-1`, `0`, `1`; omitted means unknown.
+- `severity`: `critical`, `high`, `medium`, `low`; anything else is dropped.
+- `risk_flags`: any of `p1_ticket`, `negative`, `escalation`, `cancellation_intent`,
+  `champion_left`.
+- **Nothing else in the object is read or stored.**
+
+Each becomes a `health.Signal` (source `webhook`) and marks its record for re-scoring, so a module
+(`GET /health/catalogue/`, kind `usage`) scores it and a risk flag raises a health drop on the next
+`health` tick. The answer gains `signals` (written) and `signals_unmatched` (matched nobody:
+counted and dropped, since there is no text to match by hand). A request with only tickets answers
+exactly as before. One bad signal is `400 {"detail": "<sentence>"}` and nothing in the request is
+filed.
+
+### `POST|DELETE /api/v1/connectors/<id>/push-secret/` — `manage_integrations`
+
+Live health, delivery 4: turns on "the source tells Alfred when a ticket changes" for a **Jira,
+Zendesk or Freshdesk** connection. `POST` mints the connection's push secret, or replaces it (the
+old one stops working), and answers `201`:
+
+```json
+{"url": "https://app.example.com/api/v1/connectors/6/push/", "token": "<secret>",
+ "push": {"supported": true, "enabled": true, "last_push_at": null}}
+```
+
+`token` is returned **this once** and by no other route; it is kept in the connector's encrypted
+credentials. `DELETE` turns it off and forgets the secret (`204`). `400` for another provider
+(`"This source cannot tell Alfred when a ticket changes."`) or a connection with no credentials
+(`"Connect this source first."`). Audited `connector.push_enabled {replaced}` and
+`connector.push_disabled`, never the secret. Every connector row carries the `push` block.
+
+### `POST /api/v1/connectors/<id>/push/` — public, secret-authenticated
+
+What the admin pastes into the source as its webhook URL. The call is a **wake-up, not data**: the
+body is never read. A caller that proves it holds the push secret makes the connection's ordinary
+incremental sync run at once (`services/connectors/push.py`), so a ticket is in Alfred seconds
+after it changes instead of at the next poll.
+
+- **Proof**, any one of: `Authorization: Bearer <secret>`; `X-Alfred-Token: <secret>`;
+  `X-Hub-Signature: sha256=<hex hmac-sha256 of the raw body>` (a Jira webhook with a secret) or
+  the same value in `X-Alfred-Signature`.
+- `200 {"synced": true, "created": 1, "updated": 0, "unmatched": 0}` when the sync ran.
+- `202 {"synced": false}` when a sync of that connection was already running: it goes round once
+  more when it finishes, and the scheduled poll picks up anything left.
+- `404` for an unknown, disabled or push-less connection and for a missing or wrong secret (the
+  last audited `connector.push_rejected`); `413` over 1 MB.
+- **The poll remains the safety net:** `sync_tickets` skips a connection that received a push in
+  the last 24 hours until 55 minutes after its last sync, unless a push is waiting.
+- Outlook is not here: its mailboxes are already polled every minute.
+
 ### `/api/v1/connectors/jira-link/`: a person's own Jira account (agent bundles round 2 delivery 2)
 
 Auth: `IsAuthenticated` (any member; the callback is public). A link is its owner's alone: no route lists other people's links, admins included (R2D2-11). One link per person; one person per Atlassian account in a workspace (R2D2-3). Optional: nobody must link, and a step with no link acts as the Jira connection's account. Linking is off until `ATLASSIAN_OAUTH_CLIENT_ID` and `ATLASSIAN_OAUTH_CLIENT_SECRET` are set. Tokens live only in `JiraLink.credentials` (Fernet), never in an answer, a log or an audit row.
@@ -6733,19 +6938,19 @@ The authorize URL carries `audience=api.atlassian.com`, `client_id`, `scope` (`r
 
 | Order | When | Outcome, sentence | Audit |
 |---|---|---|---|
-| 1 | `error` in the query | `error`, "You didn't allow Revenact to use your Jira account." | none |
+| 1 | `error` in the query | `error`, "You didn't allow Alfred to use your Jira account." | none |
 | 2 | state unsigned or older than 15 minutes | `error`, "This link is invalid or has expired. Try again." | none |
 | 3 | the state's user unknown or inactive | `error`, "This link is invalid or has expired. Try again." | none |
 | 4 | another browser | `error`, "Open the link in the browser that started it." | `jira.link_refused` `other_browser` |
 | 5 | Atlassian refused the code, or `/myself` failed or had no `accountId` | `error`, "Atlassian didn't accept the sign-in. Try again." | `jira.link_refused` `exchange` |
-| 6 | no `refresh_token` in the answer | `error`, "Atlassian didn't allow Revenact to stay linked. Try again." | `jira.link_refused` `no_refresh` |
-| 7 | no Jira site covers any of the workspace's Jira connectors | `error`, "Your Atlassian account can't open acme.atlassian.net, the site Revenact's Jira connection uses." (the first connector's host) | `jira.link_refused` `no_site` |
+| 6 | no `refresh_token` in the answer | `error`, "Atlassian didn't allow Alfred to stay linked. Try again." | `jira.link_refused` `no_refresh` |
+| 7 | no Jira site covers any of the workspace's Jira connectors | `error`, "Your Atlassian account can't open acme.atlassian.net, the site Alfred's Jira connection uses." (the first connector's host) | `jira.link_refused` `no_site` |
 | 8 | the account is another person's link here | `error`, "Someone else here has linked that Atlassian account." | `jira.link_refused` `taken` |
 | 9 | stored (created, or the caller's link replaced) | `linked`, no detail | `jira.link` |
 
 Steps 5 to 9 call `POST https://auth.atlassian.com/oauth/token`, `GET https://api.atlassian.com/oauth/token/accessible-resources` (rows carrying a Jira scope are kept) and `GET https://api.atlassian.com/ex/jira/<first covering cloud_id>/rest/api/3/myself`. Both Atlassian hosts are on the connectors' `ALLOWED_HOSTS`.
 
-**`DELETE /connectors/jira-link/`**: `204`, the tokens deleted, `jira.unlink` (`reason: "person"`) audited; `204` with no audit when there was no link. Atlassian publishes no token revocation endpoint for these apps, so the frontend tells the person to also remove Revenact under Connected apps in their Atlassian account. A person deleted takes their link with them; disconnecting the Jira connection leaves links alone.
+**`DELETE /connectors/jira-link/`**: `204`, the tokens deleted, `jira.unlink` (`reason: "person"`) audited; `204` with no audit when there was no link. Atlassian publishes no token revocation endpoint for these apps, so the frontend tells the person to also remove Alfred under Connected apps in their Atlassian account. A person deleted takes their link with them; disconnecting the Jira connection leaves links alone.
 
 ### `/api/v1/connectors/slack-link/`: a person's own Slack account (Connections page, 2026-10-16)
 
@@ -6785,15 +6990,15 @@ The authorize URL carries `client_id`, `user_scope=chat:write,users:read` (no `s
 
 | Order | When | Outcome, sentence | Audit |
 |---|---|---|---|
-| 1 | `error` in the query | `error`, "You didn't allow Revenact to use your Slack account." | none |
+| 1 | `error` in the query | `error`, "You didn't allow Alfred to use your Slack account." | none |
 | 2 | state unsigned or older than 15 minutes, or its user unknown or inactive | `error`, "This link is invalid or has expired. Try again." | none |
 | 3 | another browser | `error`, "Open the link in the browser that started it." | `slack.link_refused` `other_browser` |
 | 4 | Slack refused the code (`oauth.v2.access`), or answered without `authed_user.access_token`, `authed_user.id` or `team.id` | `error`, "Slack didn't accept the sign-in. Try again." | `slack.link_refused` `exchange` |
-| 5 | `team.id` is not the `config.team_id` of any of the workspace's Slack connectors | `error`, "Your Slack account is in a different Slack workspace from Revenact's Slack connection." The token is revoked (`auth.revoke`) and kept nowhere | `slack.link_refused` `other_team` |
+| 5 | `team.id` is not the `config.team_id` of any of the workspace's Slack connectors | `error`, "Your Slack account is in a different Slack workspace from Alfred's Slack connection." The token is revoked (`auth.revoke`) and kept nowhere | `slack.link_refused` `other_team` |
 | 6 | the Slack account is another person's link here | `error`, "Someone else here has linked that Slack account." | `slack.link_refused` `taken` |
 | 7 | stored (created, or the caller's link replaced) | `linked`, no detail | `slack.link` |
 
-The name is `users.info`'s `real_name` with the person's own token (else their Revenact name).
+The name is `users.info`'s `real_name` with the person's own token (else their Alfred name).
 
 **`DELETE /connectors/slack-link/`**: `204`; Slack's `auth.revoke` is called with the token (best effort: a refusal or no answer still deletes), the row is deleted, `slack.unlink` (`reason: "person"`, `revoked`) audited; `204` with no audit when there was no link.
 
@@ -6801,7 +7006,7 @@ The name is `users.info`'s `real_name` with the person's own token (else their R
 
 **Show who I am.** When a synced channel files a new conversation, `SlackConversation.started_by` is the member whose link has the poster's Slack user id (same team), else, as before, the member with the poster's email. Replies are not attributed (their `user_id` is already in `messages`).
 
-### `POST /api/v1/connectors/slack/interactivity/`: Send to Revenact (Slack message shortcut)
+### `POST /api/v1/connectors/slack/interactivity/`: Send to Alfred (Slack message shortcut)
 
 Spec §3, option A (owner 2026-10-16). Slack's interactivity request URL. **Public** (`AllowAny`, no authentication classes); proved by Slack's signature only: `X-Slack-Signature` must equal `v0=` + HMAC-SHA256(`SLACK_SIGNING_SECRET`, `v0:{X-Slack-Request-Timestamp}:{raw body}`), compared in constant time, with the timestamp within 5 minutes of now (either side). An empty `SLACK_SIGNING_SECRET` refuses every request. Throttled per source IP (scope `slack_interactivity`, `THROTTLE_SLACK_INTERACTIVITY`, default `120/min`).
 
@@ -6815,23 +7020,23 @@ Spec §3, option A (owner 2026-10-16). Slack's interactivity request URL. **Publ
 For a `send_to_revenact` message action:
 
 1. **The workspace:** every enabled Slack connector with credentials whose `config.team_id` is the payload's `team.id`.
-2. **The person:** a `SlackLink` with the clicker's `user.id` in that team, in one of those workspaces, of an active member; else the one active member of those workspaces whose email is the clicker's Slack email (`users.info` through the connector's bot, which holds `users:read.email`). Two workspaces claiming them, or nobody: ephemeral "Link your Slack account in Revenact (Settings › Connections) first." and **nothing is kept**.
+2. **The person:** a `SlackLink` with the clicker's `user.id` in that team, in one of those workspaces, of an active member; else the one active member of those workspaces whose email is the clicker's Slack email (`users.info` through the connector's bot, which holds `users:read.email`). Two workspaces claiming them, or nobody: ephemeral "Link your Slack account in Alfred (Settings › Connections) first." and **nothing is kept**.
 3. **The message:** only `message.text` (at most 3,000 characters), `message.user`, `message.ts` and `channel.id`. The sender's name and email come from `users.info` through the bot. The link back is `https://slack.com/archives/<channel>/p<ts>` (no `chat.getPermalink` call, to stay inside Slack's 3 seconds).
 4. **The customer:** the first contact (by id) whose email is the sender's, on a customer or account **the person may open** (`visible_customers` / `visible_accounts`); else none.
 5. **The summary:** one model call (`purpose: "slack_triage"`, Gemini's lite tier) with only that message's text: one sentence and a suggested step kind from `task.create`, `jira.create`, `draft.reply`, `note.create`; any failure or other answer falls back to the text's first 200 characters and no step.
 6. **The suggestion:** a `work.SlackSuggestion` owned by the person alone (see `work` › Slack messages sent to Work). The same message sent twice by the same person is one row. Audited `slack.message_sent_to_work` (never the text). Ephemeral "Sent to your Work.".
 
-7. **Slack handover (owner, 2026-10-18):** when the message tags colleagues (`<@U…>`, at most 10), each tagged person is resolved to an active, working member of the clicker's workspace (their `SlackLink` there, else the email `users.info` gives through the bot). Never the clicker themself, a bot or app user, someone unknown or without Revenact, or a member of another workspace. **Only someone who could read it in Slack:** a public channel hands it to all of them; a private channel, group DM or DM only to its members (`conversations.info` for `is_private`/`is_im`/`is_mpim`, then `conversations.members` through the bot, 2-second timeouts). Slack refusing or not saying (a DM the bot isn't in) hands it to nobody. Each one handed it gets:
+7. **Slack handover (owner, 2026-10-18):** when the message tags colleagues (`<@U…>`, at most 10), each tagged person is resolved to an active, working member of the clicker's workspace (their `SlackLink` there, else the email `users.info` gives through the bot). Never the clicker themself, a bot or app user, someone unknown or without Alfred, or a member of another workspace. **Only someone who could read it in Slack:** a public channel hands it to all of them; a private channel, group DM or DM only to its members (`conversations.info` for `is_private`/`is_im`/`is_mpim`, then `conversations.members` through the bot, 2-second timeouts). Slack refusing or not saying (a DM the bot isn't in) hands it to nobody. Each one handed it gets:
    - **A to-do from the clicker:** a `Task` titled with the model's `todo` (a short imperative, a new optional field of the same one `slack_triage` call), else the message as Slack showed it without its leading mentions (at most 120 characters). Description: the readable message, "Sent from Slack by <clicker>." and the permalink. On the message's record **only if the tagged person may open it** (`can_open`): then `created_by` the clicker, due in 7 days (a task on a record is always dated), told by the normal `task_assigned` notification ("<clicker> assigned you “…” on <record>."). Otherwise a to-do of their own (no record, no date; a to-do is its owner's alone, so `created_by` is them), told `task_assigned` "<clicker> sent you “…” from Slack.". Source `manual`; the `created` event's data carries `from_slack: true`.
    - **Their own copy:** a `SlackSuggestion` they own, `handed_from` the clicker, `task` the to-do, the record only if they may open it, `bundle_state` `pending`, so the Slack-bundles tick proposes **their** bundle (theirs alone, as for any Slack bundle). Its card never shows in the feed; the task stands for it.
    - **Once** per (channel, message, person): a second click makes no second task, copy, notification or audit.
 
-   The clicker's own suggestion is still made, with `handed_to` `[{id, name}]` and `bundle_state` `none` (no plan for the clicker when it was handed over). Audited `slack.handed_over` (ids and counts only). The ephemeral answer: "Sent to <names>'s Work in Revenact. Kept in your Work." and, for tagged members left out because they aren't in the conversation, " Not sent to <names>: they aren't in this channel." Nobody tagged: exactly as before.
+   The clicker's own suggestion is still made, with `handed_to` `[{id, name}]` and `bundle_state` `none` (no plan for the clicker when it was handed over). Audited `slack.handed_over` (ids and counts only). The ephemeral answer: "Sent to <names>'s Work in Alfred. Kept in your Work." and, for tagged members left out because they aren't in the conversation, " Not sent to <names>: they aren't in this channel." Nobody tagged: exactly as before.
 
 8. **Channel tag to-dos (owner, 2026-10-18), no click needed:** a message in a **synced channel** (filed by the Events API or the catch-up, `sync.file_conversation`) that tags colleagues and **asks them to do something** is handed over exactly as in 7, from its **author**, through the same function (`slack_handover.deliver`). No endpoint changes.
    - **Queued at filing:** a new person's message (a top message or a thread reply; an edit never) under an hour old that mentions someone other than its author, whose author the thread's people already resolve as a member, gets a `connectors.SlackTagCheck` row (ids and the ts only, unique per connection, channel and ts). No Slack or model call while Slack waits.
    - **Checked on the per-minute `deliver` tick** (`deliver_pending`, before the Slack bundles, `services/connectors/slack_tag_checks.py:run_pending`): oldest first, at most 20; one over an hour old is dropped unasked; each claimed by a conditional UPDATE and deleted once handled. Gates before any call: the connection enabled and connected, workspace AI on, Slack not switched off as an agent source, the connection's agents switch not **Read only** (`agents_can_act`), the author still a working member. Tagged people resolved as in 7 (the author never); none a member → no call. Then **one model call** (purpose `slack_tag_request`, lite, schema `{request: bool, todo: str}`; the message quoted as data): `request` false (a thank-you, an FYI) → nothing; true → each tagged member who could read it in Slack gets the to-do (titled `todo`, ≤ 120, else the message without its mentions) and their copy, whose plan the Slack-bundles pass then proposes on the same tick. **No copy for the author** (nobody clicked). A model failure (credits, not configured, an error, a bad answer) leaves the check for one retry a tick later, then drops it.
-   - **Once with Send to Revenact:** both use the same per-(channel, message, person) key, so a later click on that message makes no second task, copy or notification for someone already handed it.
+   - **Once with Send to Alfred:** both use the same per-(channel, message, person) key, so a later click on that message makes no second task, copy or notification for someone already handed it.
    - **No second plan:** the thread intake (`intake.pick`, the fast lane) leaves a thread whose message still waits for its check; a message handed over marks its agent thread read up to it (`skipped`, `skip_reason` `handed_over`) when it is the thread's newest, so the record's account team gets no plan for it; a newer message wakes the thread as usual. A message that was not a request is left to the intake as before.
    - Audited `slack.tag_handed_over` (ids and counts only).
 
@@ -7628,7 +7833,7 @@ Refile one ask under another request, or drop it (it stays filed as
 
 ## `mcp` — Somebody's own agent, reading as them (Settings > Agent Access, `AgentAccessPage.tsx`)
 
-An MCP server, so an agent outside Revenact can read what its owner could
+An MCP server, so an agent outside Alfred can read what its owner could
 read in the app. JSON-RPC 2.0 over one POST; no new dependency, because
 MCP is JSON-RPC and a read-only server needs three methods.
 
@@ -8608,7 +8813,7 @@ view) sends here for email rows; the mailbox view sends to
 
 ### `/api/v1/communications/drafts/` — reply drafts
 
-A draft an agent wrote (`draft.reply`) for a person to send. It is a Revenact row; when its source is in its owner's two-way Gmail it is also a Gmail draft (`mail_draft_id`). An email draft is sent from its owner's own mailbox; a ticket draft is copied into its source and marked sent. A discarded draft no longer exists.
+A draft an agent wrote (`draft.reply`) for a person to send. It is an Alfred row; when its source is in its owner's two-way Gmail it is also a Gmail draft (`mail_draft_id`). An email draft is sent from its owner's own mailbox; a ticket draft is copied into its source and marked sent. A discarded draft no longer exists.
 
 ```json
 {
@@ -8625,7 +8830,7 @@ A draft an agent wrote (`draft.reply`) for a person to send. It is a Revenact ro
 
 - `status` is `open` or `sent`. A draft being sent (the internal claim) reads `status: "sent"`, `sent_at: null`, and `sending`: `"pending"` while its claim (`updated_at`) is under 10 minutes old, `"unconfirmed"` after (its owner may then confirm-sent or reopen it). `sending` is `null` for every other draft. `can_resolve` is true only when `sending` is `"unconfirmed"` and the reader may send this draft (its owner): it is when confirm-sent and reopen are allowed; false otherwise. `can_edit` stays open-only.
 
-- A ticket draft's `source` is `{kind: "ticket", id, number, title, external_url, source_name}` (both last null for a ticket raised in Revenact), and its `to` and `subject` are `null`.
+- A ticket draft's `source` is `{kind: "ticket", id, number, title, external_url, source_name}` (both last null for a ticket raised in Alfred), and its `to` and `subject` are `null`.
 - `edited` is true once the body or subject differs from what the agent wrote. `sent_by` is `{id, name}` once sent or marked sent, else `null`. `can_edit` is true only for the owner while it is open.
 - `mail_draft_id`: the linked Gmail draft (`mail/drafts/<id>/`) when the draft's source is in its owner's own two-way Gmail; set for the owner only, `null` for every other reader. A linked draft is one message seen twice: PATCH, DELETE, send, confirm-sent and reopen act on both rows in one transaction; a PATCH's text rewrites the Gmail draft's HTML in paragraphs, its signature kept.
 - Recipients: an unlinked draft's `to` is the source email's sender and is fixed. A linked draft's recipients follow the Gmail draft's editor (`mail/drafts/<id>/` may change To, Cc and Bcc; `to` mirrors To). PATCH and send here take only `body` and `subject`; anything else is ignored.
@@ -8816,7 +9021,7 @@ to ([[name, address]…]), cc, bcc (same shape; [] outside Gmail), subject,
 snippet (≤300 chars), sent_at, folder, category, state, is_read, is_starred,
 is_important, priority, account ({id, name, type: customer|account} from the
 filed copy, else null), labels ([{id, name, color: {background, text} | null, pending}],
-`pending` true for a label made here that Gmail has not created yet, the message's Gmail user labels by name, `id` Revenact's MailLabel id; unknown
+`pending` true for a label made here that Gmail has not created yet, the message's Gmail user labels by name, `id` Alfred's MailLabel id; unknown
 ids ignored), has_attachments (a non-inline file part), sync_issue (below), `draft` (`{id, agent, reply_draft_id}` for a live Gmail draft's row, else null; joined, no extra query)`. No body: that is the
 detail's. The page reads the owner's labels in one query (≤ 4 queries a list
 page, whatever its size; the detail ≤ 5).
@@ -8872,7 +9077,7 @@ PATCH is partial, with at least one of:
 |---|---|---|
 | `is_read` | bool | −/+ `UNREAD` |
 | `is_starred` | bool | +/− `STARRED` |
-| `state` | `open`, `done`, `muted` | `open` +`INBOX`; `done` −`INBOX`; `muted` none (Revenact's own) |
+| `state` | `open`, `done`, `muted` | `open` +`INBOX`; `done` −`INBOX`; `muted` none (Alfred's own) |
 | `trashed` | bool | `messages.trash` / `untrash` |
 | `spam` | bool | +`SPAM` −`INBOX` / the reverse |
 | `add_labels`, `remove_labels` | ≤ 20 `MailLabel` ids each | ± that label |
@@ -8954,7 +9159,7 @@ spam included, at most `MAIL_THREAD_MAX_MESSAGES` (100, the newest;
 `truncated` says so). ≤ 7 queries.
 
 PATCH takes the message PATCH's body and checks and applies them to every
-message Revenact holds in the thread (not ones older than the import), through
+message Alfred holds in the thread (not ones older than the import), through
 the same path as the message PATCH. Thread expansion leaves a live draft's row out; `message_ids` naming one is `409 IS_DRAFT`; a thread that is only drafts is `409 IS_DRAFT`. Starring stars the newest message only;
 unstarring unstars them all. More than `MAIL_ACTION_MAX_MESSAGES` (1,000) is
 `400 {"code": "TOO_MANY", "detail": "Select fewer conversations: at most
@@ -8973,7 +9178,7 @@ no message of the caller's is also 404. Refusals: `{"op": ["Choose a
 known action."]}`; `{"non_field_errors": ["Send message_ids or thread_of, not
 both."]}` (also when neither is sent); `{"label_id": ["Choose one of your
 labels."]}`; `{"label_id": ["Only label actions take a label."]}`; `TOO_MANY`
-after expansion; then checks 3 to 6 above. `mute` and `unmute` are Revenact's
+after expansion; then checks 3 to 6 above. `mute` and `unmute` are Alfred's
 own (no outbox row) and are allowed while the mailbox is paused, read-only or
 disconnected, and on Outlook and IMAP. Outlook and IMAP take `read unread star
 unstar archive inbox mute unmute`, here only. ≤ 12 queries, whatever the count.
@@ -9014,7 +9219,7 @@ tab's downloads carry, shared in `services/customers/files.py:file_headers`).
 
 | Status | `code` | `detail` |
 |---|---|---|
-| 409 | `ATTACHMENT_UNAVAILABLE` | This file hasn't been fetched from Gmail yet, and its mailbox isn't connected. |
+| 409 | `ATTACHMENT_UNAVAILABLE` | This file hasn't been fetched from Gmail or Outlook yet, and its mailbox isn't connected (or Microsoft access was revoked). |
 | 410 | `ATTACHMENT_GONE` | This file is no longer in Gmail. |
 | 413 | `ATTACHMENT_TOO_LARGE` | This file is too large to open here. Open it in Gmail. (over `MAIL_ATTACHMENT_MAX_BYTES`, 50 MB) |
 | 503 | `GMAIL_BUSY` | Gmail is busy. Try again in a minute. (with `Retry-After`) |
@@ -9032,7 +9237,10 @@ owner's own and is not.
 | mute | here only | here only |
 | conversations | Gmail's threads | Graph's `conversationId`; IMAP one message each |
 | `sync_issue` | the newest failed change | always null |
-| attachments | fetched on first open | none listed |
+| attachments | fetched on first open | Outlook: listed at sync, fetched from Graph on first open (2026-11-21); IMAP: none |
+| history | 12 months imported | Outlook: 12 months, a pass of `MAIL_OUTLOOK_PASS_LIMIT` (1000) at a time, due again at once until caught up; IMAP: 30 days |
+| HTML body | `html_body`, sanitised | Outlook: `html_body`, sanitised the same way; IMAP: text only |
+| sync cadence | push + `MAIL_SYNC_INTERVAL_SECONDS` | Outlook: every `MAIL_OUTLOOK_SYNC_INTERVAL_SECONDS` (60); IMAP: `MAIL_LEGACY_SYNC_INTERVAL_SECONDS` |
 
 ### Decisions the code forced (delivery 2)
 
@@ -9156,7 +9364,7 @@ the name.' No rename, delete or colour (D2).
 
 ### Two-way Gmail (delivery 3): drafts and sending
 
-A Gmail draft's Revenact side is a `MailDraft`, owner-only; its row in
+A Gmail draft's Alfred side is a `MailDraft`, owner-only; its row in
 Drafts is a `MailMessage` with the `DRAFT` label (`pending-draft:<id>`
 until Gmail has made it). Drafts may be written while the mailbox is paused;
 sending may not. Outlook and IMAP: every route below is
@@ -9296,7 +9504,7 @@ A read-only Google mailbox may search.
 draft; 413 fails at once; a failure keeps the writing and tells the owner once,
 `mail_action_failed` linking to the draft). A tick that touched a draft runs
 `drafts.list`: drafts written in Gmail appear, ones edited there replace the
-content at a new revision unless a Revenact edit is on its way, and vanished ones
+content at a new revision unless an Alfred edit is on its way, and vanished ones
 are settled as sent there (filed) or discarded. The send-as name and signature are
 read once a day. Sent drafts are pruned after 7 days, and discarded drafts 7
 days after they were discarded (one is left behind when a disconnect deleted
@@ -9307,7 +9515,7 @@ settles.
 **Reconcile, as built.** It ignores sent and discarded drafts. History's
 delete of a live (open or sending) draft's old Gmail message never deletes
 its Drafts row: the reconcile moves the row onto Gmail's new message (or
-deletes it with the draft), and a Revenact edit's flush moves it onto the
+deletes it with the draft), and an Alfred edit's flush moves it onto the
 message Gmail answers with. A live draft found with no Drafts row gets one
 back from the flush, the reconcile or history (the row held for its Gmail
 message, else a new one showing its content). A draft that
@@ -9557,7 +9765,7 @@ Built for the Work round's first and second deliveries (spec: react-ts-app `docs
 }
 ```
 
-`actor` is `null` when Revenact did it (a rule, a recommendation). `data` by `kind`:
+`actor` is `null` when Alfred did it (a rule, a recommendation). `data` by `kind`:
 
 | kind | data | body |
 |---|---|---|
@@ -9790,7 +9998,7 @@ New kind `task_assigned` on `GET /notifications/`:
 
 - Sent when a task is created for someone else (a person, a rule or the AI agent), and when a
   task is reassigned through `PATCH /tasks/<id>/`. Plans keep their own `plan_task_assigned`.
-- `actor` is `null` and the message starts "Revenact assigned you" for a rule's task.
+- `actor` is `null` and the message starts "Alfred assigned you" for a rule's task.
 - A recipient who cannot open the record reads
   "<who> assigned you a task on an account you can't open." (or "an organisation"), with no
   title or record name.
@@ -9804,7 +10012,7 @@ New kind `task_assigned` on `GET /notifications/`:
 
 ### What a recommendation is
 
-Revenact reads the workspace once a day (and on "Run now") and recommends a task wherever a
+Alfred reads the workspace once a day (and on "Run now") and recommends a task wherever a
 signal triggers: a renewal due, a health drop, urgent tickets or a live anomaly (the four live
 kinds). `overdue_tasks`, `open_questions` and `agent_action` were retired in Work in one place, delivery 2: no longer made; open ones were dismissed with reason `retired`. Each lands in one person's queue (the
 **recipient**) with a **suggested assignee**. There is at most one open recommendation per kind
@@ -9861,7 +10069,7 @@ Sentences `facts` take, by kind:
 | kind | title | facts |
 |---|---|---|
 | `renewal_due` | "Prepare <name>'s renewal" | "Renews in 9 days" / "Renews in 1 day" / "Renews today" / "Renewal is 3 days overdue"; "Renewal date 6 Nov" |
-| `health_drop` | "Find out why <name>'s health fell" | "Health fell 5.6 → 4.9 since 30 Sep" |
+| `health_drop` | "Find out why <name>'s health fell" when a fall is the only reason, else "<name> needs attention" | one per reason (live health, delivery 2; `services/health/drops.py`): "Cancellation language in an email"; "Their champion may be leaving, from a call"; "An escalation was logged"; "A critical ticket is open"; "Health fell from Good (7.8) to Average (5.9), against its 14-day median" / "Health fell from 9.5 to 8.0, against its 14-day median"; "Gone quiet: no contact in 30 days" |
 | `urgent_tickets` | "Get <name>'s urgent tickets moving" | "3 urgent tickets open"; "Oldest opened 6 days ago" |
 | `anomaly` | "Check <name> against a live anomaly" | "Named in 1 live anomaly"; "Last seen 2 days ago" |
 
@@ -9932,7 +10140,7 @@ The open recommendations the caller may decide, newest first.
   ```
 
 - The task: on the recommendation's record, `source: "recommendation"`, `created_by` the caller, `description` built from the facts
-  (`"Recommended by Revenact:\n- Renews in 30 days\n- Renewal date 6 Nov"`). Its trail starts
+  (`"Recommended by Alfred:\n- Renews in 30 days\n- Renewal date 6 Nov"`). Its trail starts
   with `created` (`data` carries `recommendation: <id>`)
   then `recommended` (`data: {facts: [...]}`). The assignee is told (`task_assigned`) unless they
   are the caller.
@@ -10011,7 +10219,7 @@ Any member.
   "recommend_to": "manager",
   "sources": {
     "renewal_due": {"enabled": true, "days": 30},
-    "health_drop": {"enabled": true, "drop": 0.5, "window_days": 14},
+    "health_drop": {"enabled": true, "drop": 1.5, "window_days": 14, "quiet_days": 30},
     "urgent_tickets": {"enabled": true, "min": 1},
     "anomaly": {"enabled": true}
   },
@@ -10030,9 +10238,14 @@ Any member.
   active one who can open the record) or `owner` (the suggested person receives it).
 - `sources`: exactly the four live kinds, `renewal_due`, `health_drop`, `urgent_tickets` and
   `anomaly`. `overdue_tasks`, `open_questions` and `agent_action` were retired in Work in one place, delivery 2: no longer made; open ones were dismissed with reason `retired`. A stored value for a retired kind is ignored, and a `PATCH` naming one is
-  `400 {"sources": {"<kind>": ["Unknown source."]}}`. Per kind: `days` (renewal: within this many days, or overdue), `drop` and
-  `window_days` (health now at least `drop` below the latest reading from `window_days` ago or
-  earlier), `min` (at least this many open critical or high tickets).
+  `400 {"sources": {"<kind>": ["Unknown source."]}}`. Per kind: `days` (renewal: within this many days, or overdue), `drop`,
+  `window_days` and `quiet_days` (health drop, live health delivery 2: the score a category
+  below, or at least `drop` below, the median of the record's daily readings over the last
+  `window_days`, needing three readings; or a risk event in the last 7 days: cancellation
+  language, a champion leaving, an escalation, an open critical ticket; or no contact of any
+  kind for `quiet_days`, raised for the 7 days after it goes quiet), `min` (at least this many
+  open critical or high tickets). A workspace still on the old `drop` default of 0.5 was moved
+  to 1.5 (`work/0011`).
 - `can_edit`: the caller holds `manage_org_settings`; everyone else sees the page read-only.
 - `timezone`: an IANA name, default `"UTC"` (always accepted). Work's "today", "overdue", "due
   today", "this week" and the Work badge (`GET /work/feed/count/`) are the date in this timezone; Brain and the
@@ -10060,7 +10273,7 @@ and any of its fields (the rest keep their values):
 - `200` with the `GET` shape. Unknown top-level keys are ignored; a body that changes nothing
   writes nothing and is not audited. A real change is audited as `work.settings_update`
   (`fields`).
-- Limits: `days` and `window_days` whole numbers 1–120; `min` a whole number 1–50; `drop` a
+- Limits: `days` and `window_days` whole numbers 1–120; `quiet_days` a whole number 7–365; `min` a whole number 1–50; `drop` a
   number 0.1–5 (kept to one decimal place); `dismiss_cooldown_days` a whole number 0–120;
   `enabled` `true` or `false`; `escalate_after_days` a whole number 1–30; `digest_hour` a whole
   number 0–23. `email_ready` and `can_edit` are ignored if sent. `working_days` is stored sorted
@@ -10111,7 +10324,17 @@ New kind `recommendations_waiting` on `GET /notifications/`:
 
 - After each run, every recipient with new open recommendations, or an open one re-routed to
   them, is told once, and at most once a day; never the person who clicked "Run now".
-- One new item, to a recipient who may open its record: "Revenact recommends “Prepare Dough
+- **A health drop is told at once and by name** (live health, delivery 2;
+  `services/work/drop_alerts.py`), outside that once-a-day notice: the same kind, message
+  `"<name> needs attention: <reason>; <reason>"` (at most 500 characters). To the recipient with
+  link `/work/mine?kind=suggestion`, and to the suggested person when someone else with link
+  `/organizations/<id>` or `/accounts/<id>`; each active for work and able to open the record.
+  Each also gets the same text as a Slack DM from the connection's bot when the workspace's
+  Slack connection holds `chat:write` and they linked their Slack account in that Slack
+  workspace; a failed DM never loses the notification. Only a new item (or one re-routed) is
+  told: a second reason on the same record updates the open item's `facts` and tells nobody.
+  Audited `work.health_drop_alert` (`told`, `slack`: counts).
+- One new item, to a recipient who may open its record: "Alfred recommends “Prepare Dough
   Co's renewal”." Otherwise counted: "N tasks recommended for you." when every new item suggests
   the recipient themselves, else "N tasks recommended for your team." Never names a record the
   recipient cannot open.
@@ -10120,7 +10343,7 @@ New kind `recommendations_waiting` on `GET /notifications/`:
 ### Tracking that pushes (delivery 3)
 
 **Notifications.** Two new kinds on `GET /notifications/`, both linking to
-`/work/mine?task=<id>`, with `actor` null (Revenact):
+`/work/mine?task=<id>`, with `actor` null (Alfred):
 
 - `task_overdue`, to the task's assignee, at most once per task per workspace-local day, on the
   workspace's working days, while the task is open, past due and not Blocked. A recipient who may
@@ -10142,8 +10365,8 @@ New kind `recommendations_waiting` on `GET /notifications/`:
 
 **Task events.** `nudged` (`data: {days_overdue, to: {id, name}}`) and `escalated`
 (`data: {working_days_overdue, to: {id, name}}`) are now written, `actor` null. Trail sentences:
-`Revenact reminded Carl CSM: 2 days overdue.` and
-`Revenact told Mona Manager: 2 working days overdue.` Reassigning a task, changing its due date
+`Alfred reminded Carl CSM: 2 days overdue.` and
+`Alfred told Mona Manager: 2 working days overdue.` Reassigning a task, changing its due date
 or re-opening a completed task makes it eligible to escalate again; no event is written for that.
 
 **The daily digest** is an email, with no route. After `digest_hour` in the workspace's timezone,
@@ -10374,9 +10597,9 @@ An item is in exactly one group. A Blocked task is only in `blocked`, never `ove
 | `rule_review` | `RuleReview` waiting on one of the caller's rules (`brain.desk.rule_reviews`) | `"<Survey\|Campaign> from <rule name>"` | `null` | `{"type": "rule", "label": "<rule name>"}` | `{"rule_id", "rule_name", "review_kind": "survey" \| "campaign", "counts": RuleReview.counts as stored — survey `{"people", "records"}`, campaign `{"reach", "skipped"}`, "review": RuleReview payload \| null}` (`review` only when the caller owns the rule, always true on My work) |
 | `question` | `knowledge.Question` open and assigned to the caller (`brain.desk.questions`) | the question's text, first 200 characters | its organisation or `null` | `{"type": "person", "label": "<asker's name>"}` | `{"text": "<full text>", "asked_by": {"id", "name"}}` |
 | `draft` | the caller's own `ReplyDraft` with status `open` (Communications › Drafts) on a record they may open | email: the draft's subject, or `"Reply to an email"` when blank; ticket: `"Reply on <ticket number>"` | its record | `{"type": "agent", "label": "CS agent" \| "Sales agent"}` | `{"channel": "email" \| "ticket"}` |
-| `task` | open `Task` (not completed) with a record, assigned to the caller, that they may read (`task_access.openable_tasks`) | the task's title | its record | `agent` → `{"type": "agent", "label": "AI agent"}`; `rule` → `{"type": "rule", "label": "A rule"}`; `recommendation` → `{"type": "revenact", "label": "Revenact"}`; otherwise the creator `{"type": "person", "label": "<name>"}`, or `{"type": "revenact", "label": "Revenact"}` with no creator | the TaskRow (§1.3) |
+| `task` | open `Task` (not completed) with a record, assigned to the caller, that they may read (`task_access.openable_tasks`) | the task's title | its record | `agent` → `{"type": "agent", "label": "AI agent"}`; `rule` → `{"type": "rule", "label": "A rule"}`; `recommendation` → `{"type": "revenact", "label": "Alfred"}`; otherwise the creator `{"type": "person", "label": "<name>"}`, or `{"type": "revenact", "label": "Alfred"}` with no creator | the TaskRow (§1.3) |
 | `todo` | open `Task` with no record created by the caller | the title | `null` | `{"type": "person", "label": "<caller's name>"}` | the TaskRow (§1.3), `private: true`, `parent: null` |
-| `suggestion` | open `Recommendation` with the caller as recipient (`rec_access.decidable(reader, "me")`) of kind `renewal_due`, `health_drop`, `urgent_tickets` or `anomaly`, on a record they may open | the recommendation's title | its record | `{"type": "revenact", "label": "Revenact"}` | the RecommendationRow (`GET /work/recommendations/` item: `id, kind, title, why, record, suggested_assignee, recipient, defaults, agent_action: null, created_at`) |
+| `suggestion` | open `Recommendation` with the caller as recipient (`rec_access.decidable(reader, "me")`) of kind `renewal_due`, `health_drop`, `urgent_tickets` or `anomaly`, on a record they may open | the recommendation's title | its record | `{"type": "revenact", "label": "Alfred"}` | the RecommendationRow (`GET /work/recommendations/` item: `id, kind, title, why, record, suggested_assignee, recipient, defaults, agent_action: null, created_at`) |
 
 Recommendations of the kinds `overdue_tasks`, `open_questions` and `agent_action` never appear in
 the feed (an overdue task is already in `overdue`, a question in `decide`, an agent action as an
@@ -10388,7 +10611,7 @@ The feed never decides anything itself: each action calls the item's existing ro
 
 | kind | action | When offered | Call | Success | Conflicts and refusals |
 |---|---|---|---|---|---|
-| approval | `approve` | `agents.deciding.may_decide(reader, action)` (owner, above the owner, or view-all; an owner change also needs the owner-change right) | `POST /agents/actions/<id>/approve/` body `{}`; a `task.create` may send `{"assignee_id", "title", "due_date", "priority"}` | `200 {"action": ActionPayload}` | `409 {"code": "ALREADY_DECIDED", "detail": "<Name> already applied this.", "action": ...}` (verbs: applied, rejected, undid, expired; `Revenact` when nobody); `409 {"code": "EXPIRED", "detail": "This action has expired: <reason>.", "action": ...}`; `409 CHANGED_SINCE`, `409 OWNER_LIMIT` (detail as sent); `403 {"code": "CANT_DECIDE", "detail": "You can't decide this action."}`; `404 {"code": "NO_SUCH_ACTION", "detail": "No such action."}` |
+| approval | `approve` | `agents.deciding.may_decide(reader, action)` (owner, above the owner, or view-all; an owner change also needs the owner-change right) | `POST /agents/actions/<id>/approve/` body `{}`; a `task.create` may send `{"assignee_id", "title", "due_date", "priority"}` | `200 {"action": ActionPayload}` | `409 {"code": "ALREADY_DECIDED", "detail": "<Name> already applied this.", "action": ...}` (verbs: applied, rejected, undid, expired; `Alfred` when nobody); `409 {"code": "EXPIRED", "detail": "This action has expired: <reason>.", "action": ...}`; `409 CHANGED_SINCE`, `409 OWNER_LIMIT` (detail as sent); `403 {"code": "CANT_DECIDE", "detail": "You can't decide this action."}`; `404 {"code": "NO_SUCH_ACTION", "detail": "No such action."}` |
 | approval | `reject` | same | `POST /agents/actions/<id>/reject/` body `{"note"?: string ≤ 255}` | `200 {"action": ...}` | as approve; `400 {"note": ["Keep the note under 255 characters."]}` |
 | approval | (undo, from the toast) | after an approve | `POST /agents/actions/<id>/undo/` | `200 {"action": ...}` | `409 NOT_APPLIED`, `410 {"code": "UNDO_EXPIRED", "detail": "Undo is available for 7 days after an action applies."}`, `409 CHANGED_SINCE` |
 | rule_review | `approve` | the caller owns the rule | `POST /rules/reviews/<id>/approve/` | `200 {"survey_send_id"}` or `200 {"campaign_send_id"}` | `400` Surveys'/Campaigns' own body (stored on the review); `409 {"detail": "This review has already been decided."}`; `404 {"detail": "Not found."}` |
@@ -10499,7 +10722,7 @@ will notice.
 | D10 | **Retired switches leave the settings API.** `GET /work/settings/` no longer lists `overdue_tasks`, `open_questions` or `agent`; a stored value for them is ignored; a `PATCH` naming one is `400 {"sources": {"<kind>": ["Unknown source."]}}` like any unknown source. | Low: an old browser tab toggling a retired switch sees the refusal. |
 | D11 | **AI agent proposals get their own once-a-day notice** (owner decision on Q1). Their old "recommendations waiting" notice came from the mirror recommendation, which is retired; a new `agent_proposal_waiting` notice ("AI proposal waiting") replaces it: at most one per person per day, only to people who could decide a new proposal on their own My work, linking `/work/mine?kind=approval` (§4.1). | Low: one notification kind the bell renders like any other. |
 | D12 | **"Run now" on an agent no longer refreshes recommendations** (its proposals are approvals now); it sends the AI proposal notice instead (§4.1). Its answer is unchanged. | None. |
-| D13 | **Brain's Ask keeps "what's waiting" as background.** Only the two Waiting routes and the badge count are removed; `brain.waiting.build` stays as one of Ask Revenact's grounding sources (Ask history can name the old tab). | Low: a later round can drop it. |
+| D13 | **Brain's Ask keeps "what's waiting" as background.** Only the two Waiting routes and the badge count are removed; `brain.waiting.build` stays as one of Ask Alfred's grounding sources (Ask history can name the old tab). | Low: a later round can drop it. |
 | D14 | **Links into Work.** Task notices (assigned, overdue, escalated) open the task over My work: `/work/mine?task=<id>`, a manager's escalation included. The daily digest links `/work/mine`; the new-recommendations notice `/work/mine?kind=suggestion`; the rule-review notice `/work/mine?kind=approval`. Notifications already sent keep their old links; the frontend's redirects (`/work/today`, `/work/recommended`, `/brain/waiting`, `/brain/review`) stay, so no stored row is rewritten. | Low. |
 | D15 | **`GET /work/recommendations/` stays** (unchanged shape). Nothing in the app reads it after this delivery; it is not removed here. | None. |
 
@@ -10666,7 +10889,7 @@ open are client-only. Their refusals are unchanged: 409 means someone else decid
 | `GET /work/today/` | Work › Today | 404. The reader's tasks are in `GET /work/feed/`. |
 
 `brain.desk` stays (the feed's and the queue's building blocks); `brain.waiting.build` stays for
-Ask Revenact's grounding only (D13).
+Ask Alfred's grounding only (D13).
 
 ### 4. Notification links (D14)
 
@@ -10806,11 +11029,11 @@ The queues and the badge learn about message bundles (full text under the `agent
 
 ### Slack messages sent to Work (Connections page, 2026-10-16)
 
-A Slack message a person sent with the "Send to Revenact" shortcut (see `connectors` › `POST /connectors/slack/interactivity/`). Model `SlackSuggestion` (`services/work/models.py`, migration `work 0007_slack_suggestion`): `organisation`, `owner` (CASCADE), `customer` and `account` (SET_NULL, optional), `summary`, `text` (the one message, at most 3,000 characters), `sender_name`, `sender_slack_id`, `team_id`, `channel`, `message_ts`, `permalink`, `suggested_kind` (an `AgentAction.Kind` value or `""`), `created_at`; unique `(owner, channel, message_ts)`.
+A Slack message a person sent with the "Send to Alfred" shortcut (see `connectors` › `POST /connectors/slack/interactivity/`). Model `SlackSuggestion` (`services/work/models.py`, migration `work 0007_slack_suggestion`): `organisation`, `owner` (CASCADE), `customer` and `account` (SET_NULL, optional), `summary`, `text` (the one message, at most 3,000 characters), `sender_name`, `sender_slack_id`, `team_id`, `channel`, `message_ts`, `permalink`, `suggested_kind` (an `AgentAction.Kind` value or `""`), `created_at`; unique `(owner, channel, message_ts)`.
 
 **Its owner's alone.** It appears only in the owner's `GET /work/feed/`: never in `GET /work/feed/team/` (any scope), `GET /work/recommendations/`, the badge, a manager's or an admin's view, Copilot or the agents' evidence. Deleted when dismissed and 30 days after it arrived (`slack_views.purge`, run by `sync_tickets` after the unmatched purge; `slack.messages_purged`, counts only).
 
-**Feed item** (kind `slack_message`, in the `suggested` group with Revenact's recommendations, newest first; `?kind=slack_message` filters to them, and `?kind=` now accepts `slack_message`: the refusal reads "Choose bundle, rule_review, question, draft, task, todo, suggestion or slack_message."):
+**Feed item** (kind `slack_message`, in the `suggested` group with Alfred's recommendations, newest first; `?kind=slack_message` filters to them, and `?kind=` now accepts `slack_message`: the refusal reads "Choose bundle, rule_review, question, draft, task, todo, suggestion or slack_message."):
 
 ```json
 {
@@ -10859,7 +11082,7 @@ Migration `work 0010_slack_handover`: `SlackSuggestion.handed_from` (FK user, SE
 - A copy handed to the reader (`handed_from` set) is never a `slack_message` item, and never counted in the group's `count`; its bundle shows as any Slack bundle (the reader's alone).
 - The task handed to the reader is an ordinary `task` (on a record) or `todo` item, with `from: {"type": "slack", "label": "From Slack by <clicker>"}` and `detail.from_slack: {"by": "<clicker>", "permalink": "https://slack.com/archives/…" | null}`, read from the reader's own copy (gone once that copy is purged after 30 days; the description keeps the link).
 
-### Slack bundles: Send to Revenact becomes an agent bundle (2026-10-17)
+### Slack bundles: Send to Alfred becomes an agent bundle (2026-10-17)
 
 Owner-approved 2026-10-17. After the card is made, the agent proposes an agent bundle (the `agents` bundle machinery: steps, Run, Retry, Undo, History) on the **one** record the message is about. `AgentBundle.source` `slack_message`, `routed_to` `person`, `routed_user` the person who sent the message, `slack_suggestion` the card's row.
 
@@ -10958,7 +11181,7 @@ After it ran (`counts` as read, plus `slack` when a thread was read):
 
 #### `mail.compose` ("Write an email")
 
-Run needs the diagnosis before it applied, run by the same person ("Only <name> can write this email: they ran the diagnosis."), and the runner's own connected, unpaused two-way Gmail (else the step is disabled with the mail gate's sentence, e.g. "Connect your mailbox to send this.", `disabled_link` `/settings/connections`; Outlook: "Writing an email needs a connected Gmail mailbox."). The server picks who it goes to: the record's main contact the runner may see (champion, then executive sponsor, decision maker, economic buyer, technical lead, then the most recently contacted); none: "Add a contact with an email address to <Record> first.". One model call (purpose `agent_compose`, Gemini Flash, schema `{subject, body}`, the workspace's `ai_agent_tone`), from the diagnosis and the same reads. The text is saved as a new Gmail draft (`MailDraft`, kind `new`, filed on the record) in the runner's mailbox, so it shows in Communications and Gmail's Drafts, and is handed to the bundle's waiting `mail.send_draft` step. `outputs` `{"draft_id": n}`. Undo (the draft's owner only, while it is still a draft) discards the draft and empties the send step. Preview after it ran, for the draft's owner:
+Run needs the diagnosis before it applied, run by the same person ("Only <name> can write this email: they ran the diagnosis."), and the runner's own connected mailbox they can send from: an unpaused two-way Gmail, or Outlook (2026-11-21; else the step is disabled with the mail gate's sentence, e.g. "Connect your mailbox to send this.", `disabled_link` `/settings/connections`; IMAP: "Replies can't be sent from an IMAP mailbox yet."). The server picks who it goes to: the record's main contact the runner may see (champion, then executive sponsor, decision maker, economic buyer, technical lead, then the most recently contacted); none: "Add a contact with an email address to <Record> first.". One model call (purpose `agent_compose`, Gemini Flash, schema `{subject, body}`, the workspace's `ai_agent_tone`), from the diagnosis and the same reads. The text is saved as a new draft (`MailDraft`, kind `new`, filed on the record) in the runner's mailbox, so it shows in Communications; a Gmail draft also in Gmail's Drafts, an Outlook one stays in Alfred (`gmail_state` `local`, nothing queued for a provider) until it is sent, and is handed to the bundle's waiting `mail.send_draft` step. `outputs` `{"draft_id": n}`. Undo (the draft's owner only, while it is still a draft) discards the draft and empties the send step. Preview after it ran, for the draft's owner:
 
 ```json
 {"compose": {"record": "Twilio", "to": {"name": "Dana Smith", "address": "dana.smith@twilio.example"}, "from": "tushar@tryalfred.onworkspace.com", "subject": "Our plan for your latency issues", "body": "Hi Dana, ...", "draft_id": 41, "private": false, "owner": "Tushar"}}
@@ -10968,13 +11191,13 @@ For anyone else `to.address`, `from`, `subject`, `body` and `draft_id` are null 
 
 #### `mail.send_draft` ("Send it")
 
-Outside and irreversible ("This email has been sent."): the mailbox has no delayed send, so there is no Undo. Editable once the draft is written: `to` (an address of one of the record's contacts the runner may see; else "Choose one of <Record>'s contacts."), `subject` (≤ 150), `body` (≤ 4000); both customer-facing (no `{{step N.key}}`). `fields` and `editable` are filled only for the draft's owner (`{}` and `[]` for anyone else). An edit rewrites the draft first, then it is sent through the draft send path (the claim, the sent copy, filing on the record, `mailbox.sent`); only the draft's owner sends it ("Only <name> can send this email: it is in their mailbox."). On success the filed email is added to Revenact (`sharing.set_shared`, `email.shared`), so it is on the record's timeline, and `mail.agent_sent` is audited. A send Gmail didn't confirm leaves the draft `sending` and the step failed; a Retry never sends it again ("We couldn't confirm the email went out. Check your Sent mail before you retry."); a draft already sent (a Retry, or sent from Communications) applies without sending. `outputs` `{"email_id": n}`; `links` "Open the sent email" for its sender. Preview:
+Outside and irreversible ("This email has been sent."): the mailbox has no delayed send, so there is no Undo. Editable once the draft is written: `to` (an address of one of the record's contacts the runner may see; else "Choose one of <Record>'s contacts."), `subject` (≤ 150), `body` (≤ 4000); both customer-facing (no `{{step N.key}}`). `fields` and `editable` are filled only for the draft's owner (`{}` and `[]` for anyone else). An edit rewrites the draft first, then it is sent: a Gmail draft through the draft send path (the claim, the sent copy, filing on the record, `mailbox.sent`), an Outlook one through Graph's sendMail (`services/mail/local_send.py`: the same claim before Graph is called, the sent copy filed on the record, the Drafts row replaced, `mailbox.sent` with `provider`; the draft's key `draft-<id>` travels in an `x-revenact-step` header); only the draft's owner sends it ("Only <name> can send this email: it is in their mailbox."). On success the filed email is added to Alfred (`sharing.set_shared`, `email.shared`), so it is on the record's timeline, and `mail.agent_sent` is audited. A send Gmail didn't confirm leaves the draft `sending` and the step failed; a Retry never sends it again ("We couldn't confirm the email went out. Check your Sent mail before you retry."). For Outlook a Retry looks in Sent Items for the draft's key: found, the step applies without sending; not found, the draft reopens and is sent; a draft already sent (a Retry, or sent from Communications) applies without sending. `outputs` `{"email_id": n}`; `links` "Open the sent email" for its sender. Preview:
 
 ```json
 {"send": {"to": {"name": "Dana Smith", "address": "dana.smith@twilio.example"}, "from": "tushar@tryalfred.onworkspace.com", "subject": "Our plan for your latency issues", "excerpt": "Hi Dana, ...", "draft_id": 41, "sent": false, "shared": false, "private": false}}
 ```
 
-`to` is null until the draft is written; for anyone but the draft's owner `to.address`, `from`, `subject`, `excerpt` and `draft_id` are null and `private` is true. After it ran, `sent: true` and `shared` says whether it was added to Revenact.
+`to` is null until the draft is written; for anyone but the draft's owner `to.address`, `from`, `subject`, `excerpt` and `draft_id` are null and `private` is true. After it ran, `sent: true` and `shared` says whether it was added to Alfred.
 
 #### `POST /api/v1/agents/bundles/<id>/steps/<step_id>/run/`
 
@@ -10986,14 +11209,242 @@ Runs that one step of a guided bundle. Body `{}` or `{"fields": {...}}` (the ste
 
 **Implementer's choices.** A separate step route (not `guided: true` on the run body). The trio is linked by bundle order, not placeholders: compose reads the nearest earlier applied `record.diagnose` step's result, and writes the draft into the following waiting `mail.send_draft` step's payload (`draft_id`, `owner_id`, `to`, `to_name`, `contact_id`, `subject`, `body`). Only the diagnoser writes the email and only the draft's owner sends it (the diagnosis may rest on their own mail). Priority's "poor health" includes a 1.0 fall in 30 days (the demo's 6.1 is "average"). Stop is offered only for guided bundles. Fields for anyone but the draft's owner are hidden (a new Kind hook `fields_for`).
 
-**Demo data.** `python manage.py seed_demo_twilio [--apply]` (`services/accounts/management/commands/seed_demo_twilio.py`): anchored on the owner: the workspace is the one the active user `tushar@tryalfred.onworkspace.com` belongs to, refused unless it is named Alfred (any other `--org` is refused too), and Twilio is the one Customer of that name there (two or more: refused, naming the count); a dry run printing counts unless `--apply`; idempotent; a one-line summary on stdout and stderr; after `--apply` it fails (non-zero) unless Twilio has its three open TW tickets and Tushar as owner. Twilio gets three open latency tickets (2, 5 and 9 days old), a call six days ago whose summary flags renewal concerns, HealthSnapshots falling 7.8 -> 6.1 over 14 days (and `health_score` 6.1), a champion (an existing Twilio contact, its address unchanged, else the fictional Dana Smith at `twilio.example`) whose last reply (a logged email) is 14 days old, and Tushar as owner (always, replacing any other owner).
+**Demo data.** `python manage.py seed_demo_twilio [--apply]` (`services/accounts/management/commands/seed_demo_twilio.py`): anchored on the owner: the workspace is the one the active user `tushar@tryalfred.onworkspace.com` belongs to, refused unless it is named Alfred (any other `--org` is refused too), and Twilio is the one Customer of that name there (two or more: refused, naming the count); a dry run printing counts unless `--apply`; idempotent; a one-line summary on stdout and stderr; after `--apply` it fails (non-zero) unless Twilio has its open TW tickets and Jesh as owner. Twilio gets three open latency tickets (2, 5 and 9 days old), a call six days ago whose summary flags renewal concerns, HealthSnapshots falling 7.8 -> 6.1 over 14 days (and `health_score` 6.1), a champion (an existing Twilio contact, its address unchanged, else the fictional Dana Smith at `twilio.example`) whose last reply (a logged email) is 14 days old, and Jesh as owner (always, replacing any other owner). **Alfred's fixed cast (2026-10-18, `seed_alfee`):** Jesh, the CSM, is always made Twilio's owner (no longer Tushar), so the guided agent demo's bundle is his. **Guided diagnose demo D4 (GD-26):** `--diagnose --contact-email <an address you control>` (or `DEMO_TWILIO_CONTACT_EMAIL`; `.example`, `.test`, `.invalid` and `twilio.com` are refused, since the demo's reply is really sent) also makes Priya Nair (the cast's engineer) Twilio's Engineering `FunctionOwner`, titles TW-4101 "EU verification texts arriving late", adds TW-4099 and TW-4103 (related) and TW-4090 (unrelated), files an earlier Slack thread "EU delivery delays" on Twilio, and files the champion's unanswered email (2 days old) in Jesh's own mailbox from that address. It needs Jesh and Priya active in Alfred and Jesh's connected Gmail, all checked before anything is written; after `--apply` it fails unless the six tickets, Jesh as owner, Priya as Engineering owner and the email are there. Run sheet: `docs/demo/twilio-tw4101-runsheet.md`.
 
+
+#### The diagnosis search has a time budget (owner, 2026-12-06)
+
+`GEMINI_BUDGET_SECONDS` (default `agent_diagnose_search=12`): every round of that purpose's call together gets this many seconds; each attempt's limit is its patience or what is left, and with under a second left, or once a round is stuck here and elsewhere, the call fails instead of waiting without a limit. The diagnosis then runs on the evidence ranking already found (its first 12 items, the named ticket and the unanswered email), as it does on any other search failure. Before this, a queued model held one diagnosis for over 80 seconds.
+
+#### A slow step by voice (owner, 2026-12-06)
+
+A diagnosis took over 80 seconds in production; Alfred said nothing, and the tool held the one thread every socket's database work shares, so reconnecting answered 502.
+
+- Voice tools run on a thread of their own.
+- A tool still running after 20 seconds answers the model `{"still_working": true, "note"}`: Alfred says it is still running and that he will say when it is done. The step carries on; when it ends the client gets its `tool` `done` message and the model is told the result to say. Until then `answer`, `confirm` and `work_on_task` answer `still_working` without starting anything. If the session ends first, the step still finishes and its result is on the item.
+
+#### The summary step (owner, 2026-12-06)
+
+A colleague asked in Slack for a customer's renewal summary; Alfred replied "I am on it" and had no step that wrote one.
+
+- **`record.summary`** ("Write the summary"; CS, Sales; Ask; made only by the Slack message proposer, answer key `summary: {"use", "name"}`). Payload `{"name"}`: what the message calls it ("renewal summary"), kept only when it is plain words naming a summary, brief, overview, update, status, report, recap or snapshot, else "summary". Title "Write the <name> for <record>"; question "Should I write the <name> for <record>?". Placed in the task track before the Slack reply.
+- **Running it** reads the customer one pager's figures as its runner (`one_pager.compute`, no model call) and writes a plain message: a heading, the page's summary, the renewal's distance, seats, last contact, then up to three risks, three open High or Critical tickets, two open deals and three suggested next steps (at most 2,800 characters). The text is kept on the step and written into the bundle's next waiting `slack.reply` (its `text`, with `summary_step`), unless a person already edited that reply. The reply stays its own step: read first, sent only on its own Yes.
+- `preview.summary: {"name", "record", "text": str | null, "written": bool, "in_reply": bool}`; `text` only for its runner, once run. Undo discards the stored text; a reply that carries it keeps it. Audit `summary.written` (counts and ids only).
+- **Voice:** its result is `{"summary_written": <the text, clipped to 900>, "goes_in_the_reply": bool}`; Alfred says the main points, and the reply that follows is read out before "confirm".
+- The proposer's reply line now also asks for no promise of work that none of the other steps does.
+
+#### Meeting preps for a named guest, and the customer one pager (owner, 2026-10-19)
+
+Spec `docs/superpowers/specs/2026-10-19-meeting-one-pager-design.md`. A meeting's title, else its description, names its prep: "sales review", "portfolio review", or "one pager" (also "one-pager", "onepager", "1 pager", "1-pager"). The prep goes to the first **guest the description names** (full name, first name, @name or email; an active workspace member other than the organiser), else to the organiser. The bundle is the preparer's alone; the step payload carries `asked_by` (the organiser's name) and its question opens "<organiser> asked you to prepare for <meeting> <day> at <time>.".
+
+- **`report.onepager`** ("Prepare the one pager"; CS, Sales; Ask; made only by the meeting check), on the meeting's customer (else account): no bundle without one the preparer may open. Question: "... Should I prepare the one pager on <customer>?". `preview.one_pager: {"meeting": {"title", "starts_at"}, "record": str, "counts": {"tickets", "deals"}, "report": OnePager | null, "download_url": str | null}`; `report` and `download_url` only for its runner, once run.
+- **OnePager:** `{title, currency, generated_at, prepared_for, record: {type, id, name}, empty, owner, health: {score, category, from, direction: "up" | "down" | "flat"}, arr, renewal: {on, label, days} | null, seats: {active, contracted}, last_contact, last_contact_days, tickets: [{id, number, title, priority, days_open}], deals: [{id, title, stage, mrr}], closed: [{id, title, result, mrr, closed_on}], risks: [{text, source}], talking_points: [str], summary}`. Money as decimal strings.
+- **`GET /agents/bundles/<id>/steps/<step id>/one-pager/`**: the stored page as a one-slide .pptx (`<customer>-one-pager-<date>.pptx`), the preparer alone, else 404; `Cache-Control: no-store`. Audit `one_pager.prepared`, `one_pager.downloaded`.
+- Migration `metrics.0024` adds the kind's choice.
+
+#### Slack message choices: "What should I do?" (owner, 2026-10-19)
+
+Spec `docs/superpowers/specs/2026-10-19-slack-message-choices-design.md`. Every Slack message bundle opens with a new lead step, **`message.choose`** (CS, Sales; Ask; made only by the Slack proposer, never offered to a model), at position 1. After it come the **task** track (the model's steps, in ORDER) and the **diagnose** track (the ticket-led diagnosis alone when the message names a visible ticket, else the trio), each step's payload marked `"track": "task" | "diagnose"` (not sent). The diagnose track is placed on every matched record while the workspace offers it, whatever the model said.
+
+**Planned from the diagnosis (2026-12-05).** The diagnose track is now `record.diagnose` alone for every Slack message: payload `{"key", "named_ticket_id"}` when the message names a visible ticket, else `{"key", "message_led": true}` (the message's own text is the issue searched for; accepted only on a Slack message bundle). Either way the diagnosis is the search (`result.related`, `result.facts`) and, once it has run, the planner (`diagnose_plan.plan`, purpose `agent_plan`) appends the next steps it judges the findings call for, each asked on its own Yes: `jira.create` (only when the facts say an issue is needed), `mail.send_reply` (to the unanswered email), `mail.compose` followed by its `mail.send_draft` (a new email to the main contact, offered only when there is no email to answer; the pair stands together or not at all and counts as two of the five), `slack.reply` (asked to come last and to say only what earlier steps did), `task.create`, `note.create`, `jira.comment`. No step is fixed: a plan may be one step. The fixed trio is no longer placed on a Slack message; a thread's read still offers it. With no named ticket no related item has `named: true`. No route, no migration, no new key.
+
+**The planned Slack reply is last.** The server places a planned `slack.reply` after every other planned step, whatever order the model gave.
+
+**Threads too (2026-12-05).** A bundle made from a thread (email, Zendesk, Freshdesk, Jira, webhook, a Slack thread that is not an escalation) now has the same shape while the agent's `record.diagnose` is not on Never: `message.choose` at position 1, the agent's own steps (each waiting one marked `"track": "task"`, their `{{step N}}` placeholders renumbered), then `record.diagnose` with `{"key", "message_led": true, "track": "diagnose"}` last (`thread_tracks.add`). The thread's model may still answer the trio: it is no longer placed, it only makes "Diagnose first" the `primary` option (and makes a bundle of the choice and the diagnosis alone when it proposed nothing else). No step and no trio: no bundle, as before. The diagnosis is led by the bundle's own title and reason (what every reader of the bundle is already shown), and its plan may hold every planned kind but `slack.reply` (there is no Slack message to answer). An escalation bundle is unchanged. A refresh replaces the choice and the diagnosis with the other undecided steps and places them once again. A thread's bundle is therefore guided (`guided: true`): its steps are asked one at a time. With `record.diagnose` on Never a thread's bundle is exactly as before. No route, no migration, no new key.
+
+**A Slack message's plan always answers in Slack (CH-11, 2026-12-06).** On a bundle made from a Slack message, when `slack.reply` is offered (a usable Slack connection) and the planner proposed none, the server adds one last: the card's own draft (`reply_draft`, or `reply_with_issue` naming the plan's Jira step). The other steps leave it room (at most 4 beside it). It is asked like any step; the person may edit or skip it. A thread's plan (email, helpdesk) is unchanged: its Slack post stays the planner's choice.
+
+**A planned Slack post (2026-12-05).** A plan on a thread's bundle may hold one `slack.reply` that is a new message in a channel, not a reply: payload `{"post": true, "post_key", "connector_id", "source_connector_id", "channel", "source_channel", "channel_name", "source_channel_name", "channel_choice", "thread_ts": "", "text"}`, target `draft:slack_post:<post_key>`. The planner is given `Slack channels: <row id>: #<name>` (`diagnose_plan.post_channels`: at most 30 channels Alfred reads and is in, not archived, **never shared outside the company**, of enabled connections agents may act through whose messages the runner may read) and answers `channel_id`; any other id drops the step. Its preview is the Slack step's own (`in_thread: false`), its question "Post in #<name> what was found?", and a person may change the channel and the text as on any Slack step. It may carry the bundle's Jira key and link only while it posts where the plan put it and that channel is still not shared outside. **It may name one member with an @ (CH-9, 2026-12-05):** the planner may answer `mention_id`, one of the `Members` it is given (members who may open the record, at most 50: `diagnose_plan.post_mentions`). The server finds that member in the channel's Slack workspace: their own linked Slack account, else (**CH-10**) the workspace's person with the member's email, asked through the connection's bot (`users.lookupByEmail`, scope `users:read.email`; one call, only for the chosen member; never a deactivated account or a bot). Nobody found: the mention is left out and the post stands. The payload then holds `"mention": {"member_id", "name", "slack_user_id", "by": "link" | "email"}` (never the email), the title is "Post in #<name> for <member>", the question "Post in #<name> what was found, and mention <member>?", and the preview's excerpt opens with `@<name>`. As it goes out it is checked again (`slack_replies.mention_now`): still linked to the same Slack account in the workspace of the connection it posts through, or, for an email match, Slack still gives the same account for the member's email; else the post goes without the @. The stored text never holds the mention. Never `<!channel>` or `<!here>`. Placed last, as every planned Slack step. No route, no migration, no new key.
+
+- **Step JSON** of `message.choose`: `question: "What should I do?"`, `preview.choose: {"options": [{"key": "task" | "diagnose", "label": str}], "primary": "task" | "diagnose" | "chat", "chosen": null | "task" | "diagnose"}`, `editable: ["choice"]`. The task option's label names the track's first step ("Create the Jira issue", "Reply in Slack", "Add the to-do", "Start the plan", "Pin to the segment", "Run the scenario", "Send the survey", else "Do what was asked"); the diagnose option reads "Diagnose first". `primary` is `diagnose` when the message asks for a diagnosis (the model's `rescue`, or the text matches diagnos / look into / health check), else `task` when there is a task track, else `chat`.
+- **Choosing:** `POST /agents/bundles/<id>/steps/<choice step id>/run/` with `{"fields": {"choice": "task" | "diagnose"}}`. 400 `{"steps": {"<id>": {"choice": ["Choose one of the options."]}}}` for a choice not offered. 200 `{"bundle": Bundle}`: the choice step `applied` (`result.chose`), every waiting step of the other track `skipped` with `result.note` "Not chosen.", `next_step` the chosen track's first. Audit `agent_bundle.chosen` (bundle, step, choice, skipped count). A choice can't be undone.
+- **Chat about this** is the client's: it opens the Ask pane with the message; nothing is recorded and the choice stays open. **Not now** is the bundle's existing reject.
+- The choice is always Ask and is left out of Actions & approvals (`levels`): it is how a message's steps are offered, not a step to turn off.
+- Migration `metrics.0023` adds the kind's choice. No new route.
+- **A tagged colleague's copy** (`handed_from` set) is never offered `task.create`: the tag already gave them the to-do.
+- **`GET /tasks/<id>/`** gains `agent_item: {"bundle_id": int, "title": str, "question": str} | null`: the reader's own waiting item made from the Slack message this to-do came from, with the question it asks now (`""` when none is asked yet). Null for anyone else, and once the item is decided.
+
+#### Slack message steps, made dependable (owner report, 2026-10-19)
+
+The proposer's answer format now **requires every offered step's key** (each with its `use`), beside `title` and `reason`: with them optional, Gemini named no step and a message got no bundle. A Slack message that **asks for a diagnosis** (the text matches `\bdiagnos`, `look into` or `health check`) on a matched record gets the trio (diagnose, write, send) whatever the model answered, while the workspace offers it (none of the three on Never); one naming a visible ticket still gets the ticket-led diagnosis alone (below). No route, no migration, no new key.
+
+#### Ticket-led diagnosis (guided diagnose demo D1, 2026-10-18)
+
+Spec `docs/superpowers/specs/2026-10-18-guided-diagnose-demo-design.md` (GD-1 to GD-17); delivery contract
+`docs/superpowers/plans/2026-10-18-guided-diagnose-d1-api.md`. No new route, no migration. A Slack message
+bundle takes this path when its text names a ticket key (`\b([A-Z][A-Z0-9]{1,9}-\d{1,7})\b`, first match)
+that is a ticket on the bundle's record its person may read (`ticket_number` or `external_id`, case ignored,
+open or not), **and** it asks for a diagnosis (the proposer's `rescue.use`, or the text matches `\bdiagnos`, `look into` or `health check`, case ignored; owner, 2026-10-19).
+Then the bundle holds `record.diagnose` alone (payload `{"key", "named_ticket_id"}`, the ticket re-checked
+on the step's record by `validate` and read again as the runner when it runs; a ticket the runner can no
+longer read runs today's diagnosis). Otherwise everything is as above.
+
+**Question.** Ticket-led diagnose step: `"question": "Should I diagnose?"`. Every other step: unchanged.
+
+**Preview.** Before it runs (ticket-led): today's keys plus
+
+```json
+{"context": "Twilio's health dropped from 7.8 to 6.1.", "related": null, "facts": null}
+```
+
+After it ran (ticket-led):
+
+```json
+{
+  "diagnose": {
+    "record": "Twilio",
+    "reads": ["health", "tickets", "calls", "emails", "slack", "contacts", "notes", "knowledge"],
+    "counts": {"pool": 41, "evidence": 18, "searches": 2, "knowledge": 1},
+    "summary": "Twilio's EU verification texts are late and sign-ups time out; renewal is at risk.",
+    "summary_hidden": false,
+    "findings": [{"text": "TW-4101 is critical and 2 days old.", "source": {"kind": "ticket", "label": "TW-4101: EU verification texts arriving late", "url": "/organizations/12"}}],
+    "note": {"id": 88, "title": "Diagnosis: Twilio"},
+    "context": "Twilio's health dropped from 7.8 to 6.1.",
+    "related": {
+      "tickets": [
+        {"kind": "ticket", "id": 4101, "label": "TW-4101: EU verification texts arriving late", "url": "/organizations/12", "at": "2026-10-16", "named": true, "unanswered": false},
+        {"kind": "ticket", "id": 4099, "label": "TW-4099: Verification sign-ups timing out in Germany and France", "url": "/organizations/12", "at": "2026-10-14", "named": false, "unanswered": false}
+      ],
+      "conversations": [
+        {"kind": "slack", "id": 31, "label": "Slack: EU delivery delays", "url": "https://tryalfred.slack.com/archives/C0TW/p1760000000000100", "at": "2026-10-09", "named": false, "unanswered": false},
+        {"kind": "call", "id": 7, "label": "Call: Twilio - Quarterly delivery review", "url": "/organizations/12", "at": "2026-10-12", "named": false, "unanswered": false}
+      ],
+      "emails": [
+        {"kind": "email", "id": 512, "label": "Email: EU verification texts are still late", "url": "/organizations/12", "at": "2026-10-16", "named": false, "unanswered": true}
+      ],
+      "notes": [
+        {"kind": "contribution", "id": 3, "label": "Engineering · Jesh Sanghvi", "url": "/organizations/12", "at": "2026-10-10", "named": false, "unanswered": false}
+      ]
+    },
+    "facts": {
+      "jira": {"needed": true, "covered_by": null, "reason": "No open Jira issue covers this yet."},
+      "engineering": {"id": 9, "name": "Jesh Sanghvi", "via": "team"},
+      "unanswered_email": {"id": 512, "from_name": "Dana Smith", "address": "dana@owner-controlled.example.org", "subject": "EU verification texts are still late", "sent_at": "2026-10-16T08:12:00Z"},
+      "health": {"line": "Twilio's health dropped from 7.8 to 6.1.", "renewal_date": "2026-12-01", "renews_soon": true}
+    }
+  }
+}
+```
+
+- `context`: string or null (null on today's path; the question keeps the sentence there).
+- `related`, `facts`: null before the run and on today's path (#163 unchanged).
+- Each related item: `kind` one of `ticket`, `slack`, `call`, `email`, `note`, `contribution`; `url` a tool's
+  `https://` page, else the record's app path, else null; `at` an ISO date; `named` true only for the named
+  ticket (always first in `tickets`); `unanswered` true only for the unanswered email. Groups: `tickets`
+  (ticket), `conversations` (slack, call), `emails` (email), `notes` (note, contribution); at most 5 each,
+  best match first.
+- `facts.jira.covered_by`: `{"key": "KAN-12", "url": "https://..." | null}` or null. `reason` at most 200
+  characters (`""` for a reader other than the runner when the diagnosis is `private`).
+- `facts.engineering`: `{id, name, via}` (`via` `"team"` or `"head"`) or null.
+- `facts.unanswered_email`: null when none; shown to another reader only if they may read that email.
+- `facts.health`: `line` (string or null), `renewal_date` (ISO date or null), `renews_soon` (renewal within
+  90 days).
+- **Twice-filter (GD-6):** for a reader other than the runner, every related item, `covered_by` and the
+  unanswered email pass `diagnosis.may_open(reader, record, kind, id)` or are left out.
+
+`reads` on a ticket-led step is `["health", "tickets", "calls", "emails", "slack", "contacts", "notes", "knowledge"]`.
+
+**Model calls.** 1. `agent_diagnose_search` (ticket-led only): system prompt names the issue; tools `search_customer`
+   (`query`, optional `kind` one of `tickets`, `conversations`, `emails`, `notes`) and `browse_knowledge`
+   (`path`). Its text is ignored. Each `search_customer` answers `{"results": ["[ticket 4099] ...", ...]}`.
+2. `agent_diagnose` (as today, schema enforced) over the evidence lines, with, ticket-led only, two optional
+   keys: `{"related": [{"kind": "ticket", "ref": 4099}, ...], "jira": {"needed": bool, "covered_by": <ticket
+   tag number or null>, "reason": str}}`. `related` entries that are not gathered tags are dropped (at most
+   12 kept); with none left, the findings' sources stand in.
+
+The evidence pool (one reader, one record): tickets open or resolved within 90 days (30), Slack conversations
+90 days (15, never the message's own thread), calls 90 days (10), emails 30 days (20), notes (15),
+contributions (10, customers only); each line at most 300 characters. The first 12 by rank, then up to 6 per
+search, at most 3 searches and 3 knowledge pages; evidence capped at 40 items and 12,000 characters, a
+knowledge page at 2,000. Reading knowledge makes the diagnosis `private`. Pinned: the pool's reads are 10
+queries (`services/agents/tests/test_diagnose_search.py` `POOL_QUERIES`).
+
+**Titles.** | Where | A message naming a visible ticket | Otherwise |
+|---|---|---|
+| `AgentBundle.title` (feed, panel, "Priority: <title>") | `Twilio: EU verification texts arriving late (TW-4101)` | the model's title |
+| A handed to-do (`Task.title`), per colleague | the same, when that colleague may open the record and read the ticket | `title_of(...)` |
+
+#### Planned steps (guided diagnose demo D2, 2026-10-18)
+
+Delivery contract `docs/superpowers/plans/2026-10-18-guided-diagnose-d2-api.md` (spec GD-18 to GD-24). No new
+route, no migration, no new preview key: after a ticket-led diagnosis succeeds, one model call proposes the
+next steps, each checked on the server and appended to the bundle after the diagnosis (positions 2, 3, ...),
+asked one at a time. The bundle stays `waiting` while one is proposed. Nothing is sent until a step's own
+Yes (`POST .../steps/<step_id>/run/`). Planner code: `services/agents/diagnose_plan.py`.
+
+- **GD-18** as the spec. The planner runs inside the diagnose step's `apply`, after the diagnosis is stored,
+  only on the ticket-led path, only for a Slack message bundle. Offered kinds, in this order:
+  `jira.create`, `mail.send_reply`, `slack.reply`, `task.create`, `note.create`, `jira.comment`, each only
+  when the workspace's policy is not Never for it and it can act:
+  - `jira.create`: `facts.jira.needed` and a usable Jira connection (a project is **not** required: with
+    none the project-choice question comes first, as today).
+  - `mail.send_reply`: `facts.unanswered_email` names an email in the runner's own mailbox (or logged with
+    no mailbox), and the runner's mailbox can send (`agent_send.blocked` is None).
+  - `slack.reply`: the message's Slack connection is usable.
+  - `jira.comment`: `facts.jira.covered_by` is a ticket on the record, read again as the runner, that came
+    through a usable Jira connection.
+  - `task.create`, `note.create`: always.
+- **GD-19** as the spec, plus: a `cites` list on a step is optional; when given, every tag must be one of
+  the diagnosis's related items or the step is dropped. A `jira.create` or `task.create` assignee given
+  but not among the members who may open the record drops the step. At most 5 steps, at most one per kind
+  except `task.create` (2), in the model's order. Positions follow the diagnosis (2, 3, ...). Appended only
+  when the bundle has no step after the diagnosis yet. A planner failure (no credits, no provider, a bad
+  answer) adds nothing and never fails the diagnosis.
+- **GD-20**: `jira.create`'s payload gains `"unassigned_if_missing": true`. When no Jira user has the
+  member's email, the issue is created without an assignee and the step's note is
+  `"<First name> has no account in Jira, so the issue is unassigned."`. Without the flag (every other
+  bundle), the create still fails as today.
+- **GD-21**: `mail.send_reply`'s payload gains `"quote_if_new": true`, `"to_name"`, `"sent_at"` (the
+  email's, ISO). When the reply cannot thread (`answering_headers` gives no In-Reply-To and no threadId),
+  the server appends to the body: a blank line, `"On 16 Oct 2026, Dana Smith wrote:"`, then up to 1,500
+  characters of the original, each line prefixed `"> "`. The subject is already `"Re: <subject>"`.
+- **GD-22**: the model writes `text` and `text_with_issue` (with the literal `{issue}`); the server fills
+  `{issue}` with `{{step N.ticket_key}} ({{step N.ticket_url}})` when a `jira.create` precedes it
+  (`_reply_text`, as Slack bundles do).
+- Every planned step's payload carries `"planned": true` (the questions read it).
+
+**Model call `agent_plan`.** System prompt: the planner's rules and the offered kinds. User message: the colleague's message, the
+diagnosis's summary, findings, facts and related items as `[kind id] label` lines, and the members. Every
+free text quoted (`evidence._q`). Schema enforced:
+
+```json
+{"steps": [
+  {"kind": "jira.create", "summary": "Twilio: EU verification texts arriving late", "description": "...",
+   "priority": "high", "assignee_id": 9, "cites": [{"kind": "ticket", "ref": 4101}]},
+  {"kind": "mail.send_reply", "body": "Hi Dana, ..."},
+  {"kind": "slack.reply", "text": "...", "text_with_issue": "... {issue} ..."}
+]}
+```
+
+Keys per kind: `jira.create` `summary`, `description`, `priority`, `assignee_id`; `mail.send_reply`
+`body`; `slack.reply` `text`, `text_with_issue`; `task.create` `title`, `assignee_id`, `due_in_days`,
+`priority`; `note.create` `title`, `body`; `jira.comment` `body`. Any step may carry `cites`.
+
+**Questions.**
+
+| Kind | Question |
+|---|---|
+| `jira.create` | `"Create a KAN issue and assign it to Jesh Sanghvi?"`; no assignee: `"Create a KAN issue?"`; no project on the payload: `"Create a Jira issue ..."` ("an" before a key starting with a vowel). When `preview.jira.needs_project`, the project-choice question wins (unchanged). |
+| `mail.send_reply` | `"Reply to Dana Smith's email from 2 days ago?"` (`from today`, `from yesterday`, `from N days ago`, by the workspace's today) |
+| `slack.reply` | `"Tell Tushar in Slack what's done?"`: the first name of the colleague who handed it over, else the message's sender |
+| `task.create` | `"Add a to-do for Jesh Sanghvi: <title>?"`; no assignee: `"Add a to-do: <title>?"` |
+| `note.create` | `"File a note on Twilio: <title>?"` |
+| `jira.comment` | `"Comment on KAN-12?"` |
+
+**Titles.** `jira.create` `"Create a Jira issue: <summary>"`, `slack.reply` `"Reply to <first name> in Slack"`,
+`task.create` `<title>` (as Slack bundles); `mail.send_reply` `"Reply to <to_name>"`, `note.create`
+`"File a note: <title>"`, `jira.comment` `"Comment on <key>"`.
+
+**Audit.** New `agent_plan.made` (actor: the runner; target: the diagnose step): `bundle`, `agent_step` (ids),
+`offered` (kinds), `proposed`, `added`, `dropped` (counts), `kinds` (the added kinds, in order). Written
+when the planner answered, also when it added nothing; not written when it was not called or failed (the
+diagnose step's log line says why). Ids, kinds and counts only.
 
 ### Sales review report: a meeting-triggered guided bundle (2026-10-18)
 
 Spec: `docs/superpowers/specs/2026-10-18-sales-review-report-design.md`. The day before a meeting whose title contains "sales review" (case-insensitive), its organiser gets a guided, high-priority bundle with one step, `report.sales` ("Prepare the sales report"). They answer "You have Sales review tomorrow at 10:00. Should I prepare the sales report?" with the guided step run (Yes) or stop (Not now), then download a one-page printable report.
 
-**The daily check.** `services/agents/sales_review.check_meetings`, run by the per-minute `deliver_pending` tick (Cloud Scheduler `deliver`). Idempotent, so every minute is the same as once a day: synced `calendar.Meeting` rows (not all-day) starting tomorrow in the workspace's timezone (`work.clock.zone_for`) get one bundle per event and start (`sha1(ical_uid or google_event_id | starts_at)`; the same event on several calendars is one bundle; a step with that `target`, in any status, means it was done). The organiser is the active-for-work member whose email is the meeting's `organizer_email` (else the calendar owner's). Skipped: no such member, workspace AI agents off, the Sales agent off, or `report.sales` on Never. Told at once: Notification `agent_bundle_priority`, `"Priority: Prepare the sales report for <title>"`, link `/work?queue=mine&kind=bundle&bundle=<id>` (in-app and the live socket; no web push). Audited `agent_bundle.made` (`source: "meeting"`, `meeting`: its id).
+**The meeting check.** `services/agents/meeting_prep.check_meetings` (shared with the portfolio review deck below), run the moment a matching `calendar.Meeting` is saved (a `post_save` receiver, after commit, for that meeting only: a calendar sync or a seed proposes it at once) and again by the per-minute `deliver_pending` tick (Cloud Scheduler `deliver`) as the safety net. Idempotent, so every run is the same as once: meetings (not all-day) that have not started and start later today or tomorrow in the workspace's timezone (`work.clock.zone_for`) get one bundle per event and start (`sha256(ical_uid or google_event_id | starts_at)`; the same event on several calendars is one bundle; a step with that `target`, in any status, means it was done). The organiser is the active-for-work member whose email is the meeting's `organizer_email` (else the calendar owner's). Skipped: no such member, workspace AI agents off, the Sales agent off, or `report.sales` on Never. Told at once: Notification `agent_bundle_priority`, `"Priority: Prepare the sales report for <title>"`, link `/work?queue=mine&kind=bundle&bundle=<id>` (in-app and the live socket; no web push). Audited `agent_bundle.made` (`source: "meeting"`, `meeting`: its id).
 
 **Bundle.** `source: "meeting"`, `routed_to: "person"`, `agent: "sales"`, `priority: "high"`, `guided: true`, `record: null`, `for`: the organiser. The source block:
 
@@ -11036,7 +11487,48 @@ Read as the runner from the Pipelines book (`pipelines_portfolio.book.scope`: re
 
 The stored report as one printable HTML page (light theme, inline CSS, no script): workspace name, meeting, period, totals, summary, won, lost, closing, stages, generated-at. 200 `text/html; charset=utf-8`, `Content-Disposition: inline; filename="sales-report-<period to, YYYY-MM-DD>.html"`, `Cache-Control: no-store`, `Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'`. Every value is escaped. 404 `NO_SUCH_BUNDLE` for anyone but the bundle's person, a step that isn't its `report.sales`, a step that hasn't run, or a report discarded by Undo. Audited `report.downloaded` (`bundle`, `agent_step`). The frontend fetches it with the session's auth and opens it (Download / Print / Save as PDF).
 
-**Demo data.** `python manage.py seed_demo_sales_review [--apply]` (`services/accounts/management/commands/seed_demo_sales_review.py`): anchored on `tushar@tryalfred.onworkspace.com`, refused unless that workspace is Alfred; a dry run unless `--apply`; idempotent (deals by title, the meeting by its demo id). Writes 12 fictional opportunities on existing Alfred customers (4 won and 2 lost in the last 30 days, 6 open across stages, 4 closing in the next 30 days), and a "Sales review" meeting tomorrow 10:00–10:30 workspace time on Tushar's connected calendar (`google_event_id` `revenact-demo-sales-review-<date>`; left out, and said so, without a mailbox connection); with `--apply` it then runs the check for Alfred. Prints a summary to stdout and stderr.
+**Demo data.** `python manage.py seed_demo_sales_review [--apply]` (`services/accounts/management/commands/seed_demo_sales_review.py`): anchored on `faiz@tryalfred.onworkspace.com` (Alfred's salesperson in the fixed cast, every customer's sales owner), refused unless that workspace is Alfred; a dry run unless `--apply`; idempotent (deals by title, the meeting by its demo id). Writes 12 fictional Sales opportunities on existing Alfred customers (4 won and 2 lost in the last 30 days, 6 open across stages, 4 closing in the next 30 days), and a "Sales review" meeting tomorrow 10:00–10:30 workspace time organised by Faiz, a local row on no calendar connection (`google_event_id` `revenact-demo-sales-review-<date>`: no Google needed, and no sync removes it); with `--apply` it then runs the check for Alfred. Prints a summary to stdout and stderr.
+
+### Portfolio review deck: a meeting-triggered guided bundle (2026-10-18)
+
+Spec: `docs/superpowers/specs/2026-10-18-portfolio-review-deck-design.md`. A meeting whose title contains "portfolio review" (case-insensitive), later today or tomorrow, gives its organiser a guided, high-priority bundle with one step, `report.portfolio` ("Create the portfolio deck"), made by the meeting check above the moment the meeting is saved. They answer "You have Monthly Customer Portfolio Review tomorrow at 10:00. Should I create the deck for it?" with the step run (Yes) or stop (Not now), then download "Portfolio Health & Renewals Brief" as a .pptx. No model is called.
+
+**Bundle.** As the sales review's, with `agent: "cs"`; skipped when the CS agent is off or `report.portfolio` is on Never. Notification `"Priority: Create the portfolio deck for <title>"`. Same source block, read rule (the organiser alone; 404 for anyone else, view-all and admins included) and Undo (discards the stored brief).
+
+#### `report.portfolio` ("Create the portfolio deck")
+
+Workspace-level, CS agent, `ask` at most; made only by the meeting check. Payload: `{"meeting_key", "meeting_id", "title", "starts_at", "ends_at"}`; `target` `portfolio_deck:<meeting_key>`. Preview before it runs:
+
+```json
+{"portfolio_deck": {"meeting": {"title": "Monthly Customer Portfolio Review", "starts_at": "2026-10-19T10:00:00+00:00"}, "back": {"from": "2026-09-18", "to": "2026-10-18"}, "ahead": {"from": "2026-10-18", "to": "2027-01-16"}, "counts": {"accounts": 10, "renewals": 5, "outcomes": 7}, "report": null, "download_url": null}}
+```
+
+After it ran, for the person who ran it, `report` is the stored brief and `download_url` is `/api/v1/agents/bundles/<id>/steps/<step_id>/deck/`:
+
+```json
+{
+  "title": "Portfolio Health & Renewals Brief", "currency": "USD", "generated_at": "2026-10-18T17:13:00+00:00", "prepared_for": "Jesh",
+  "back": {"from": "2026-09-18", "to": "2026-10-18"}, "ahead": {"from": "2026-10-18", "to": "2027-01-16"},
+  "totals": {"accounts": 10, "book_arr": "865600.00", "declined": 4, "improved": 1, "renewals_count": 5, "renewals_arr": "417400.00", "renewals_at_risk": 3, "won_count": 5, "won_amount": "12400.00", "lost_count": 2, "lost_amount": "3600.00", "attention_count": 10},
+  "summary": "Over the last 30 days 4 accounts fell in health and 1 account improved; ...",
+  "health": [{"record": {"type": "customer", "id": 11, "name": "Uber"}, "from": "6.1", "to": "3.5", "change": "-2.6", "direction": "down", "category_from": "average", "category_to": "poor", "since": "2026-09-24",
+              "reasons": [{"text": "Critical ticket open since 9 Oct: SSO login failures after the Okta migration", "source": {"type": "ticket", "id": 412, "label": "TKT-4821"}}]}],
+  "renewals": [{"record": {...}, "renews_on": "2026-11-06", "days": 19, "arr": "89400.00", "health": "7.2", "category": "good", "owner": "Jesh", "reasons": []}],
+  "won": [{"id": 20, "name": "Hyatt renewal, two years", "record": {...}, "type": "renewal", "result": "won", "amount": "4950.00", "closed_on": "2026-10-10"}],
+  "lost": [{"id": 23, "name": "Spotify premium support upsell", "record": {...}, "type": "expansion", "result": "lost", "amount": "1200.00", "closed_on": "2026-10-12"}],
+  "attention": [{"record": {...}, "score": 271320.0, "arr": "95000.00", "kinds": ["support", "renewal", "risk", "going_quiet"], "reasons": [{"text": "renews in 34 days · health Poor", "source": {"type": "renewal", "label": "Needs attention"}}]}]
+}
+```
+
+Read as the runner (`portfolio_review.compute`). Book: `forecast.filtered_customers(reader, {})`, the dashboards' visible live book. Health: today's `health_score` against each customer's earliest HealthSnapshot in the last 30 days; a move of 0.5 or more is listed, falls first. Renewals: `renewal_date` in [today, today + 90], ARR in the workspace currency. Outcomes: Closed Won/Lost opportunities whose `stage_changed_at` is in the last 30 days, from the Pipelines book (`pipelines_portfolio.book.scope`); a title containing "renew" is a renewal, any other an expansion; amounts are `mrr`. Attention: the Overview's Needs attention rules (`attention.rules.build_items`), grouped per customer. Reasons (at most 3, each with its source record): open High/Critical tickets the reader may see (newest first), deals lost, no contact in 30+ days, seat use under 60%, AI pulse 2 or below; for an improving account, deals won, a recent contact and no open escalations first. `summary` is written from the figures (no model). Lists are cut to 25 rows; totals count everything. Audited `portfolio_deck.prepared` (counts only). `outputs` is `{}`.
+
+#### `GET /api/v1/agents/bundles/<id>/steps/<step_id>/deck/`
+
+The stored brief as a 16:9 PowerPoint deck: cover, At a glance (four tiles and the summary), Customer health changes, Renewals due in the next 90 days, Renewal and expansion outcomes, Accounts that need attention (tables continue over slides, 6 rows each), Sources and method. 200 `application/vnd.openxmlformats-officedocument.presentationml.presentation`, `Content-Disposition: attachment; filename="portfolio-health-renewals-brief-<YYYY-MM-DD>.pptx"`, `Cache-Control: no-store`, `X-Content-Type-Options: nosniff`. 404 `NO_SUCH_BUNDLE` for anyone but the bundle's person, a step that isn't its `report.portfolio`, a step that hasn't run, or a brief discarded by Undo. Audited `deck.downloaded` (`bundle`, `agent_step`).
+
+**Calendar.** `GET /api/v1/calendar/meetings/` rows carry `prep`: `null`, or for the meeting's organiser `{"bundle_id", "kind": "report.portfolio" | "report.sales", "status"}` (the step's status), so the Work page's Scheduled card links the meeting to its step.
+
+**Demo data.** `python manage.py seed_demo_portfolio_review [--apply] [--date YYYY-MM-DD] [--time HH:MM] [--timezone Zone]` (`services/accounts/management/commands/seed_demo_portfolio_review.py`): anchored on `jesh@tryalfred.onworkspace.com` (Alfred's CSM in the fixed cast, who owns every customer), refused unless that workspace is Alfred; a dry run unless `--apply`; idempotent (snapshots by customer and date, tickets by number, deals by title, the meeting by its demo id). `--date` (default tomorrow, workspace time; never in the past) moves the whole story: every date is relative to the meeting's eve. Writes earlier HealthSnapshots behind today's scores for Uber, Salesforce, Spotify, Kraft Heinz and Twilio, their renewal dates within the next 90 days, two open escalations, three won and two lost CS renewals/expansions and two open renewals, and "Monthly Customer Portfolio Review" (60 minutes, Jesh organising, Tushar attending; `google_event_id` `revenact-demo-portfolio-review-<date>`, a local row on no calendar connection: no Google needed, and no calendar resync removes it). With `--apply` the save proposes the deck at once (or on the eve for a later `--date`). Prints a summary to stdout and stderr.
 
 
 ## `agents` — Agents (CS, Sales and Ops): settings, Run now, Activity, decisions
@@ -11044,6 +11536,18 @@ The stored report as one printable HTML page (light theme, inline CSS, no script
 Three agents per workspace: `cs` (organisations and accounts whose owner's function is CS), `sales` (the same for Sales) and `ops` (the whole workspace; the agent Brain used to call the Ops agent). An agent is not a person: an action it took shows `agent` and has no actor. The shapes below are folded in from the delivery's contract (`docs/superpowers/plans/2026-10-08-agents-actions-api.md`). Every route is `IsAuthenticated` under `/api/v1/agents/`, JSON only; "this month" is the calendar month in the workspace timezone (`WorkSettings.timezone`).
 
 **AgentCard** (`agents[]` of the settings): `{kind, label, enabled, monthly_credits, spent_this_month, resets_on, last_run}`. `last_run` is `null` or `{at, proposed, applied, dropped, skipped_reason}`; `skipped_reason` is `null`, `ai_off`, `disabled`, `no_actions`, `budget`, `credits` or `failed`.
+
+**Ask Alfred on a task (owner, 2026-12-06).** `POST /api/v1/tasks/<id>/ask-alfred/` (no body), for a task the caller reads: makes the caller's own waiting bundle for it and answers `{bundle_id, title, question}` (the task's `agent_item`), `201` when made now, `200` with the one already waiting (one per task and person). The bundle has `source: "task"` (label "Task"), `routed_to: "person"`, the task's record, the new `task` FK (`agents.0013_ask_alfred_on_task`; SET_NULL), title `<record>: <task title>`, reason the task's description (600 characters), and one step: a message-led `record.diagnose` that waits for Yes, titled "Look into: <task title>", its payload keeping `about` (the task's title), so its question is about the task: `Should I look into "<task title>" for <record>?` (never the record's health question). It is a personal bundle (`PERSONAL_SOURCES`): read, counted and run by its asker alone. The diagnosis reads the bundle's title and reason as the issue; what follows is planned from what it finds (`diagnose_plan`), as for a thread, so a Slack post is the planner's choice and no reply is added. Its source block is `{"kind": "task", "label": "Task", "task_id", "title", "private": true}` (`task_id` null and `title` "" once the task is deleted). `400 {"detail": sentence}`: a task with no record ("Attach a customer or an account to this task first: Alfred diagnoses a record."), a done task, a record the caller can't open, or AI, the agent or `record.diagnose` switched off. `404` for a task the caller can't read. Audited as `agent_bundle.made` (`source: "task"`, kinds and counts only). `GET /tasks/<id>/`'s `agent_item` now also finds this bundle.
+
+**A voice session opened from a task or an item (TA-7, 2026-12-06).** `ws/voice/?token=…&about=task:<id>` or `&about=bundle:<id>`: when the speaker reads that task or item, Alfred's first turn is told which one (the task's title and record as quoted data, and the ref), so he asks about it at once: for a task, whether to look into it (`work_on_task`); for an item, its current question (`open_item`). Anything else in `about` (unreadable, malformed, longer than 64 characters) is the plain greeting. `work_on_task` takes any task the speaker reads, as the endpoint does; `my_tasks` and `complete_task` stay their own tasks.
+
+**Voice answers what is asked (VT-1 to VT-4, 2026-12-06).** `open_item` (and every result that carries an item's state) also answers `about` (the item's reason), `asked` (`{by, in, said}`: the Slack message or task it came from), and for a step that is not a choice `this_step` (`{title, does, about?, words?}`) and `after_it` (the titles of the steps still waiting, at most five); a choice's `options` each carry `then`, the steps that option leads to. `answer` on a choice with more than one option and no `choice` runs nothing and answers `{which: true, note, …state}`; a choice made answers `chose` (the option's label). A Yes whose turn was transcribed as one or two Latin words that are no affirmative ("gas") runs nothing and answers `{unclear: true, note}`. A held step that is not an email carries `what` (`{title, does, about?, words?}`) beside `needs_confirmation`, so a Slack reply or an issue is read out before "confirm" is asked.
+
+**A day by voice names both (TA-8, 2026-12-06).** `whats_waiting` also answers `more_items` (waiting items past the three named), `tasks_due` and `tasks` (the speaker's own tasks due, at most three, as `my_tasks` gives them); `my_tasks` also answers `items_waiting`. So "what is on my list" never leaves out an item Alfred has ready, whichever tool answers. Each tool call logs its name (`voice tool: <name>`), never its arguments or result.
+
+**Tasks in a voice session (2026-12-06).** Three tools beside the existing ones (`voice.tools.TOOLS`), each as the speaker: `my_tasks` (their own open tasks they read, due within 7 days or overdue, earliest first, at most 5: `{ref: "task:<id>", title, customer, due, overdue, alfred_can_work_on_it}`), `work_on_task {ref}` (the endpoint above; answers the item's state, whose `ref` is `bundle:<id>`, for `answer`), `complete_task {ref}` (marks their own task done through the task's write path: its `status` event and `task.update` audit; refused for a plan's task or one not theirs: "That task is not on your list."). No outside send: nothing here needs `confirm`.
+
+**A reassigned overdue to-do gets a fresh date (owner, 2026-12-05).** `task.reassign` on a to-do whose due date has passed (the workspace's today) also sets it to 2 working days on (`tasks.REASSIGN_DAYS`, the workspace's working days), so it does not land in the new owner's Overdue list. The step's preview says so in `to` (`"Mona Manager, due 9 Dec"`), its result keeps `{due_before, due_after}`, and Undo gives the date back with the person unless the date changed since. A to-do not overdue keeps its date. No new field or route. **Once, on release** (`metrics.0025_reassigned_overdue_dates`, data only): to-dos already handed over by an applied `task.reassign` (the latest for the to-do, not undone) that are still open, not a plan's, still that person's, were overdue when handed over and have not been re-dated since get 2 working days from the workspace's today and a `due_changed` event with no actor. Not reversible.
 
 **ActionKind** (`kinds[]`, in this order; sent as `{kind, label, example, max_level, agents}`): `record.lifecycle` (auto; cs, sales), `record.owner` (ask; cs, sales), `record.attribute` (auto; cs, sales), `task.create`, `task.reassign`, `task.redate`, `task.snooze` (auto; cs, sales, ops), `task.complete` (ask; cs, sales, ops), `note.create` (auto; cs, sales, ops), `draft.reply` (auto; cs, sales), `plan.start` (ask; cs, sales), `segment.create`, `scenario.create`, `campaign.create` (ask; ops), `canvas.create` (ask; cs, sales, ops), `plan.template` (ask; ops), `initiative.create` (ask; ops). `levels` has every agent and every kind it can use, valued `auto`, `ask` or `never`; a fresh workspace is all `ask`.
 
@@ -11238,7 +11742,7 @@ New fields, all with defaults so existing kinds are unchanged unless named:
 | Field | Default | Meaning |
 |---|---|---|
 | `irreversible` | `False` | can't be undone once it ran (§3) |
-| `outside` | `False` | acts outside Revenact; every outside kind is irreversible and always Ask (D21) |
+| `outside` | `False` | acts outside Alfred; every outside kind is irreversible and always Ask (D21) |
 | `editable` | `()` | the payload keys a person may change in the panel (D11) |
 | `edit` | `None` | `(action, fields, runner) -> payload`: checks `fields` (only `editable` keys) and returns the new payload; raises `FieldErrors({key: [sentence]})` |
 | `outputs` | `()` | the `outputs` keys a run of this kind fills (§6.2) |
@@ -11491,7 +11995,7 @@ Just before a step runs, each placeholder is replaced by the producing step's `o
 the step fails with `"Needs step N, which didn't run."` without calling its kind; Retry works
 once step N has applied. Filled values are what the step stores and History shows.
 
-### 7. New Revenact steps
+### 7. New Alfred steps
 
 Both are the Ops agent's, workspace-level, `max_level` Ask, `builder=True`, `irreversible=True`
 (D17). Their payload's `segment` is a `segment.create` definition (the agent's catalogue).
@@ -11591,7 +12095,7 @@ Each carries `"bundle": <Bundle>` as the reader sees it now.
 | Status found | `code` | `detail` |
 |---|---|---|
 | `running` | `BUNDLE_RUNNING` | `"<name> is running this."` |
-| `done` / `partly_done` | `BUNDLE_RAN` | `"<name> ran this at 10:42."` (today), `"<name> ran this on 12 Oct at 10:42."` (another day); "Revenact" for an Auto bundle |
+| `done` / `partly_done` | `BUNDLE_RAN` | `"<name> ran this at 10:42."` (today), `"<name> ran this on 12 Oct at 10:42."` (another day); "Alfred" for an Auto bundle |
 | `rejected` | `BUNDLE_REJECTED` | `"<name> rejected this."` |
 | `expired` (or read-time) | `BUNDLE_EXPIRED` | `"This bundle expired: <reason>."` with today's `REASONS` sentence (`it waited 14 days`, …) |
 | `superseded` | `BUNDLE_SUPERSEDED` | `"A newer bundle replaced this one."` |
@@ -12075,7 +12579,7 @@ both after it commits; a failure is logged and never undoes the run.
 
 ### Agent bundles, delivery 3: outside actions (2026-10-13)
 
-Folded in from the delivery's contract (`docs/superpowers/plans/2026-10-13-agent-bundles-d3-api.md`; backend and frontend plans `agent-bundles-d3-backend.md` and `agent-bundles-d3-frontend.md`). A bundle's steps can now act outside Revenact: send an email reply from the runner's own mailbox (`mail.send_reply`), reply in Slack (`slack.reply`), create a Jira issue (`jira.create`) and assign one (`jira.assign`). Each tool is Read only or Can act per connection; outside steps are always Ask and can't be undone; each step carries an idempotency key and every Retry looks for an earlier write first; every call is audited; a failed step tells its runner. Delivery 1 and 2's contracts still hold except where this section changes them. New routes, both `IsAuthenticated`: `GET /agents/bundles/<id>/steps/<step_id>/options/<list>/` (section 5.2) and `POST /connectors/<id>/agents/` (section 5.3). Changed: the Step shape (`disabled_link`, `links`, outside `preview` blocks, string `outputs`), `can_reject` (rights only), the Connector shape (`agents` block, in the Connectors section too), the connector OAuth start and callback (browser-bound `__Host-` cookie; the callback and the inbound webhook are in `public_routes`), the `AgentAction.kind` set (23 kinds), History's step-kind filter (D3-27) and `Notification.kind` (`agent_step_failed`, in the Notifications section too). Mail's OAuth uses the same `core/oauth_browser.py`. New settings: `AGENT_TOOL_TIMEOUT_SECONDS`. Section numbers below are the contract's; "as built" notes mark where the code differs from or adds to the plan text.
+Folded in from the delivery's contract (`docs/superpowers/plans/2026-10-13-agent-bundles-d3-api.md`; backend and frontend plans `agent-bundles-d3-backend.md` and `agent-bundles-d3-frontend.md`). A bundle's steps can now act outside Alfred: send an email reply from the runner's own mailbox (`mail.send_reply`), reply in Slack (`slack.reply`), create a Jira issue (`jira.create`) and assign one (`jira.assign`). Each tool is Read only or Can act per connection; outside steps are always Ask and can't be undone; each step carries an idempotency key and every Retry looks for an earlier write first; every call is audited; a failed step tells its runner. Delivery 1 and 2's contracts still hold except where this section changes them. New routes, both `IsAuthenticated`: `GET /agents/bundles/<id>/steps/<step_id>/options/<list>/` (section 5.2) and `POST /connectors/<id>/agents/` (section 5.3). Changed: the Step shape (`disabled_link`, `links`, outside `preview` blocks, string `outputs`), `can_reject` (rights only), the Connector shape (`agents` block, in the Connectors section too), the connector OAuth start and callback (browser-bound `__Host-` cookie; the callback and the inbound webhook are in `public_routes`), the `AgentAction.kind` set (23 kinds), History's step-kind filter (D3-27) and `Notification.kind` (`agent_step_failed`, in the Notifications section too). Mail's OAuth uses the same `core/oauth_browser.py`. New settings: `AGENT_TOOL_TIMEOUT_SECONDS`. Section numbers below are the contract's; "as built" notes mark where the code differs from or adds to the plan text.
 
 **As built, in short.** The kinds' step order is section 3; the four kinds' payload, editable fields, outputs, preview and Undo sentence are section 2; the refusal order of the options route is section 5.2's. `services/mail/sync.send_email` was split into `send_via_provider` and `file_sent`; an agent's send files its copy best effort in a savepoint. `set_agents` audits `connector.agent_access` when the switch changes, and on every consent that stores a token (FR-6); disconnecting turns the switch off (FR-7). Measured ceilings (tests pin each; none uses `DISTINCT`):
 
@@ -12097,12 +12601,12 @@ written to it, and each is one small change if the answer is different.
 | D3-1 | **A reply goes from the runner's own mailbox** (spec §7.3) (**Owner**). Whoever presses Run sends from their own connected Gmail (two-way) or Outlook. When the runner is not the person whose mailbox got the email (their manager, say), the reply is a new message from the runner's address, threaded for the customer by `In-Reply-To`/`References` (Gmail; Outlook can't set them, D3-3). IMAP mailboxes can't send agent replies (no reliable Sent-folder lookup for D3-11): the step is disabled. A Retry of a reply is the runner's only, because the lookup reads their mailbox. | Medium: if the owner wants replies only from the mailbox that got the email, the gate gains one rule. |
 | D3-2 | **The model never chooses who a reply goes to.** `to` is the newest customer message's sender, `cc` is empty, `subject` is "Re: <subject>"; the model writes the body only (prompt injection can't add a recipient). A person may edit to, cc, subject and body: at most 10 addresses each, one in `to` at least. | Low. |
 | D3-3 | **Threading and signature.** Gmail: `In-Reply-To`/`References` from the source (`sync.answering_headers`), Gmail's `threadId` when the runner's mailbox holds the source, and the Gmail send-as signature placed under the body (HTML and text). Outlook: Graph's `sendMail` can't set `In-Reply-To`, so the customer's client threads by subject only, and Graph exposes no signature: none is added. | Low: an Outlook reply looks like a new message in some clients. |
-| D3-4 | **Slack posts go to the source thread, or a channel Revenact already reads.** The model proposes `slack.reply` only on a Slack thread, into that thread. A person may move it to another Slack connector's channel (top level there) from the list of enabled Slack connectors that can act and whose department the runner may read (§5.2). No live channel list from Slack: posts never go somewhere Revenact does not read. It posts with that connector's bot token: "as Revenact" when the connector came through Slack sign-in, else as the workspace's own bot, named in the panel. | Low: a person who wants another channel connects it first. |
-| D3-5 | **Jira acts as the connection's account** (spec §7.3 "where the tool supports it"): today's Jira connection is one account's API token, so there is no runner's linked account to act as. The panel names the account ("Created in Jira as Jira Bot"); the issue's description ends with "Created by Carl CSM from Revenact." Per-person Jira accounts (OAuth 3LO) are round 2. | Low. |
-| D3-6 | **Jira create fields.** Project (default: the connector's configured project, else none and the person must choose), issue type (default: the project's type named "Task", else its first non-sub-task type, resolved at run), summary (≤ 255), description (plain text ≤ 10,000, sent as Atlassian Document Format paragraphs), priority (the model's high/medium/low matched by name at run; none matched leaves Jira's default), assignee (the model names a Revenact member, matched to a Jira user by email at run; a person picks from Jira's assignable list instead). Required fields beyond these (components, versions, custom fields) are not filled: Jira's refusal is shown as a sentence ("Jira says the project SUP needs a component.") and the person picks another project or type, or sets a default in Jira. | Medium: projects with required custom fields need a Jira default. |
+| D3-4 | **Slack posts go to the source thread, or a channel Alfred already reads.** The model proposes `slack.reply` only on a Slack thread, into that thread. A person may move it to another Slack connector's channel (top level there) from the list of enabled Slack connectors that can act and whose department the runner may read (§5.2). No live channel list from Slack: posts never go somewhere Alfred does not read. It posts with that connector's bot token: "as Alfred" when the connector came through Slack sign-in, else as the workspace's own bot, named in the panel. | Low: a person who wants another channel connects it first. |
+| D3-5 | **Jira acts as the connection's account** (spec §7.3 "where the tool supports it"): today's Jira connection is one account's API token, so there is no runner's linked account to act as. The panel names the account ("Created in Jira as Jira Bot"); the issue's description ends with "Created by Carl CSM from Alfred." Per-person Jira accounts (OAuth 3LO) are round 2. | Low. |
+| D3-6 | **Jira create fields.** Project (default: the connector's configured project, else none and the person must choose), issue type (default: the project's type named "Task", else its first non-sub-task type, resolved at run), summary (≤ 255), description (plain text ≤ 10,000, sent as Atlassian Document Format paragraphs), priority (the model's high/medium/low matched by name at run; none matched leaves Jira's default), assignee (the model names an Alfred member, matched to a Jira user by email at run; a person picks from Jira's assignable list instead). Required fields beyond these (components, versions, custom fields) are not filled: Jira's refusal is shown as a sentence ("Jira says the project SUP needs a component.") and the person picks another project or type, or sets a default in Jira. | Medium: projects with required custom fields need a Jira default. |
 | D3-7 | **Jira assign** acts on the source Jira ticket (a thread from a Jira connector) or on `{{step N.ticket_key}}` of an earlier `jira.create` in the same bundle. Only the assignee is editable. Assigning is idempotent by nature: before assigning, the step reads the issue's assignee and does nothing when it is already the one chosen. | None. |
-| D3-8 | **Pick lists are read live from Jira through Revenact** (`GET .../options/<list>/`), never from the browser to Jira, for a reader who may run the step; 15-second timeout, no cache, the first 50 (assignees: 20 a search). Reads are logged, not audited. Slack's channel list is local (D3-4). | Low. |
-| D3-9 | **Tool permissions are per connector** (spec §7.4): a stored switch, `agents_can_act`, set by people with `manage_integrations`. "Can act" also needs the tool's grant: Slack `chat:write` (Slack sign-in asks for it when the connector came through sign-in and it is configured on the deployment; a pasted token must already hold it, checked with Slack's `X-OAuth-Scopes`); Jira `CREATE_ISSUES` and `ASSIGN_ISSUES` on the project (checked live with `mypermissions`; API tokens have no consent screen). "Read only" turns the switch off; the grant stays with Slack (Revenact never uninstalls). Zendesk, Freshdesk and webhook connectors are always read only in round 1. Mailboxes have no switch: a reply runs only when its runner presses Run, from their own mailbox. | Low. |
+| D3-8 | **Pick lists are read live from Jira through Alfred** (`GET .../options/<list>/`), never from the browser to Jira, for a reader who may run the step; 15-second timeout, no cache, the first 50 (assignees: 20 a search). Reads are logged, not audited. Slack's channel list is local (D3-4). | Low. |
+| D3-9 | **Tool permissions are per connector** (spec §7.4): a stored switch, `agents_can_act`, set by people with `manage_integrations`. "Can act" also needs the tool's grant: Slack `chat:write` (Slack sign-in asks for it when the connector came through sign-in and it is configured on the deployment; a pasted token must already hold it, checked with Slack's `X-OAuth-Scopes`); Jira `CREATE_ISSUES` and `ASSIGN_ISSUES` on the project (checked live with `mypermissions`; API tokens have no consent screen). "Read only" turns the switch off; the grant stays with Slack (Alfred never uninstalls). Zendesk, Freshdesk and webhook connectors are always read only in round 1. Mailboxes have no switch: a reply runs only when its runner presses Run, from their own mailbox. | Low. |
 | D3-10 | **A blocked step** (no mailbox, tool read only, tool disconnected or gone) shows unticked and disabled with its sentence and a link to Settings › Connections (`disabled_link: "/settings/connections"`). A stale panel that selects it anyway does not refuse the run: the step fails with the same sentence and can be retried once the tool is allowed. `can_reject` follows the reader's rights only, so a bundle with a blocked step can still be rejected. | Low. |
 | D3-11 | **Idempotency and lookup** (spec §6.8). Each outside step's key is `b<bundle id>-s<step id>`: the mail header `X-Revenact-Step`, the Slack message's metadata (`event_type: "revenact_step"`), the Jira label `revenact-b<id>-s<id>` (**Owner**: labels are visible on the issue; Jira's issue properties can't be searched without an Atlassian app). **Every Retry of an outside step looks first** (not only after a timeout): Gmail `in:sent after:<first attempt − 10 min>` (up to 100 candidates, paged, their headers read), Outlook Sent Items since then (the key stamped as an extended property, FR-3), Slack the thread's replies (or channel history) since then, Jira `labels = "<label>"`. Found: the step is applied with what was found and nothing is called again. | Low: one extra read per retry. |
 | D3-12 | **One outside call, last** (spec §9). A step does its checks and its reads first (the Jira type and priority lookups are reads), then makes its one write. After a successful write the result is recorded in the same transaction; the bookkeeping that follows (filing the sent copy) is best effort in a savepoint and never fails the step. A failure after the write (a crash, a rollback) leaves the step failed or stuck with no result: the next Retry's lookup finds the write. | None. |
@@ -12112,14 +12616,14 @@ written to it, and each is one small change if the answer is different.
 | D3-16 | **Result links are the server's** (spec §6.6 "History shows their result links"). Each step gains `links` (per reader): D1's app links (task, campaign, survey, segment, scenario, map) and the outside ones, absolute `https` URLs to the tool (the Jira issue, the Slack message). A sent reply's link opens the runner's own mailbox copy, so only the runner gets it. `outputs` keeps its keys for placeholders. | Low. |
 | D3-17 | **New outputs and placeholders:** `jira.create` and `jira.assign` make `ticket_key`, `ticket_url`; `slack.reply` makes `slack_ts`, `slack_url`; `mail.send_reply` makes `email_id`. Chips read "Jira ticket from step 1", "Jira ticket link from step 1" (renamed in Slack escalations D4: "Jira key from step N", "Jira link from step N"). Customer-facing fields (a reply's subject and body, a Slack message's text) never hold a placeholder: refused at proposal (D1), refused at edit ("This goes to a customer, so it can't use another step's result."), and never filled at run. So a reply can't quote the Jira key a step before it made (Slack escalations D4, SE4-6: an escalation's Slack reply in a channel not shared outside may carry `{{step N.ticket_key}}` and `{{step N.ticket_url}}` of an earlier step; see that section). | Low: a person types the key after the run, or round 2 relaxes it for Slack. |
 | D3-18 | **Who proposes what.** The message intake may propose all four where the thread allows: `mail.send_reply` on a mail thread whose newest message is a customer's; `slack.reply` on a Slack thread; `jira.assign` with `"issue": "source"` on a Jira thread; `jira.create` (and `jira.assign` naming it) wherever the workspace has an enabled, connected Jira connector. The nightly pass may propose `jira.create` and `jira.assign` naming it (no reply: it has no thread). A kind is offered only when its tool is connected (read only or not: a proposal for a read-only tool shows disabled with the link, spec §7.4). One reply per conversation: `draft.reply`, `mail.send_reply` and `slack.reply` share a target per source, so a second is dropped. All four are the CS and Sales agents' (record-level); each is always Ask. | Low. |
-| D3-19 | **Text that leaves Revenact passes the out-check of a reply** (twice-filter §4.4). A reply's body and subject, a Slack message's text and a Jira issue's summary and description pass `internal_mentions` (no task, note or plan title, no other source of the record) on top of every existing check; a reply cites only its thread's newest customer message. The prompt says text that leaves Revenact is written from the conversation alone, with no figures, tasks, notes or plans from the record's block. | Low. |
+| D3-19 | **Text that leaves Alfred passes the out-check of a reply** (twice-filter §4.4). A reply's body and subject, a Slack message's text and a Jira issue's summary and description pass `internal_mentions` (no task, note or plan title, no other source of the record) on top of every existing check; a reply cites only its thread's newest customer message. The prompt says text that leaves Alfred is written from the conversation alone, with no figures, tasks, notes or plans from the record's block. | Low. |
 | D3-20 | **The model never picks a Jira project, issue type, Slack channel or recipient:** defaults come from the thread and the connector; people change them in the panel. | Low. |
 | D3-21 | **Timeouts.** Slack and Jira calls wait 15 seconds (`AGENT_TOOL_TIMEOUT_SECONDS`); a mail send uses the mailbox's own send timeout (`MAIL_SEND_TIMEOUT_SECONDS`). A run stays synchronous (D1): eight outside steps can take a few minutes; a worker lost mid-run is settled by D1's D15 and its Retry looks first. | Medium: a slow tool makes Run slow. |
 | D3-22 | **The connectors' forwarded-link flaw is fixed here,** because "Allow agents to act" starts Slack consent through the same callback. Every connector OAuth start (connect and consent) sets a `__Host-` cookie holding a nonce whose hash is in the signed state; the callback refuses another browser before any code exchange (`?connector=error&detail=Open the link in the browser that started it.`). A consent that comes back for another Slack workspace (another `team_id`) is refused. The callback and the inbound webhook join `public_routes`. The frontend's OAuth starts send credentials. | None. |
 | D3-23 | **No new right to run an outside step:** today's `may_decide` (owner, chain, view-all; source readers) decides, plus the tool's switch (admin-held) and, for mail, the runner's own mailbox. | Low. |
 | D3-24 | **Can't be undone** (spec §6.6): every outside step is `irreversible`; Undo answers 409 `CHANGED_SINCE` with "This email has been sent." / "This Slack message has been posted." / "This Jira issue has been created." / "This Jira issue has been assigned." | None. |
 | D3-25 | **Unmatched items stay unmatched** (**Owner**; D2-2 said "revisit with D3"). Outside steps act on threads that have a record; storing unmatched Slack or Jira items (a new copy of outside text with no record to read it through) is round 2. | Medium: Slack messages from unknown senders still wake no agent. |
-| D3-26 | **No loops.** A Jira issue Revenact made (it carries a `revenact-` label) is still synced as a ticket but never touches a thread; a Slack message posted by a bot is never a ticket; a sent reply makes its mail thread "answered" (D2-15). | None. |
+| D3-26 | **No loops.** A Jira issue Alfred made (it carries a `revenact-` label) is still synced as a ticket but never touches a thread; a Slack message posted by a bot is never a ticket; a sent reply makes its mail thread "answered" (D2-15). | None. |
 | D3-27 | **History's step-kind filter** gains the four kinds (registry order); nothing else changes in History's route. | None. |
 | D3-28 | **Never on every other kind still switches an agent off.** Outside kinds are locked to Ask (D1 D21), so they can't be set to Never; an agent whose every other kind is Never is skipped (`no_actions` at night, `agent_off` for a thread) and proposes nothing outside either. | Low. |
 
@@ -12129,7 +12633,7 @@ written to it, and each is one small change if the answer is different.
 
 | Field | Type | Meaning |
 |---|---|---|
-| `granted_scopes` | JSON list, default `[]` | what the tool says Revenact may do: Slack's bot scopes (Slack sign-in's `scope`, or `X-OAuth-Scopes` from `auth.test` for a pasted token); Jira's project permissions found by the last check (`CREATE_ISSUES`, `ASSIGN_ISSUES`, `BROWSE_PROJECTS`) |
+| `granted_scopes` | JSON list, default `[]` | what the tool says Alfred may do: Slack's bot scopes (Slack sign-in's `scope`, or `X-OAuth-Scopes` from `auth.test` for a pasted token); Jira's project permissions found by the last check (`CREATE_ISSUES`, `ASSIGN_ISSUES`, `BROWSE_PROJECTS`) |
 | `agents_can_act` | bool, default false | the switch (D3-9) |
 | `agents_allowed_by` | FK User, nullable, set null | who switched it on |
 | `agents_allowed_at` | datetime, nullable | when |
@@ -12186,13 +12690,13 @@ blank "Write the reply.", over 4,000 "Keep the reply under 4000 characters."; a 
 | Editable | `connector_id` (the channel: a Slack connector's id from the `slack_channels` list), `text` |
 | `customer_facing` | `text` (Slack escalations D4, SE4-6: an escalation's reply may hold the Jira key and link of an earlier step; see that section) |
 | Outputs | `slack_ts`, `slack_url` |
-| Preview | `{"slack": {"channel": "#support", "in_thread": true, "as": "Revenact", "excerpt": "<first 280>"}}`; `as` is the connector's `bot_name`, else "the Slack app" |
+| Preview | `{"slack": {"channel": "#support", "in_thread": true, "as": "Alfred", "excerpt": "<first 280>"}}`; `as` is the connector's `bot_name`, else "the Slack app" |
 | Undo | "This Slack message has been posted." |
 
 `thread_ts` always holds the source thread's; it is used only while `connector_id ==
 source_connector_id`, so moving the step to another connector posts a top-level message there and
 moving it back posts in the source thread again. Edit refusals: `connector_id` not in the reader's
-`slack_channels` list "Choose a Slack channel Revenact reads."; `text` blank "Write the message.",
+`slack_channels` list "Choose a Slack channel Alfred reads."; `text` blank "Write the message.",
 over 3,000 "Keep the message under 3000 characters.", a placeholder "This goes to a customer, so
 it can't use another step's result."
 
@@ -12261,7 +12765,7 @@ first attempt's time is kept on later ones), so the next Retry looks back far en
 
 ```json
 {
-  "disabled_reason": "Allow Revenact to post in Slack.",
+  "disabled_reason": "Allow Alfred to post in Slack.",
   "disabled_link": "/settings/connections",
   "links": [
     {"label": "Open SUP-123 in Jira", "url": "https://acme.atlassian.net/browse/SUP-123", "external": true}
@@ -12317,8 +12821,8 @@ first attempt's time is kept on later ones), so the next Retry looks back far en
 | | Gmail not two-way, paused or in error; Outlook in error | "Reconnect your mailbox to send this." |
 | `slack.reply` | its connector is gone or disabled | "The Slack connection this posts through is gone." |
 | | no credentials, or in error | "Reconnect Slack to post this." |
-| | not `can_act`, reader has `manage_integrations` | "Allow Revenact to post in Slack." |
-| | not `can_act`, anyone else | "Ask an admin to allow Revenact to post in Slack." |
+| | not `can_act`, reader has `manage_integrations` | "Allow Alfred to post in Slack." |
+| | not `can_act`, anyone else | "Ask an admin to allow Alfred to post in Slack." |
 | | its connector's department isn't the reader's to read (a moved step) | "You can't post in #general." |
 | `jira.*` | its connector is gone or disabled | "The Jira connection this uses is gone." |
 | | no credentials, or in error | "Reconnect Jira to do this." |
@@ -12431,7 +12935,7 @@ Plain sentences on the step, never codes. `#support` is the channel's name, `SUP
 | Slack | `not_in_channel` | "Slack refused the post: the app isn't in #support." |
 | | `channel_not_found` | "Slack can't find #support any more." |
 | | `is_archived` | "Slack refused the post: #support is archived." |
-| | `missing_scope`, `not_allowed_token_type` | "Allow Revenact to post in Slack, then Retry." |
+| | `missing_scope`, `not_allowed_token_type` | "Allow Alfred to post in Slack, then Retry." |
 | | `invalid_auth`, `token_revoked`, `account_inactive`, `not_authed` | "Your Slack connection expired. Reconnect it, then Retry." |
 | | `ratelimited` or HTTP 429 | "Slack is busy. Retry in a minute." |
 | | `msg_too_long` | "Slack refused the post: the message is too long." |
@@ -12474,7 +12978,7 @@ per run, retry or settled stuck run that left at least one of its steps failed, 
   nightly step).
 - **Who reads:** unchanged (the bundle's read rule). A sent reply's link is the runner's own.
   Pick lists answer only a reader who may run the step.
-- **Out of Revenact:** a person's Run is what sends text to a customer or a tool; nothing outside
+- **Out of Alfred:** a person's Run is what sends text to a customer or a tool; nothing outside
   is ever written by an Auto step, a nightly pass or the intake.
 
 ### 9. Permissions, audit and performance
@@ -12540,7 +13044,7 @@ to the frontend controller.
   only when there is a cc or a header.
 - FR-3, D3-11: Outlook stamps the step's key twice: the `x-revenact-step` header and a
   `singleValueExtendedProperties` entry `String {e23288be-0cca-47dd-827b-5634bf469d0f} Name
-  x-revenact-step` (Revenact's own MAPI namespace) holding the key. The Retry's lookup reads Sent
+  x-revenact-step` (Alfred's own MAPI namespace) holding the key. The Retry's lookup reads Sent
   Items with `$filter=sentDateTime ge <since> and singleValueExtendedProperties/Any(ep: ep/id eq
   '<that id>' and ep/value eq '<key>')`, because Sent Items copies usually drop the x-header. The
   owner's live check against a real Outlook mailbox is still open.
@@ -12580,7 +13084,7 @@ Comment on a Jira issue. CS and Sales agents, record-level, `max_level` Ask, out
 - **Target:** `jira:comment:<issue as written>`. **Editable:** `body` (blank "Write the comment."; over 4,000 "Keep the comment under 4000 characters."). Not customer-facing (R2D1-3): the body may hold a placeholder, and passes the outside out-check (`internal_mentions`).
 - **Preview:** `{"jira_comment": {"site": "acme.atlassian.net", "issue": "SUP-12", "excerpt": "<first 280>", "as": "Jira Bot", "internal": true}}`.
 - **Outputs:** `ticket_key`, `ticket_url`, `comment_url`. **Result:** `attempted_at`, `attempted_by`, `comment_id`, `ticket_key`, `ticket_url`, `comment_url`. **Link:** `[{"label": "Open the comment on SUP-12 in Jira", "url": "https://acme.atlassian.net/browse/SUP-12?focusedCommentId=10031", "external": true}]`. **Undo:** "This Jira comment has been posted."
-- **What Jira receives:** `POST /rest/api/3/issue/SUP-12/comment` with an ADF body (the text, then a footer paragraph "Posted by <runner> from Revenact · ref b12-s41.") and `properties: [{"key": "sd.public.comment", "value": {"internal": true}}]`, so the comment is internal. The Jira app needs the `ADD_COMMENTS` scope (kept in `Connector.granted_scopes`).
+- **What Jira receives:** `POST /rest/api/3/issue/SUP-12/comment` with an ADF body (the text, then a footer paragraph "Posted by <runner> from Alfred · ref b12-s41.") and `properties: [{"key": "sd.public.comment", "value": {"internal": true}}]`, so the comment is internal. The Jira app needs the `ADD_COMMENTS` scope (kept in `Connector.granted_scopes`).
 - **Run:** as every outside step (gate, placeholders, a Retry looks first, one write last). The lookup (`GET /rest/api/3/issue/SUP-12/comment?orderBy=-created&maxResults=100`) finds a comment by its ref: the match is the ref followed by the footer's closing period ("ref b12-s41."), so a longer ref never matches a shorter one. Audited `agent_outside.call` `op: "lookup"` (`found`, `not_found`, `refused`) and `op: "comment"` (`ok`, `refused`, `unconfirmed`), `where` the issue key, `returned` the comment id.
 - **Errors** (the step's `error`): 403 "The Jira account can't do this in SUP-12. Give it permission in Jira, then Retry."; 404 "Jira can't find SUP-12."; a 400 with an unreadable body "Jira refused this. Retry it."; a 429 "Jira is busy. Retry in a minute."; unreachable "Couldn't reach Jira. Retry it."; no answer "We couldn't confirm Jira added the comment. Retry checks Jira first."; a placeholder issue whose step didn't run "Needs step 1, which didn't run."
 - The tool gate's `jira.*` row now covers `jira.comment`. `jira.comment` has no pick list: `GET .../options/<list>/` answers `400 {"list": ["This step has no such list."]}`.
@@ -12615,7 +13119,7 @@ Auth: `IsAuthenticated`; acts on the caller's own live mailbox only. Body `{"sig
 | 2 | `signature` missing or not a string | `400 {"signature": ["Write a signature, or leave it empty."]}` |
 | 3 | over 1,000 characters | `400 {"signature": ["Keep the signature under 1000 characters."]}` |
 | 4 | over 10 lines | `400 {"signature": ["Keep the signature to 10 lines."]}` |
-| 5 | Gmail | `409 {"code": "SIGNATURE_IN_GMAIL", "detail": "Change your signature in Gmail. Revenact uses it from there."}` |
+| 5 | Gmail | `409 {"code": "SIGNATURE_IN_GMAIL", "detail": "Change your signature in Gmail. Alfred uses it from there."}` |
 | 6 | IMAP | `409 {"code": "NO_SIGNATURE", "detail": "Signatures are for Outlook mailboxes here."}` |
 | 7 | Outlook | `200 {"connection": <as GET>}`; `""` clears it |
 
@@ -12676,7 +13180,7 @@ A 401 or 403 acting as the connection keeps today's sentences. "Jira Bot" is the
 
 #### The gate: a lost link, private Slack (§3.2, §4.3)
 
-`gates.blocked` for the three Jira kinds, after the connector checks: the reader's link is `lost` (and linking is configured) → `Blocked("Your Jira link stopped working. Link Jira again, or remove the link to act as Jira Bot.", "/settings/connections")`. For `slack.reply` with `unsynced` and `channel_private`, a reader without `manage_integrations` → `Blocked("Only an admin can post in #leads-private, a private channel Revenact doesn't read.")` with no link (nothing to fix in Settings); Reject stays open and `disabled_link` is `null`, so the frontend shows the excerpt.
+`gates.blocked` for the three Jira kinds, after the connector checks: the reader's link is `lost` (and linking is configured) → `Blocked("Your Jira link stopped working. Link Jira again, or remove the link to act as Jira Bot.", "/settings/connections")`. For `slack.reply` with `unsynced` and `channel_private`, a reader without `manage_integrations` → `Blocked("Only an admin can post in #leads-private, a private channel Alfred doesn't read.")` with no link (nothing to fix in Settings); Reject stays open and `disabled_link` is `null`, so the frontend shows the excerpt.
 
 #### Tokens are refreshed before the run (R2D2-7, R2D2-8)
 
@@ -12711,9 +13215,9 @@ Atlassian rotates refresh tokens; every refresh stores the new pair at once. `ru
 | When (`channel_choice`) | Sentence |
 |---|---|
 | not a string, or not `<int>` / `<int>:<channel id>` | "Choose a Slack channel from the list." |
-| a synced id the reader can't post through | "Choose a Slack channel Revenact reads." |
-| an unsynced channel not in the bot's member list | "Choose a channel the Revenact app is in." |
-| a private unsynced channel, reader without `manage_integrations` | "Only an admin can choose a private channel Revenact doesn't read." |
+| a synced id the reader can't post through | "Choose a Slack channel Alfred reads." |
+| an unsynced channel not in the bot's member list | "Choose a channel the Alfred app is in." |
+| a private unsynced channel, reader without `manage_integrations` | "Only an admin can choose a private channel Alfred doesn't read." |
 | the list can't be read now | "Couldn't check Slack's channels. Try again." |
 
 An unsynced choice is checked against the cached list (read again when the cache is cold) and stores `connector_id`, `channel`, `channel_name`, `channel_private`, `unsynced: true`; it posts as a new top-level message, never in the thread. `preview.slack` gains `synced` (bool); for an unsynced channel `synced: false`, `in_thread: false`, `channel: "#<name>"`. A run of an unsynced step whose channel has since become synced by some connector fails the step with "Choose a Slack channel from the list." (run time only). The post passes the outside out-check (`internal_mentions`) like every Slack post; nothing new reaches a model.
@@ -12724,7 +13228,7 @@ From the contract's "Fixes after the live test". A live run as a linked person s
 
 - A create step reads priorities only when its priority has a name and no id; no priority is Jira's default (no read, no `priority` field). A named priority is matched against the project's create screen for the step's issue type, `GET /issue/createmeta/{project}/issuetypes/{issueTypeId}` (`read:jira-work`), field `priority` → `allowedValues`; a name it doesn't offer leaves Jira's default.
 - `GET /agents/bundles/<id>/steps/<step_id>/options/jira_priorities/` takes a new optional `issue_type` query parameter: the picked issue type's id (digits, as `jira_issue_types` returns it), sent with `project`. With both, the rows are that create screen's priorities (possibly `[]`). Without `project` the step's project is used; without `issue_type` the step's own issue type id is used when the project is the step's and the id is set. Otherwise: the person's seat reads the site-wide `GET /priority` (`read:jira-work`), the connection's seat `GET /priority/search`. A non-digit `issue_type` (or over 18 digits) → `400 {"issue_type": ["Choose from Jira's list."]}`, checked after `list` and only for `jira_priorities`. Row shape unchanged.
-- Jira's 401 whose body says "scope does not match", acting as the person: a step fails "Your Jira link can't do this in Jira. Ask your Revenact admin, then Retry."; a pick list answers `409 {"code": "TOOL_REFUSED", "detail": "Your Jira link can't do this in Jira."}`. A pick list's 403 acting as the person now answers the same `409` sentence (was "Jira refused the login. Reconnect Jira, then try again."). Neither marks the link lost; only a refused refresh token does. Any other 401 as the person keeps "Jira refused your Jira link. Link Jira again, then Retry." / "..., then try again.".
+- Jira's 401 whose body says "scope does not match", acting as the person: a step fails "Your Jira link can't do this in Jira. Ask your Alfred admin, then Retry."; a pick list answers `409 {"code": "TOOL_REFUSED", "detail": "Your Jira link can't do this in Jira."}`. A pick list's 403 acting as the person now answers the same `409` sentence (was "Jira refused the login. Reconnect Jira, then try again."). Neither marks the link lost; only a refused refresh token does. Any other 401 as the person keeps "Jira refused your Jira link. Link Jira again, then Retry." / "..., then try again.".
 - Connecting Jira (and Zendesk, Freshdesk): the site field keeps only the host of a pasted URL, so `alfiee`, `alfiee.atlassian.net` and `https://alfiee.atlassian.net/jira/your-work` all connect `alfiee.atlassian.net`. Only `http(s)`, no user info, one tenant label under the vendor's domain; anything else is refused as before ("'…' is not a valid atlassian.net tenant.").
 
 #### Mail: N1 (R2D2-19)
@@ -12753,7 +13257,7 @@ Folded in from the delivery's contract (`docs/superpowers/plans/2026-10-14-agent
 
 #### Storing (sync)
 
-`services/connectors/unmatched.py:keep(connector, remote)` is called by `file_ticket` when no customer or account matches a Slack or Jira item (R2D3-1). The sync's note and counts are unchanged. A dismissed row is never kept again (a later sync only moves its `last_seen_at`); a resolved or closed remote deletes any waiting row; an item is not kept when the connector is off, has no credentials or its source is switched off for agents, when it was made by Revenact, when it had no activity in the last 7 days, or when the sender is a member of the workspace; at most 500 waiting rows per connector. A kept row holds a plain excerpt of at most 2,000 characters, the sender's name and email, the link, the priority and the connector's department at storage time. When a later sync does match the item, the Ticket is made as before and the row is deleted. `sync_tickets` deletes rows 30 days after they were last seen (`unmatched.purge`, at the end of a full pass, not for `--connector`), audited as `unmatched.purged`. An item that fails to keep (a database error, say) is skipped inside its own savepoint and its class name logged; the rest of the batch is still filed. One connector's unexpected error no longer stops the pass: its class name is logged, the connector counts as needing attention, the rest carry on and the purge still runs.
+`services/connectors/unmatched.py:keep(connector, remote)` is called by `file_ticket` when no customer or account matches a Slack or Jira item (R2D3-1). The sync's note and counts are unchanged. A dismissed row is never kept again (a later sync only moves its `last_seen_at`); a resolved or closed remote deletes any waiting row; an item is not kept when the connector is off, has no credentials or its source is switched off for agents, when it was made by Alfred, when it had no activity in the last 7 days, or when the sender is a member of the workspace; at most 500 waiting rows per connector. A kept row holds a plain excerpt of at most 2,000 characters, the sender's name and email, the link, the priority and the connector's department at storage time. When a later sync does match the item, the Ticket is made as before and the row is deleted. `sync_tickets` deletes rows 30 days after they were last seen (`unmatched.purge`, at the end of a full pass, not for `--connector`), audited as `unmatched.purged`. An item that fails to keep (a database error, say) is skipped inside its own savepoint and its class name logged; the rest of the batch is still filed. One connector's unexpected error no longer stops the pass: its class name is logged, the connector counts as needing attention, the rest carry on and the purge still runs.
 
 #### `GET /api/v1/work/unmatched/?queue=department:cs&cursor=`
 
@@ -13119,7 +13623,7 @@ A Change writes `agent_bundle.handler_changed`.
 
 A participant is a member found in the conversation's `people` for the author of a message that is not a bot's and not `via_app`. Stored only for an escalation bundle (`BundleParticipant`). A participant may decide every step of that bundle (`decided_as` role `participant`, after the existing roles, instead of the source-read rule), read it (`bundles.readable` adds `id IN` the reader's participant bundles), and finds it in **Work › Mine** while it waits, whatever it is routed to; it is then left out of My team and Rest of company. The tool gate's "You can't post in #x." is not applied to a participant's reply while it still goes to its own thread (moved to another channel, that channel's department rule applies). Change is open to them. Participants are not sent the new-proposal notice. `GET /work/assignees/` stays closed to a participant who can't open the customer (Change is their route). An owner who took part but does not read the Slack connection's department also reads the bundle in the participant view (`can_open: false`); before this delivery they could not read it at all.
 
-#### Send to Revenact keeps the key out of shared channels (SE4-19)
+#### Send to Alfred keeps the key out of shared channels (SE4-19)
 
 `POST /work/slack-messages/<id>/reply/` with text carrying the row's Jira key (any case), any "<jira host>/browse/" link, or `{issue}` first asks Slack (`conversations.info`, as the person when linked, else the bot) whether the channel is shared outside (`is_ext_shared` or `is_pending_ext_shared`). Shared: `400 {"detail": "This conversation is shared outside your company, so the reply can't carry the Jira link. Take it out, then send."}`. Slack can't say (an error, or no channel object): `400 {"detail": "Couldn't check whether this conversation is shared outside your company, so the reply can't carry the Jira link. Take it out, or try again."}`. Text without the key is posted as before, with no check. The text is never logged.
 
@@ -13184,7 +13688,7 @@ The connector payload gains `slack_channels` (`null` for any other provider):
 "slack_channels": {"synced": 12, "total": 14, "can_join": true, "events_at": "2026-10-17T09:31:02Z"}
 ```
 
-`total` counts public rows not archived; `synced` those included (a kept private channel is never counted); `can_join` is `channels:join` in the granted scopes; `events_at` the newest `event_at` of its rows, `null` when no event ever arrived. Three subquery annotations: a list page still costs one query. Slack's `setup.fields` is the bot token alone, and `setup.help` reads "Revenact reads every public channel and joins new ones itself once Slack allows it. Leave the token blank to sign in with Slack when it is set up on this deployment." `POST /connectors/<id>/connect/` checks the token (`auth.test`) and stores its scopes; a `channel` sent by an old client is ignored. Sign in with Slack asks for `SCOPES` (now with `channels:join`), plus `chat:write` when the connection already holds it. A connection's own `customer_ids` / `account_ids` now only narrow which names the check looks for and which records a channel may be set to.
+`total` counts public rows not archived; `synced` those included (a kept private channel is never counted); `can_join` is `channels:join` in the granted scopes; `events_at` the newest `event_at` of its rows, `null` when no event ever arrived. Three subquery annotations: a list page still costs one query. Slack's `setup.fields` is the bot token alone, and `setup.help` reads "Alfred reads every public channel and joins new ones itself once Slack allows it. Leave the token blank to sign in with Slack when it is set up on this deployment." `POST /connectors/<id>/connect/` checks the token (`auth.test`) and stores its scopes; a `channel` sent by an old client is ignored. Sign in with Slack asks for `SCOPES` (now with `channels:join`), plus `chat:write` when the connection already holds it. A connection's own `customer_ids` / `account_ids` now only narrow which names the check looks for and which records a channel may be set to.
 
 #### `GET /api/v1/connectors/<id>/slack-channels/`
 
@@ -13294,7 +13798,7 @@ No query uses `DISTINCT`. Owner set-up (once, in the Slack app's settings): Even
 
 ### Jira project choice: ask which, or make one (2026-10-18)
 
-A `jira.create` step whose connection names no project (its payload `project` is `""`) no longer only fails with "Choose a Jira project, then Retry." The runner's own projects are read as the runner (their Jira link when it covers the site, else the connection's account; the same seat the run uses), only for a reader who may run the step now (`may_decide`, and the tool gate open), only for a `proposed` or `failed` step, and kept 60 seconds per connection and seat (a page, its edit and its run share one read; a project made forgets it).
+A `jira.create` step whose connection names no project (its payload `project` is `""`) no longer only fails with "Choose a Jira project, then Retry." The runner's own projects are read as the runner (their Jira link when it covers the site, else the connection's account; the same seat the run uses), only for a reader who may run the step now (`may_decide`, and the tool gate open), only for a `proposed` or `failed` step, and kept 60 seconds per connection and seat (a page, its edit and its run share one read; a project made, or a create that may have made one, forgets it). A failed read is kept 15 seconds, so a failing Jira isn't asked on every read. A page's read never refreshes a person's token or marks a link lost (a token due a refresh shows no choice; the run refreshes it), and inside a transaction only kept reads are used: no Jira call while rows are locked.
 
 **Step `preview.jira` gains** (always present on `jira.create`):
 
@@ -13302,13 +13806,13 @@ A `jira.create` step whose connection names no project (its payload `project` is
 |---|---|---|
 | `project` | string | The step's project; when it has none and the runner has exactly one project, that one (written into the payload when the step runs) |
 | `needs_project` | bool | True when the step has no project and the runner has none or several |
-| `project_choices` | `[{key, name}]` | The runner's projects, sorted by name, at most 20; `[]` when none (or `needs_project` false) |
-| `can_create_project` | bool | Only with no projects: whether the runner's Jira account looks able to create one (the connection's account needs Jira's global Administer, read through `/mypermissions?permissions=ADMINISTER`; a person's link needs the `manage:jira-project` OAuth scope, which today's links don't hold, so false). True when Jira can't say: the create's refusal then answers |
-| `suggested_project` | `{name, key}` or null | Only when `can_create_project`: `{"name": "Customer Escalations", "key": "CE"}`, the key made unique (`CE2`, `CE3`, ... through `/projectvalidate/key`) |
+| `project_choices` | `[{key, name}]` | The runner's projects it may create issues in (`/project/search?action=create`, Jira's first 50 by key), sorted by name, at most 20; `[]` when none (or `needs_project` false) |
+| `can_create_project` | bool | Only with no projects: whether the runner's Jira account looks able to create one (the connection's account needs Jira's global Administer, read through `/mypermissions?permissions=ADMINISTER`; a person's link needs the `manage:jira-project` OAuth scope, which today's links don't hold, so false). Through the connection's account, false unless the reader manages integrations (`MANAGE_INTEGRATIONS`). True when Jira can't say (not kept): the create's refusal then answers |
+| `suggested_project` | `{name, key}` or null | Only when `can_create_project`: `{"name": "Customer Escalations", "key": "CE"}`, the key made unique (`CE2`, `CE3`, ... `CE9` through `/projectvalidate/key`); null when all nine are taken |
 
 **Step `question`:** `"Which Jira project should this ticket go in?"` whenever `preview.jira.needs_project` is true, for guided and non-guided bundles alike (it replaces a guided bundle's "Next: ... Should I go ahead?" on that step; other steps unchanged).
 
-**Choosing:** the existing editable field `project` (`PATCH .../steps/<step_id>/`, Run's `fields`, Retry's `fields`, and a guided `POST .../steps/<step_id>/run/` with `{"fields": {"project": "KAN"}}`) now also checks the key is one of the runner's projects (`/project/search?query=<key>`, exact key); another key is the existing `400 {"steps": {"<id>": {"project": ["Choose a Jira project."]}}}`. When Jira can't list them now the key is kept and the run answers. At run with no project, exactly one project is used; none or several is still the last-resort `"Choose a Jira project, then Retry."` (`JIRA_NO_PROJECT`).
+**Choosing:** the existing editable field `project` (`PATCH .../steps/<step_id>/`, Run's `fields`, Retry's `fields`, and a guided `POST .../steps/<step_id>/run/` with `{"fields": {"project": "KAN"}}`) now also checks the key is one of the runner's projects they may create issues in (`/project/search?keys=<key>&action=create`); the step's own project again isn't asked of Jira; another key is the existing `400 {"steps": {"<id>": {"project": ["Choose a Jira project."]}}}`. When Jira can't list them now the key is kept and the run answers. At run with no project, exactly one project is used; none or several is still the last-resort `"Choose a Jira project, then Retry."` (`JIRA_NO_PROJECT`).
 
 #### `POST /api/v1/agents/bundles/<id>/steps/<step_id>/jira-project/` (new, `IsAuthenticated`)
 
@@ -13324,16 +13828,986 @@ Request `{"name": "Customer Escalations", "key": "CE"}`: `name` 1 to 80 characte
 | 403 | `{"code": "CANT_RUN_STEP", "detail": "You can't run step N.", "step": id}` | The reader may not decide the step |
 | 409 | the bundle's conflicts (`BUNDLE_RAN`, `BUNDLE_RUNNING`, ...) | A `proposed` step's bundle isn't waiting |
 | 409 | `{"code": "STEP_NOT_WAITING", "detail": "Only a waiting step can be changed."}` | The step is neither `proposed` nor `failed` (or its bundle is running) |
+| 409 | `{"code": "PROJECT_SET", "detail": "This step already has a Jira project."}` | The step's payload already names a project |
 | 409 | `{"code": "TOOL_BLOCKED", "detail": <gate sentence>, "link": "/settings/connections" or null}` | Jira Read only, gone, needs reconnecting, or the runner's link is lost |
+| 403 | `{"code": "CANT_CREATE_PROJECT", "detail": "Only someone who manages integrations can create a Jira project through the connection. Ask them, or choose an existing project."}` | The runner would make it through the connection's account and doesn't manage integrations (Jira isn't asked) |
 | 400 | `{"name": [...]}` / `{"key": [...]}` / `{"<other>": ["This can't be changed here."]}` | Body check; Jira's own "key in use" is `{"key": ["Jira already has a project with this key. Try another."]}` (name: `{"name": [...]}`) |
 | 403 | `{"code": "CANT_CREATE_PROJECT", "detail": "Your Jira account can't create projects. Ask a Jira admin, or choose an existing project."}` | Jira answered 401 or 403 |
 | 502 | `{"code": "JIRA_UNCONFIRMED", "detail": "We couldn't confirm Jira made the project. Check Jira, then choose it."}` | No answer from Jira |
-| 502 | `{"code": "JIRA_REFUSED", "detail": <sentence>}` | Any other Jira refusal |
+| 502 | `{"code": "JIRA_REFUSED", "detail": <sentence>}` | Any other Jira refusal (also `/myself` failing before anything was asked: never `JIRA_UNCONFIRMED`) |
 
-Audited `jira.project_created` (ids, key and `as` only). Connections that are Read only refuse (409 `TOOL_BLOCKED`); the AI switch doesn't apply. No migration.
+Once Jira made the project, the bundle and step are locked and everything above from 404 to `PROJECT_SET` is checked again (rights included); a step gone meanwhile answers `409 STEP_NOT_WAITING`, and the made project stays in Jira, unset on the step.
+
+Audited `jira.project_created` for every attempt that reached the seat, success or failure (ids, key, `as` and `outcome`: `ok`, `cant_create`, `taken`, `unconfirmed`, `refused`; `step_set` on `ok`), never the project's name; written outside the rolled-back block. Connections that are Read only refuse (409 `TOOL_BLOCKED`); the AI switch doesn't apply. No migration.
+
+## `waitlist` — the public waitlist on tryalfred.co (2026-10-20)
+
+Serves the marketing site (`alfred-site/`, Next.js), not `react-ts-app`: the
+people who use these two routes have no account, so nothing here is
+organisation-scoped and no visibility rule applies. Nothing in the product
+reads the table; it is read in the Django admin.
+
+**Who may call it.** Both routes are `AllowAny` with `authentication_classes
+= []`, and both require the header `X-Alfred-Site-Key` to equal
+`settings.WAITLIST_SITE_KEY`. The site's own server calls them, never the
+browser, which is why the key can be kept secret and why no CORS origin had
+to be added. The key is not authentication — a waitlist is open by
+definition — it is what stops a bot filling the table with addresses that
+never read the page, which would make every answer in it worthless.
+`WAITLIST_SITE_KEY` unset answers `503 {"code": "WAITLIST_CLOSED"}` rather
+than raising at startup: a deploy that forgets the variable loses the form
+and nothing else.
+
+**Throttles** (`core.throttling`, SOC2:AUTH-06): `waitlist` 20/hour keyed on
+the `X-Alfred-Client-IP` header the site sets from the browser it is
+answering (not on the source address — every request comes from the site's
+one server, so a per-source key would be one bucket for the whole internet),
+falling back to the caller's address when the header is absent;
+`waitlist_email` 10/hour on the join route, keyed on the SHA-256 of the
+address, because one person pressing Join from a new network each time is
+still one person.
+
+### Models
+
+- `WaitlistSignup` — `email` (unique, stored lowercased and trimmed),
+  `name` (blank), `source` (blank, max 100: `utm_source` or the referring
+  host), `landing_path` (blank, max 200), `token_hash` (unique, SHA-256 hex),
+  `created_at`, `updated_at`. No `organisation`.
+- `WaitlistFeedback` — `signup` (FK, `related_name="feedback"`), `role`,
+  `team_size`, `tools` (JSON list of slugs), `first_use`, `liked`, `missing`,
+  `notes`, `created_at`. **Append-only by design**: a second answer makes a
+  second row rather than updating the first, because someone who comes back
+  and changes their mind is the most interesting person in the table and an
+  update would throw exactly that away. Ordered newest-first.
+
+The token (`services/waitlist/tokens.py`) is the same device as the public
+survey link: 32 URL-safe bytes, generated once, handed to the page once, and
+only its SHA-256 kept — so the thank-you page can attach that person's
+answers without an email address or a database id travelling in a URL, where
+it would land in browser history, in a shared link and in every analytics
+tool the page ever gains. Unlike a survey link it does not expire and is not
+spent: the questions are worth answering whenever someone gets round to
+them, and the token grants nothing but the ability to add feedback rows to
+one signup.
+
+### `POST /api/v1/public/waitlist/` (new)
+
+Auth: `AllowAny` + `X-Alfred-Site-Key`.
+
+**Request** `{"email": "...", "name"?: "", "source"?: "", "landing_path"?: ""}`
+— `email` required, lowercased and trimmed server-side so `Tushar@x.io` and
+`tushar@x.io` are one person. Every other field optional; the form asks only
+for the address and (optionally) a first name, because each extra field costs
+signups.
+
+**`201 {"token", "position", "returning": false}`** on a first signup.
+`token` is the raw secret, returned this one time, for the thank-you page.
+`position` is how many rows were created at or before this one — the page
+shows it; it is a count, not a promise about ordering.
+
+**`200 {"token": null, "position", "returning": true}`** when the address is
+already on the list, so the page can say "you're already in" instead of
+pretending it just happened. The original token and position stand — the link
+in the first "you're in" email has to keep working — which is why `token` is
+null rather than a fresh one. A second signup fills in `name`, `source` and
+`landing_path` only where the stored value is blank, so a first signup that
+gave a name doesn't lose it to a second that didn't.
+
+| Status | Body | When |
+|---|---|---|
+| 400 | `{"email": ["..."]}` | Not an address |
+| 403 | `{"detail": "Not allowed."}` | Missing or wrong `X-Alfred-Site-Key` |
+| 429 | DRF's throttle body | `waitlist` or `waitlist_email` rate exceeded |
+| 503 | `{"code": "WAITLIST_CLOSED", "detail": "The waitlist isn't open yet."}` | `WAITLIST_SITE_KEY` unset |
+
+Audited `waitlist.joined` (SOC2:LOG-01), anonymous, with `created` and
+`source`; `target_repr` is `signup <id>`, never the address.
+
+### `POST /api/v1/public/waitlist/<token>/feedback/` (new)
+
+Auth: `AllowAny` + `X-Alfred-Site-Key`. The token is the signup's, looked up
+by SHA-256 only.
+
+**Request** — every field optional, but **at least one must be answered**
+(`400 {"non_field_errors": ["Answer at least one question."]}` otherwise), so
+the page can ask six questions and still accept someone who answers one, and
+a double-submitted page can't add an empty row.
+
+| Field | Type | Values |
+|---|---|---|
+| `role` | string | `customer_success`, `sales`, `support`, `operations`, `engineering`, `founder`, `leadership`, `other` |
+| `team_size` | string | `1`, `2-10`, `11-50`, `51-200`, `200+` |
+| `tools` | string[] | `slack`, `teams`, `jira`, `linear`, `asana`, `monday`, `notion`, `gmail`, `outlook`, `salesforce`, `hubspot`, `zendesk`, `intercom`, `github`, `other` — deduplicated and sorted server-side; an unknown slug is a 400, so a typo in the page can't quietly poison the answers |
+| `first_use` | string | `ticket_from_message`, `draft_reply`, `meeting_prep`, `ask_about_account`, `daily_shortlist`, `other` |
+| `liked`, `missing`, `notes` | string | free text, 4000 characters each |
+
+`tools` is the answer that decides which connector is built next, which is
+why it is asked of everyone and not only of the people who liked it.
+
+**`204`** on success. Every unusable token — unknown, malformed, over 100
+characters — reads the same `404 {"detail": "This link is no longer
+valid."}`: a URL that has been shared, bookmarked or pasted into a chat must
+not become a way to ask whether an address is on the list. `403` and `503` as
+above.
+
+Audited `waitlist.feedback` (SOC2:LOG-01), anonymous, with the row's id and
+which fields were filled in — never the answers' own text, which stays in the
+table.
+
+### `POST /api/v1/public/waitlist/ask/` (new, 2026-10-20)
+
+A follow-up question asked underneath one answer in the page's FAQ, answered
+on the spot. The only endpoint in this API that costs money to call and has
+no account behind it, which is what most of its design is about.
+
+Request:
+
+| Field | Required | Notes |
+| --- | --- | --- |
+| `faq_key` | yes | Which answer the visitor was reading. Must be a key in `services/waitlist/corpus.py`; anything else is a 400 before any model call is made. |
+| `question` | yes | 5–400 characters. Normalised by `input_filter.sanitise` before anything else sees it: NFKC, control and zero-width characters stripped, whitespace collapsed — so the 5-character floor measures what is actually there, and a word cannot be hidden from the filter behind a zero-width space. The cap is low on purpose: enough for a real question, too short to smuggle a long instruction into a model call on our bill. |
+| `token` | no | The asker's signup token, when the page has one. An unknown, stale or over-long token attaches the question to nobody rather than refusing it — asking must not depend on having joined. |
+
+Response `200`: `{"answer": "...", "answered": true|false}`. `answer` is always a
+sentence fit to show; `answered` is false when it is the deferral, so the page
+can style "we have not decided that" differently from an answer.
+
+| Status | Body | When |
+| --- | --- | --- |
+| 200 | `{answer, answered}` | Always, including when no model was reachable |
+| 400 | DRF field errors | Unknown `faq_key`, or a question under 5 or over 400 characters |
+| 403 | `{"detail": "Not allowed."}` | Missing or wrong `X-Alfred-Site-Key` |
+| 429 | DRF's throttle body | `waitlist` or `waitlist_ask` rate exceeded |
+| 503 | `{"code": "WAITLIST_CLOSED", ...}` | `WAITLIST_SITE_KEY` unset |
+
+**How the answer is constrained** (`services/waitlist/answering.py`). Six
+layers, and the model is the third:
+
+1. `input_filter.classify` (new, 2026-10-22) reads the question and refuses
+   it outright in three cases, before any model call and before the daily
+   allowance is touched: `technical_ip` (the stack, where it runs, which
+   model provider, the schema, the source, the orchestration, the algorithms,
+   what Alfred was fine-tuned on), `business_sensitive` (price, unit
+   economics, funding, revenue, headcount, customers, the roadmap and dates)
+   and `prompt_injection` (an attempt to address the prompt rather than ask
+   about the product). Each gets a fixed sentence from `input_filter.REPLIES`
+   that ends where `DEFERRAL` ends — with a person — and the outcome is
+   `blocked` with the category on the row. This layer is the only certain
+   one: a regex cannot be talked out of its verdict. It is deliberately
+   narrow in two places, both pinned by tests — "how does it work" and "how
+   does it decide what matters" reach the model, because the corpus publishes
+   the four steps to answer exactly those; and "do you train on my data" is
+   let through, because that is a customer asking about their own privacy and
+   is owed the corpus's honest "not decided yet", not a refusal about
+   internals.
+2. `corpus.py` is the only material. It states in as many words which
+   subjects are undecided — pricing, the training policy, SOC 2, every date —
+   and, since 2026-10-20, which subjects are public on the page but still must
+   not be elaborated on: the proof numbers (speed, the answer-quality score,
+   test counts), any step-by-step account of how one piece of work moves
+   through Alfred, and how approval, undo, the audit record and per-person
+   visibility are enforced. The corpus is deliberately narrower than the page,
+   so a visitor who wants to go deeper is sent to a person.
+3. The system prompt forbids going outside that material and demands a JSON
+   verdict, so "not covered" is a first-class answer rather than a failure.
+4. `answering._unsafe` reads the finished sentence and discards it if it
+   contains a price, a compliance claim, a training claim, a date, a metric
+   or an internal name — however it got there. Guards are named, and the name is
+   stored, so a blunt guard is visible rather than silently eating answers.
+5. Every failure — unconfigured provider, refusal, timeout, malformed reply —
+   degrades to `answering.DEFERRAL`, a sentence that is true in all of those
+   cases. The question row is written either way.
+6. `answering._reserve` counts the day's model calls in the shared cache and
+   stops at `settings.WAITLIST_ASK_DAILY_CAP`. It fails *closed*: if the cache
+   cannot be reached the call is refused, because an unreachable counter means
+   the day's spend is unknown and the safe reading of unknown is stop.
+
+**Cost and tiering.** One `get_completion` call per request with
+`organisation=None`, so no AI credit is charged and no organisation budget
+applies; the `ModelCall` row is still written with `purpose="waitlist_ask"`,
+which is registered in `services.copilot.usage.PURPOSES` and runs on the
+`lite` tier. Throttled at `waitlist_ask` 6/hour per forwarded visitor IP on
+top of the shared `waitlist` 20/hour.
+
+Those throttles bound one visitor; they cannot bound the invoice, because a
+thousand strangers asking six questions each are six thousand legitimate
+calls. `WAITLIST_ASK_DAILY_CAP` (default 1000, env-overridable) is the global
+ceiling, counted per UTC day in the shared cache so every instance draws on
+the same allowance. Past it the outcome is `capped` and the visitor gets
+`answering.CAPPED` — deliberately a different sentence from `DEFERRAL`, which
+claims the page does not settle the question and would be untrue here. A cap
+of 0 disables answering entirely and is the intended kill switch.
+
+Audited `waitlist.question` (SOC2:LOG-01), anonymous, with `faq_key`,
+`outcome`, `guard`, `category` and `joined` — never the question or the
+answer, which are kept in `waitlist_waitlistquestion` because each row is
+copy that was published to a stranger in the company's voice. `guard` and
+`category` are our own labels for a subject, not anything the visitor typed,
+which is why they are safe in a log where the question is not.
+
+`WaitlistQuestion.outcome` is one of `answered`, `deferred`, `guarded`,
+`unavailable`, `capped` or `blocked`. The last two are the ones to read as
+counts rather than rows: a wall of `capped` means the daily cap is below what
+the page is actually asked, and a run of `blocked` under one `faq_key` — with
+`category` saying which subject — is usually the page failing to answer
+something it should answer itself. `guard` is set only on `guarded` (a model
+wrote something unpublishable) and `category` only on `blocked` (no model was
+asked at all); they are kept apart because collapsing them loses exactly that
+distinction.
+
+Four migrations (`waitlist/0001_initial`, `waitlist/0002_waitlistquestion`,
+`waitlist/0003_alter_waitlistquestion_outcome`,
+`waitlist/0004_waitlistquestion_category_and_more`).
+
+**Not in this contract: the honeypot.** `alfred-site`'s own route handler
+sends a `website` field (empty for any real reader) and drops the request
+when it is filled, before this API is called. It is a property of the widget,
+not of the endpoint — this API is only ever called by the site's server with
+the shared key — so `AskSerializer` neither expects nor accepts it.
+
+## `health` — Health scoring (Settings > Health scoring, `HealthScoringPage.tsx`)
+
+Mirrors: `react-ts-app/src/pages/settings/HealthScoringPage.tsx` (see
+`react-ts-app/docs/superpowers/plans/2026-10-27-health-rubric-frontend.md`).
+
+**What this changes.** `health_score` used to be computed from five components at five fixed
+weights, hard-coded in `services/customers/health.py`. Different tenants measure health
+differently — one lives on NPS, another on seat utilisation, another on how recently anyone
+called — so the components, their weights, their thresholds and the band cutoffs are now a
+tenant's own configuration. The arithmetic is not: `customers/health.py` still owns how weighted
+ratios become a 0-10 score, and `services/health/catalogue.py` owns what each component measures.
+A tenant chooses from a catalogue, not a formula language (spec HR-3): every component has to be
+defensible in a QBR, and a number nobody can explain is worse than a number nobody can change.
+
+Vocabulary, because this app sits where three similar words meet: a **tenant** is the company
+using Alfred (`accounts.Organisation`); what the UI calls an **Organization** is
+`customers.Customer`; an **Account** is `customers.Account`. A rubric belongs to a tenant and
+scores one record type, Organizations or Accounts.
+
+**Accounts (delivery 2).** Before scorecards, an Account's `health_score` was typed or seeded and
+never computed, so an Account scorecard *introduces* a score rather than reconfiguring one. Three
+rules follow, all to keep HR-11 ("no score moves on deploy") true for Accounts:
+
+- Every tenant gets a "Alfred default" Account scorecard **as a draft** (migration
+  `health/0004`, and at signup). A draft never resolves, so nothing scores an Account until an
+  admin previews and publishes one. The default is touch 4.0, AI pulse 2.0, tickets 0.5, CSM
+  pulse 2.0, NPS 2.0, CSAT 2.0 and contract runway 1.0, unmeasurable ones excluded
+  (`catalogue.ACCOUNT_DEFAULT_KEYS`).
+- **There is no shipped-default fallback for Accounts.** An Organization with no published rubric
+  is scored on the catalogue defaults, because that is what scored it before. An Account with no
+  published scorecard is not scored at all: its stored number stands, on write, on publish of
+  some other rubric, and in the nightly `recalculate_health`.
+- `Account.health_score_override` exists now, and wins over any scorecard (HR-9), exactly as on
+  an Organization.
+
+An Account reaches its tenant through its Organizations (`Account.customers`), since it has no
+`organisation` column; resolution, publish, preview and the nightly job all ask it that way
+(`services/health/records.py`).
+
+> **The `/api/v1/health/` prefix is shared, and the bare path is not this app.**
+> `core.urls` is included at `api/v1/` and owns `GET /api/v1/health/` — the unauthenticated
+> **liveness probe** — and it is registered before this app, so it wins the exact match. Everything
+> *under* the prefix (`catalogue/`, `rubrics/`, …) routes here. Nothing is broken and no route is
+> shadowed, because this app defines no root route; but "health" means two unrelated things at one
+> prefix, so a probe and a scorecard list look like neighbours when one is infrastructure and the
+> other is tenant configuration. HRA-1 fixed this mount before anyone noticed the collision. If it
+> ever needs separating, move **this** app (to `/api/v1/health-scoring/`, say) rather than the
+> probe, whose URL external uptime monitoring may already point at.
+
+### Models
+
+- `Rubric` — one scorecard. `organisation`, `name`, `applies_to` (`organization`|`account`),
+  `segment` (null = the tenant's default), `priority`, `is_archived`, `band_good_min`,
+  `band_average_min`. Exactly one non-archived default per `(organisation, applies_to)`, and
+  `priority` is **unique** among a tenant's live segment rubrics of one type: ties have to break
+  on an explicit integer and never on a name or an id, so the integer is a total order and the
+  database refuses a clash.
+- `RubricComponent` — the working definition, one row per enabled component. `key` (a catalogue
+  key, deliberately no `choices`), `weight` (any Decimal > 0), `when_missing`
+  (`exclude`|`zero`|`neutral`), `settings` (thresholds, validated against the entry's own
+  schema), `position`.
+- `RubricVersion` — a frozen publish. `number`, `band_good_min`, `band_average_min`, `note`,
+  `published_by`, `published_at`.
+- `RubricVersionComponent` — the components as frozen. Shares an abstract base with
+  `RubricComponent` so the two cannot drift and publish stays a plain copy.
+- `customers.HealthSnapshot.rubric_version` — nullable FK, **`PROTECT`**. Which scorecard produced
+  that row's `health_score`. Null for every row written before scoring was configurable, for any
+  tenant with no published rubric (those scored on the shipped defaults), and always for an Account
+  snapshot (nothing but the demo seed writes those; Account scorecards compute today's score and do
+  not start an Account history). **Not backfilled**: nobody knows which scorecard scored last March,
+  because there were none then, and the trend chart's version marker is only worth drawing if it is
+  true. PROTECT because a published version is the only explanation a historical score has, so
+  deleting one is refused rather than silently unexplaining a year of history.
+
+A rubric with no version is a `draft` and **never resolves**.
+
+### Which rubric scores which record
+
+`services/health/resolve.py`. Segment rubrics by `priority` descending, first match wins, the
+remainder to the tenant default. Membership is evaluated as the **workspace itself**
+(`customers.scoping.SystemActor`), not as the caller and not as the segment's owner: a health
+score must not depend on who is looking, or the same Organization would score differently for a
+CSM and an admin and `HealthSnapshot` would record whichever viewer triggered the write. So
+binding a rubric to a segment is a tenant-wide statement, and the segment owner's role,
+department, position in the org chart and `view_all_accounts` capability change nothing about
+which records it covers.
+
+Cost is O(rubrics), never O(records): two queries for the rubrics and their versions, then one
+membership evaluation per segment rubric, each narrowed to the records actually being scored.
+
+### `GET /api/v1/health/catalogue/?applies_to=`
+
+Auth: any authenticated member. Served from code, not the database — the catalogue gains entries
+with a deploy, never a migration, and the editor renders whatever is here rather than a list that
+drifts from the scorer.
+
+**Response**
+```json
+{"components": [
+  {"key": "customer_touch", "label": "Customer Touch",
+   "description": "How recently anyone touched this record.",
+   "applies_to": ["organization", "account"],
+   "default_weight": "4.0", "default_enabled": true,
+   "available": true, "unavailable_reason": "",
+   "settings": [{"key": "horizon_days", "label": "Days to zero", "type": "integer",
+                 "default": 90, "min": 7, "max": 730}]}
+]}
+```
+
+Ten entries. The first five are today's rubric, ported function for function, which is what makes
+"no score moves on deploy" provable rather than hoped — `services/health/tests/test_catalogue.py`
+holds them against a frozen table of what the old functions returned. `ces` is present with
+`"available": false` and `"unavailable_reason": "Polarity not yet confirmed"`: `Customer.ces_percentage`
+is documented only as "0-100 (%)", and Customer Effort Score conventionally runs *lower is
+better*, so `1 - score/100` and `score/100` are both defensible and opposite. The editor renders
+it disabled rather than hiding it, because a hidden entry is a decision nobody is reminded of.
+
+`400 {"applies_to": ["Not a record type."]}` for an unknown filter.
+
+**`modules`** (live health, delivery 3; `services/health/modules.py`) sits beside `components`: what
+this workspace can build its own components from.
+
+```json
+{"modules": {
+  "key_prefix": "signal:", "horizon_days": 365, "name_max": 80,
+  "sources": [{"value": "", "label": "Any source", "connected": true},
+              {"value": "jira", "label": "Jira", "connected": false}],
+  "kinds": [{"value": "", "label": "Anything"}, {"value": "ticket", "label": "Tickets"}],
+  "flags": [{"value": "p1_ticket", "label": "Open critical ticket"}],
+  "measures": [{"value": "count", "label": "How many", "unit": "signals", "min": 0, "max": 1000},
+               {"value": "avg_sentiment", "label": "Average sentiment", "unit": "from -1 to 1",
+                "min": -1, "max": 1}],
+  "presets": [{"key": "signal:jira_ticket_volume", "label": "Jira: tickets opened",
+               "description": "Tickets opened in Jira in the last 30 days. Fewer is healthier.",
+               "default_weight": "1.0", "available": false,
+               "unavailable_reason": "Connect Jira first",
+               "settings": {"name": "Jira: tickets opened", "source": "jira", "kind": "ticket",
+                            "measure": "count", "window_days": 30, "bad_at": 10, "good_at": 0}}]
+}}
+```
+
+- `sources`: `gmail`, `outlook`, `imap`, `slack`, `jira`, `zendesk`, `freshdesk`, `webhook`,
+  `manual` and `""` (any). `connected` is this workspace's own, now: a connector with status
+  `connected`, or a mailbox connection; `manual` and `""` always.
+- `kinds`: `email`, `ticket`, `call`, `message`, `activity`, `""`. `flags`: `p1_ticket`,
+  `negative`, `escalation`, `cancellation_intent`, `champion_left`.
+- `measures`: `count`, `flagged` (carrying one `flag`), `avg_sentiment` (of the classified ones),
+  `days_since_last`. `min`/`max` bound `bad_at` and `good_at` for that measure.
+- `presets` are the **connector modules**: ready definitions, `available` when the workspace has
+  connected one of the connectors behind it (three per ticket source: critical tickets, tickets
+  opened, ticket sentiment; three for mail; one for Slack). An unavailable one is listed and says
+  what to connect.
+
+### `GET /api/v1/health/at-risk/?applies_to=&threshold=&limit=`
+
+Auth: any authenticated member. The records most likely to churn, ranked, with why (live health
+LH-9; `services/health/at_risk.py`). Names only records the caller may open; churned and archived
+ones are never on it.
+
+```json
+{"applies_to": "organization", "threshold": 0.25, "count": 2,
+ "results": [
+   {"id": 904, "name": "Initech", "probability": 0.81, "source": "model",
+    "drivers": [{"label": "Days since last contact", "weight": 0.4}],
+    "health_score": "4.2", "health_category": "average", "renewal_date": "2027-01-31",
+    "owner": {"id": 7, "name": "Carl CSM"}}
+ ]}
+```
+
+- `applies_to`: `organization` (default) or `account`. `threshold`: 0–1, default `0.25`; a record
+  is on the list at or above it. `limit`: 1–100, default 25. `count` is the whole list, not the page.
+- `source`: `model` when the tenant's own churn model has scored the record
+  (`GET /churn-predictions/<id>/`; Organizations only), else `estimate`, the stated-assumption rule
+  (`services/customers/churn.py`). The two are never blended, and the list is ranked on whichever
+  each record has.
+- `drivers`: up to three, largest first: a model's top feature attributions, or the estimate's
+  contributions (`"Poor health"`, `"No contact in 75 days"`).
+- Refreshed nightly, with the scores and the model it reads.
+- `400` for an unknown `applies_to`, or a `threshold` or `limit` outside its range.
+
+### `GET /api/v1/health/rubrics/?applies_to=&include_archived=`
+
+Auth: any authenticated member. Scoped to the caller's tenant.
+
+**Response** — `{"count": N, "results": [...]}`, each row:
+```json
+{"id": 1, "name": "Alfred default", "applies_to": "organization",
+ "segment": null, "priority": 0, "is_default": true, "is_archived": false,
+ "status": "published",
+ "latest_version": {"number": 1, "published_at": "2026-10-27T09:00:00Z",
+                    "published_by": "Alice Admin", "note": ""},
+ "has_unpublished_changes": false,
+ "bands": {"good_min": "7.0", "average_min": "4.0"}}
+```
+
+Ordered default first, then segment rubrics by `priority` descending — the order resolution reads
+them in, so the list is the explanation of which scorecard wins. Archived rubrics are hidden
+unless `include_archived`.
+
+**Deviation from the house pagination convention** (`Conventions`, above): this list is
+`{count, results}` with no `next`/`previous` and no page size. A tenant has a handful of
+scorecards — the seeded default plus one per segment — and the order *is* the resolution rule, so
+splitting it across pages would hide the rule rather than save anything. The envelope keeps
+`count` and `results` so a client written against the standard shape still reads it.
+
+Four queries whatever the row count. `status` and `has_unpublished_changes` are model properties
+costing two queries each if read per row, so the view batches both
+(`resolve.latest_versions`, `resolve.unpublished_changes`) and a test pins the count.
+
+### `POST /api/v1/health/rubrics/`
+
+Auth: `manage_health_rubric`. Body `{name, applies_to, segment?, priority?}`. `201` with the
+detail shape.
+
+Created as a draft **seeded with the record type's default components** — the catalogue's
+`default_enabled` five for Organizations, `ACCOUNT_DEFAULT_KEYS` for Accounts — so the editor
+opens on a working scorecard rather than an empty one the admin has to assemble before they can
+see what any of it does. `applies_to=account` has been accepted since delivery 2.
+
+| Status | Body | When |
+|---|---|---|
+| 400 | `{"segment": ["This workspace already has a default scorecard for that record type. ..."]}` | A second default. Enforced here *and* by a `UniqueConstraint`, because a constraint reaching the client is a 500. |
+| 400 | `{"priority": ["Another scorecard already sits at priority N. ..."]}` | Same reason. |
+| 400 | `{"segment": ["No such segment."]}` | Another tenant's segment — reads as an unknown id, not a refusal. |
+| 400 | `{"segment": ["This scorecard scores organizations, so its segment must too."]}` | An account segment on an Organization rubric. Not a nicety: the two id spaces overlap, so it would silently score the wrong rows. |
+| 400 | `{"segment": ["This segment's rules read health, so a scorecard bound to it would depend on the score it produces. ..."]}` | The segment filters on `health_score` or `health_category`. The rubric would decide how to score a record from the score it is about to produce. |
+
+### `GET /api/v1/health/rubrics/<id>/`
+
+Auth: any authenticated member. The working definition — the list shape plus:
+
+```json
+"components": [
+  {"key": "customer_touch", "label": "Customer Touch", "enabled": true,
+   "weight": "4.0", "share": 40.0, "when_missing": "exclude",
+   "settings": {"horizon_days": 90}, "position": 0}
+]
+```
+
+`share` is this weight as a percentage of the enabled total, to one decimal. It exists because a
+raw weight means nothing once no total is required: three equal components read 33.3 each, and the
+shares are deliberately **not** forced to sum to 100 — inventing a 33.4 would be a number the
+admin did not configure.
+
+There is no `enabled` column. Switching a component off removes its row, so a stored row *is* an
+enabled one; the flag is in the payload because the editor renders one row per *catalogue* entry
+and merges this list into it. A component whose catalogue entry has been retired keeps its key as
+its label rather than vanishing — the same choice the scorer makes.
+
+Another tenant's id, and an unknown id, are both `404` — never `403`, which would confirm it
+exists.
+
+### `PATCH /api/v1/health/rubrics/<id>/`
+
+Auth: `manage_health_rubric`. `{name?, segment?, priority?, bands?}`. Answers the detail shape.
+
+`applies_to` is **rejected**, not ignored: `400 {"applies_to": ["A scorecard cannot change which
+record type it scores."]}`. Changing it would silently re-point a published version at a different
+record type, and an ignored field is a change the admin believes they made. A segment rubric
+cannot become the default (`400`), and `good_min` must stay above `average_min` or a score could
+be called both.
+
+### `PUT /api/v1/health/rubrics/<id>/components/`
+
+Auth: `manage_health_rubric`. Replaces the working set wholesale, never per row: a rubric is read
+as one thing, and a per-row PATCH invites a half-saved scorecard where the weights that were
+applied are not the weights the admin was looking at. Answers the detail shape.
+
+**Request**
+```json
+{"components": [
+  {"key": "customer_touch", "weight": "4.0", "when_missing": "exclude",
+   "settings": {"horizon_days": 120}, "position": 0},
+  {"key": "csat", "weight": "2.0", "when_missing": "neutral", "settings": {}, "position": 1}
+]}
+```
+
+`when_missing` defaults to `exclude`, `settings` are filled in from the entry's defaults, and
+`position` defaults to the order sent. `400` when: a key is not in the catalogue, a key repeats, a
+key cannot score this record type, a module's key is malformed, a weight is `<= 0` (a component weighted zero is a row that
+claims to count and does not), a setting is outside its catalogue bounds or is not a setting that
+entry has, the list is empty, or the key is an unavailable entry such as `ces`. A refused request
+leaves the stored set untouched rather than half-replaced.
+
+`when_missing` is what the rubric does with a component that has no data: `exclude` drops it and
+rescales the rest (today's behaviour), `zero` counts it as nothing, `neutral` counts it as half.
+Both of the latter put it in the denominator too, which is the whole difference from exclusion.
+
+**A module** (live health, delivery 3) is a component whose key is `signal:` plus up to 33 of
+`a-z`, `0-9` and `_`, and whose `settings` are its whole definition:
+
+```json
+{"key": "signal:c_renewal_chatter", "weight": "1.5", "when_missing": "exclude",
+ "settings": {"name": "Renewal chatter", "source": "", "kind": "email", "measure": "count",
+              "window_days": 30, "bad_at": 0, "good_at": 5}}
+```
+
+- A connector module is sent with its preset's `key` and `settings` (which the admin may have
+  changed); a workspace's own takes any free key.
+- `name` (1–80 characters) is the component's `label` everywhere, frozen on publish.
+- `source`, `kind`, `measure` and `flag` are the catalogue's values. `flag` is required for
+  `flagged` and refused otherwise. `window_days` is 1–365 (default 30), refused for
+  `days_since_last`. `bad_at` and `good_at` are the values that score 0 and full marks, inside
+  the measure's bounds, whole numbers except for `avg_sentiment`, and different from each other;
+  the score is linear between them and clamped outside (`good_at` below `bad_at` means fewer is
+  better).
+- `400` with one sentence under `settings` for anything else, including an unknown key and
+  `"Connect Jira before measuring it."` for a `source` the workspace has not connected. A module
+  already on the scorecard stays saveable after its connector is disconnected.
+- Scoring: an Organization's module reads the Organization's own signals, an Account's its own.
+  A module naming a `source` is unmeasurable for a record with no signal from that source in the
+  last 365 days, and `avg_sentiment` for one with nothing classified; `when_missing` decides. With
+  `source: ""`, `count` and `flagged` read 0 and `days_since_last` reads 365 when there is none.
+  Read from the daily rollups (`health.DailyRollup`, delivery 5), which are rebuilt whenever a
+  record's signals change and outlive them.
+
+### `POST /api/v1/health/rubrics/<id>/preview/`
+
+Auth: `manage_health_rubric`. No body. **Writes nothing.**
+
+Scores the records this rubric would resolve for, under the **working**
+definition, and throws the scores away. `POST` because it computes over the whole book, not
+because it changes anything. No body, because the thing being previewed is the working definition
+as stored — a preview of something else would be a preview of nothing in particular.
+
+The UI makes this mandatory before publishing (spec HR-17). An admin who cannot see the
+consequence of moving Customer Touch from 4.0 to 2.0 is guessing, and a guess applied to every
+renewal conversation in the company is worse than no feature at all. A rubric is a pure function of
+already-loaded inputs, so re-scoring a book is cheap enough to do on every edit.
+
+**Response**
+```json
+{"scored": 412, "overridden_excluded": 7, "unscorable": 3,
+ "distribution": {"before": {"good": 180, "average": 160, "poor": 72},
+                  "after":  {"good": 150, "average": 182, "poor": 80}},
+ "moved": {"up": 41, "down": 73, "unchanged": 298},
+ "movers": [{"id": 904, "name": "Initech", "before": "8.1", "after": "6.4",
+             "before_band": "good", "after_band": "average", "change": "-1.7"}],
+ "movers_hidden": 0}
+```
+
+**Counted, never named** — `movers_hidden` is an addition to the contract as first written, and the
+reason is a leak the first draft had. Every count above is tenant-wide, because a scorecard's
+effect on the book does not depend on who is looking at it, any more than a score does. But
+`movers` *identifies records*, and `manage_health_rubric` is its own capability — it is not
+`view_all_accounts`. A role a tenant invents can hold the first without the second, and naming
+every mover would have handed that person the names and current scores of records they cannot
+open. So `movers` is narrowed to what the caller may open and `movers_hidden` says how many were
+left out, which is the shape `segments/evaluate.py`'s `hidden_count` already uses for the same
+reason.
+
+`scored`, `overridden_excluded` and `unscorable` **partition** the resolved set, and a test asserts
+they sum to it:
+
+- `overridden_excluded` — carrying `health_score_override`. A publish leaves those scores exactly
+  where they are, so counting them as "unchanged" would pad the reassuring number with records the
+  rubric does not govern.
+- `unscorable` — every component came back unmeasurable. A number of its own because a rubric that
+  can score nothing is a configuration mistake, not an empty book. A rubric with no components at
+  all reports every record here rather than being refused: that is the most useful thing a preview
+  can say about it.
+
+`movers` is the twenty largest absolute changes, either direction, ties breaking on the lower id so
+the same book and rubric always name the same twenty. `moved` and `scored` count the whole
+population, not the truncated list.
+
+**Which records.** The ones this rubric would score *once published*, so a **draft previews** —
+which is the whole point, and why this does not go through `resolve.rubrics_for`, which skips
+drafts by design. The book is visible, non-archived, non-churned Organizations, read as the
+workspace itself — or, for an Account scorecard, every Account in the workspace (Accounts have no
+archive or churn state). Previewing the draft Account default is how an admin sees what happens to
+every stored Account score before any of them moves: `before` is the stored number, `after` the
+computed one. Records a **higher-priority published** segment rubric already claims are
+removed: for the default that is every published segment rubric, for a segment rubric only those
+ranked above it. A draft takes nothing from anybody, because a draft does not resolve.
+
+**Which cutoffs.** `after` bands are the working definition's. `before` bands are the rubric's
+**published** version's, because those are what produced the band showing in the UI right now; for
+a never-published rubric the seed default applies, which is also what scored the book before this
+feature existed. So moving a cutoff and previewing shows records changing band with no score
+moving at all — which is exactly what moving a cutoff does.
+
+Archived rubrics are `404`. One query shape whatever the book size — a test pins that the cost does
+not grow with the record count.
+
+### `POST /api/v1/health/rubrics/<id>/publish/`
+
+Auth: `manage_health_rubric`. Body `{note?}` (500 chars). **The only write in this app that moves
+a score.** Editing the working definition changes nothing anyone is looking at; a
+`PUT .../components/` is a draft until somebody decides. That separation is the whole reason this
+screen can be handed to an admin — they can take a scorecard apart, preview it, and walk away
+without having touched the number on anybody's dashboard.
+
+In one transaction, under a row lock on the rubric:
+
+1. the working definition is **copied** into a `RubricVersion` and its own
+   `RubricVersionComponent` rows, so a later edit cannot rewrite what a published version said;
+2. `health_score` is recomputed for every record that now resolves to the rubric — **archived and
+   churned ones included**, skipping any carrying `health_score_override` (HR-9) — a human decision
+   outranks the rubric, and a publish is not an invitation to overwrite it. A record whose every
+   component is unmeasurable keeps the score it has rather than dropping to zero for an empty CRM
+   row. Off-book records count in `recomputed` but not in the preview, which reports the book only:
+   an archived or churned record still opens by id and its `health_rubric` names the new version
+   the moment the publish commits, so leaving its score behind would show one version's label on
+   another's number until the nightly job ran;
+3. `HealthSnapshot` is **left alone** (HR-7, HR-8). History is what the score *was*, read by the
+   rubric of the day; recomputing it would rewrite the past to match a decision taken today, and
+   the trend chart's whole value is that it did not;
+4. one audit row is written (below).
+
+The row lock is what makes two simultaneous publishes safe — both would otherwise read the same
+latest number and race for it. The `one_row_per_version_number` constraint is the backstop, but a
+constraint reaching the client is a 500, so the second publish queues and takes the next number.
+
+**Response**
+```json
+{"version": {"number": 4, "published_at": "2026-10-27T12:05:00Z",
+             "published_by": "Alice Admin", "note": "Weighted tickets up"},
+ "recomputed": 412, "overrides_kept": 7}
+```
+
+`recomputed` counts rows actually written — a record already sitting at the right score, or one
+with nothing to measure, is not in it.
+
+| Status | Body | When |
+|---|---|---|
+| 400 | `{"detail": "This scorecard has no unpublished changes, ..."}` | Publishing would create a version identical to the current one (HRA-6). A moved band or a moved threshold on its own *is* a change and is enough to publish — nothing about any score moves, only what the scores are called, which is exactly why the cutoffs are versioned. |
+| 400 | `{"detail": "A scorecard needs at least one component before it can be published. ..."}` | The working set is empty. |
+| 400 | `{"note": [...]}` | Over 500 characters. The note is read in a version-history list, and a wall of text there is a note nobody reads. |
+| 404 | — | Another tenant's, or archived. |
+
+Audited `health_rubric.published` with exactly `rubric_id`, `version`, `recomputed`,
+`overrides_kept`, `components_added`, `components_removed` and `components_reweighted` — **no
+customer name, id or score** (HRA-12). A changed threshold or `when_missing` counts as a re-weight:
+the component still counts, and what changed is how much or on what terms. A refused publish writes
+no audit row.
+
+### `GET /api/v1/health/rubrics/<id>/versions/`
+
+Auth: any authenticated member. `{"count": N, "results": [...]}`, newest first, each entry
+carrying `number`, `published_at`, `published_by`, `note`, `bands` and `components` **as frozen**.
+The frontend diffs adjacent entries itself; the API stores no diff, so a diff can never disagree
+with the versions it claims to describe.
+
+### `DELETE /api/v1/health/rubrics/<id>/`
+
+Auth: `manage_health_rubric`. **Archives**, never deletes — a published version may still be the
+thing that scored a snapshot, and history has to stay readable. `204`, idempotent. An archived
+rubric stays readable by id (the list hides it) so a screen showing one can still open it.
+
+`400 {"detail": "A workspace always has a default scorecard, so this one cannot be archived. ..."}`
+for the tenant default.
+
+### Auth, scoping and audit
+
+Reads are open to every member; writes need `manage_health_rubric` (the sixth capability, added to
+every existing tenant's built-in Admin role by `accounts/migrations/0018`). Method-gated rather
+than view-gated, like `accounts.OrganisationSettingsView`: a CSM has to be able to open a
+scorecard and see why a customer scores what it does without being able to change it, because a
+screen that hides the explanation from the people who answer for the number is a worse product
+than one that shows it read-only.
+
+Scoping is the tenant and nothing finer. A rubric is not a record — it is the rule every record is
+read by — so there is no per-person visibility to apply, and the only boundary is the workspace.
+
+`health_rubric.created`, `health_rubric.updated`, `health_rubric.components_replaced`,
+`health_rubric.published` and `health_rubric.archived` are audited with the rubric id and the
+fields or component keys that moved — **never a customer name, id or score**. See
+`docs/audit-events.md`.
+
+### A new tenant's scorecard
+
+The seeding migration covers every organisation that existed when it ran and nobody after, so
+signup calls `services.health.provisioning.ensure_default_rubric` — the same shape as
+`Organisation.ensure_system_roles`, idempotent, from the one place a tenant is made. Without it a
+tenant that signs up after the deploy opens Settings > Health scoring on an empty list and has to
+rebuild from scratch the scorecard the product is already using on them. (Their *scores* were
+never wrong: with no published rubric, scoring falls back to the catalogue's shipped defaults.)
+
+Unlike the migration, this reads `catalogue.seed_components` live. A migration must keep meaning
+what it meant the day it ran; this runs now, for a tenant starting now, so today's catalogue is
+the right answer. A test asserts the two produce identical scorecards, so a tenant that signed up
+yesterday and one that signs up today are scored the same way.
+
+### Changes to existing responses
+
+A customer (`GET /api/v1/customers/`, `GET /api/v1/customers/<id>/`) gains:
+
+```json
+"health_rubric": {"id": 2, "name": "Enterprise", "version": 3}
+```
+
+**Null** in two cases that mean different things: the tenant has no published scorecard (the
+shipped defaults scored it), or the score is a human's `health_score_override` — no scorecard
+produced it at all, and naming one would mislead.
+
+`health_breakdown` is now the tenant's **own** components, so the rows are whatever they
+configured rather than a fixed five. Each row gains `"imputed"`: true when the rubric's
+`when_missing` stood in for a missing reading rather than a reading existing, so the UI can say
+"no data, counted as zero" instead of implying a measurement. `label` comes from the published
+version, so renaming or retiring a catalogue entry never rewrites what an old version said.
+
+A snapshot in `history` gains `"rubric_version": 3` — the version **number**, not the row id,
+because the trend chart only needs to know where the scorecard changed. Null for a row written
+before scorecards existed.
+
+**Cost.** The customers list goes from 4 queries to **5**, flat with the page: scorecards resolve
+once per page (`services.health.scoring.attach_versions`), never per row, and the fifth query is
+irreducible — you cannot report which scorecard produced a score without asking whether the tenant
+has one. `test_views.py`'s `assertNumQueries(5)` pins it at 8 rows and at 30.
+
+### Not in this delivery
+
+Account scorecards, per-record pinning, a formula language, custom-field inputs, historical
+recomputation, a configurable 0-10 scale, and `ces`.
+
+
+## `warehouse` — Churn prediction (BigQuery ML)
+
+Mirrors: the organization page's churn-risk readout (`react-ts-app`).
+
+The nightly `sync_warehouse` command (run by the `revenact-nightly` Cloud Run
+Job) replaces four de-identified BigQuery tables (`customers`,
+`health_snapshots`, `interactions`, `model_calls`: numbers, dates and
+categories only, see `services/warehouse/export.py`), refreshes the
+`churn_features` and `ai_usage_daily` views, then trains **one logistic
+regression per tenant** on that tenant's own history and writes its scores
+back here. A tenant with fewer than 10 labelled churned or 10 retained
+organization-months gets no model, and any predictions it had are removed.
+Unset `WAREHOUSE_DATASET` and the command does nothing.
+
+### Models
+- `ChurnPrediction`: one per organization (`customer` one-to-one),
+  `probability` (0–1, churn within 90 days), `drivers` (top three feature
+  attributions), `as_of` (the snapshot read), `model_roc_auc`,
+  `training_rows`, `churned_rows`, `scored_at`.
+
+### `GET /api/v1/churn-predictions/<customer_id>/`
+Auth: required. The organization must be one the caller may open
+(`get_visible_customer`, AUTH-02); otherwise 404, including another tenant's.
+
+```json
+{
+  "customer_id": 12,
+  "prediction": {
+    "probability": 0.4231,
+    "as_of": "2026-11-30",
+    "scored_at": "2026-11-21T01:42:10.512Z",
+    "drivers": [
+      {"feature": "tickets_90d", "label": "Tickets in the last 90 days", "attribution": 0.21}
+    ],
+    "model": {"roc_auc": 0.81, "training_rows": 60, "churned_rows": 20}
+  }
+}
+```
+
+`prediction` is `null` (still 200) when there is no reading: the tenant lacks
+the history for a model, or the organization has not been scored yet. The
+screen then shows the stated-assumption estimate (`services/customers/churn.py`)
+alone. `attribution` is signed and explains the model's predicted class;
+`label` is the display name, so the frontend never shows a column name.
+`roc_auc` is measured on a random 20% held out of training and may be null
+when that split cannot measure it.
+
+
+## `accounts` — One-click demo seats
+
+Mirrors: the login page's seat list (`react-ts-app` `src/pages/auth/Login.tsx`).
+
+For a prototype link (hackathon judging): visitors pick a seat instead of
+typing credentials. **Off unless `DEMO_LOGIN_EMAILS` is set** (comma-separated
+emails); while off, both endpoints answer 404 and the page shows no seats.
+Anyone with the link can sign in as a listed person, so set it only for the
+judging window. Only active people in an active organisation are offered.
+
+### `GET /api/v1/auth/demo-accounts/`
+Auth: none (listed in `.soc2/config.yml` `public_routes`).
+
+```json
+[{"email": "tushar@tryalfred.onworkspace.com", "name": "Tushar", "role": "Admin"}]
+```
+In the configured order; unknown or deactivated emails are skipped.
+
+### `POST /api/v1/auth/demo-login/`
+Auth: none; throttled like `POST /auth/login/`. Body `{"email": "..."}`
+(case-insensitive). 200 returns the login response `{access, refresh, user}`.
+The token has no `mfa` claim, so platform (staff) endpoints stay closed, and
+no second factor is asked. 400 `{"code": "NOT_A_DEMO_SEAT"}` for anyone not a
+current seat. Audited `auth.demo_login` (success and failure).
+
+## `voice` — Talking to Alfred (the Work page's microphone)
+
+Mirrors: `react-ts-app` `src/features/voice/`, `src/components/voice/`.
+
+A spoken session: the person's microphone to the Gemini Live API on Vertex AI
+and back, with Alfred's tools in between. **Off unless `VOICE_ENABLED`**.
+Nothing is recorded: no audio and no transcript is stored. Each session is one
+`ModelCall` row (purpose `voice`: tokens, seconds, outcome) and two audit
+events (`voice.session_started`, `voice.session_ended` with `seconds`,
+`tool_calls`, `confirmed`). A draft changed by voice is one more call, purpose
+`voice_edit`. Both purposes have the usual monthly budget per workspace.
+
+The tools are the routes the web and the phone already use, run as the person
+speaking: the brief is `GET /mobile/feed/`, an answer is the guided step's run
+or `POST /mobile/decide/`, Not now is the bundle's stop. So the rights, the
+locking and the audit events of those routes apply unchanged.
+
+**The second Yes.** A Yes to a step that leaves Alfred (an email, a Slack
+reply, a Jira issue) runs nothing. It runs when the person says "confirm" in a
+later turn of their own, or presses Confirm. The server decides this from the
+speech service's transcript of the person and from turn order; the model
+cannot grant it. Changing a draft by voice cancels a Yes already given for it.
+
+### `GET /api/v1/voice/`
+Auth: required.
+
+```json
+{"enabled": true, "path": "/ws/voice/", "input_rate": 16000, "output_rate": 24000, "max_seconds": 600}
+```
+`enabled: false` means the app shows no microphone.
+
+### `WS /ws/voice/?token=<access token>`
+The same token as every other socket. Close codes: `4003` not signed in,
+`4004` voice is off.
+
+Up:
+- binary frames: microphone audio, 16 kHz 16-bit mono PCM, at most 64 KiB a frame;
+- `{"type": "text", "text": "..."}`: typed words, where there is no microphone;
+- `{"type": "confirm", "ref": "bundle:12"}`: the Confirm button;
+- `{"type": "stop"}`.
+
+Down:
+- binary frames: Alfred's voice, 24 kHz 16-bit mono PCM;
+- `{"type": "ready"}` once the session is open;
+- `{"type": "transcript", "role": "user" | "alfred", "text": "..."}`, in pieces as spoken;
+  typed words come back whole with `"typed": true`, a line of their own;
+- `{"type": "tool", "name": "...", "state": "running"}` then
+  `{"type": "tool", "name": "...", "state": "done", "result": {...}}`;
+- `{"type": "interrupted"}`: the person spoke over Alfred, drop audio still queued;
+- `{"type": "turn_complete"}`;
+- `{"type": "error", "detail": "..."}`, then the socket closes (no credits,
+  the time limit, the Live API unavailable).
+
+Tool results the app draws from (every key optional):
+`whats_waiting` → `{waiting, items: [{ref, title, customer, priority, sends_outside}]}`
+(at most 3 items, high priority first); `open_item` and `answer` →
+`{ref, title, customer, status, question, step, options, blocked, sends_outside, draft: {to, subject, body}, ran: {diagnosis, findings} | {drafted} | {sent_to} | {failed}, needs_confirmation, will, stopped, finished}`;
+`change_draft` → the same with `changed: true`; `confirm` →
+`{confirmed: bool, error?}` and, when sent, the same keys as `answer`. A
+refusal is `{"error": "<sentence>"}`.
+
+
+## `a2a` — Alfred as an agent other agents call
+
+Mirrors: nothing in the web app. For Gemini Enterprise ("Custom agent via
+A2A"), Agent2Agent protocol v0.3, JSON-RPC transport. Off unless
+`A2A_ENABLED`; both routes then answer 404.
+
+### `GET /api/v1/a2a/agent-card.json`
+Auth: AllowAny. The A2A agent card: `protocolVersion` `0.3.0`, `name`,
+`description`, `url` (`<FRONTEND_URL>/api/v1/a2a/`), `preferredTransport`
+`JSONRPC`, `version`, `capabilities` (`streaming: false`), `skills`,
+`defaultInputModes` and `defaultOutputModes` (`text/plain`).
+
+### `POST /api/v1/a2a/`
+Auth: `Authorization: Bearer <Google OAuth access token>`. The token must
+have been issued to a client in `A2A_OAUTH_CLIENT_IDS`, with a verified
+email that belongs to an active user; everything runs as that user. A pair in
+`A2A_SEATS` (`google-email=alfred-email`) names another active user for that
+Google account instead. A user in no workspace gets a sentence saying so. Anything
+else: 401 with `WWW-Authenticate: Bearer`. Throttled per token
+(`THROTTLE_A2A`, default 30/min).
+
+**Request** (JSON-RPC 2.0), `message/send`:
+```json
+{"jsonrpc": "2.0", "id": 1, "method": "message/send",
+ "params": {"message": {"kind": "message", "role": "user", "messageId": "…",
+                        "contextId": "…", "parts": [{"kind": "text", "text": "What needs me today?"}]}}}
+```
+**Response**: a Message, never a Task.
+```json
+{"jsonrpc": "2.0", "id": 1,
+ "result": {"kind": "message", "role": "agent", "messageId": "…", "contextId": "…",
+            "parts": [{"kind": "text", "text": "…"}]}}
+```
+`contextId` is the conversation: its last lines and what is waiting for
+"confirm" are kept for an hour. Without one, a new id is returned. A step
+that sends outside Alfred runs only on "confirm" in a later message of the
+same conversation (the same gate as `voice`).
+
+`message/stream` answers the same Message as one server-sent event.
+`tasks/get` and `tasks/cancel` answer error `-32001` (there are no tasks).
+Other errors: `-32700` parse, `-32600` invalid request, `-32601` unknown
+method, `-32602` a message with no text.
+
 
 <!--
 Template for each new feature section below:
+
+## `scout` — the news scout, a second agent Alfred asks
+
+A separate agent from Alfred, spoken to over the Agent2Agent protocol v0.3.
+It is given one company's name, searches the public web (Gemini with Google
+Search grounding) and answers with at most three items from the last 90
+days, each with the page it rests on. It reads nothing in any workspace.
+Off unless `SCOUT_ENABLED`: both routes answer 404.
+
+### `GET /api/v1/scout/agent-card.json`
+
+Public. The card: `name` ("News scout"), `description`, `url`
+(`<FRONTEND_URL>/api/v1/scout/`), one skill `company-news`.
+
+### `POST /api/v1/scout/`
+
+JSON-RPC 2.0. `Authorization: Bearer <Google identity token>` of a service
+account listed in `SCOUT_CALLERS`, made for the audience `SCOUT_AUDIENCE`;
+anything else is `401`. `message/send` with the company's name as the
+message's text answers:
+
+```json
+{"jsonrpc": "2.0", "id": 1,
+ "result": {"kind": "message", "role": "agent", "messageId": "…",
+            "parts": [{"kind": "text", "text": "- On 1 May 2026, … (twilio.com)"},
+                      {"kind": "data", "data": {"company": "Twilio", "items": [
+                        {"text": "On 1 May 2026, …", "source": "twilio.com", "url": "https://…"}]}}]}}
+```
+
+`items` is empty when nothing recent was found or the search failed. A
+sentence the search does not tie to a page is never included. Errors:
+`-32602` no text, `-32601` any other method, `-32001` for `tasks/*`.
+
+### Alfred asking it (`services/a2a/client.py`)
+
+During `record.diagnose`, for a workspace named in `SCOUT_ORGS` and with
+`SCOUT_A2A_URL` set, Alfred sends the record's name to the scout and adds
+what comes back to the diagnosis as public news. A finding that rests on it
+has `source.kind: "news"`, `source.label: "News, <site>"` and the page as
+`source.url`; the step's `counts` gains `news`. A spoken or A2A answer to
+that step carries `ran.news_from_scout`: the findings that came from it.
+The scout not answering within 12 seconds is no news, never a failed step.
+Audited as `a2a.asked` (agent, outcome, item count; never the name).
+
+---
 
 ## `<app_name>` — <Frontend feature name>
 

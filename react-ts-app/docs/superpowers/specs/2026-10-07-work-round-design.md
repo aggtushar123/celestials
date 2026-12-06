@@ -2,12 +2,12 @@
 
 **Owner's request (2026-10-06/07).** The app should cover the whole life of a
 piece of work:
-1. Revenact recommends important tasks from data across the company.
+1. Alfred recommends important tasks from data across the company.
 2. A manager assigns each one to the right person.
 3. The assignee is notified.
-4. Revenact keeps tracking the task until it is done.
+4. Alfred keeps tracking the task until it is done.
 
-This is the web half of the "Today" experience that Revenact Mobile will build
+This is the web half of the "Today" experience that Alfred Mobile will build
 on later.
 
 **Decisions taken in brainstorming (2026-10-07):**
@@ -118,7 +118,7 @@ group.
 
 **New `TaskEvent`** (in the customers app, beside Task):
 - `task` FK, CASCADE.
-- `actor` FK User, null. Null means Revenact.
+- `actor` FK User, null. Null means Alfred.
 - `kind`: created, assigned, status, due_changed, edited, comment, recommended,
   nudged, escalated.
 - `data` JSON, for from/to values.

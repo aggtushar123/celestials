@@ -137,7 +137,7 @@ def _slack_blocks(bundles):
 
 
 def _meeting_blocks(bundles):
-    """{bundle id: its meeting block} (sales review report): the meeting a
+    """{bundle id: its meeting block} (sales review report, portfolio deck): the meeting a
     meeting bundle prepares for, from its step's payload, for its organiser
     (the bundle's only reader). The page's steps in one query."""
     ids = [b.pk for b in bundles if b.source == AgentBundle.Source.MEETING]
@@ -145,7 +145,8 @@ def _meeting_blocks(bundles):
         return {}
     payloads = {}
     for bundle_id, payload in AgentAction.objects.filter(
-        bundle_id__in=ids, kind=AgentAction.Kind.REPORT_SALES
+        bundle_id__in=ids,
+        kind__in=(AgentAction.Kind.REPORT_SALES, AgentAction.Kind.REPORT_PORTFOLIO),
     ).values_list("bundle_id", "payload"):
         payloads[bundle_id] = payload if isinstance(payload, dict) else {}
     out = {}
@@ -163,9 +164,29 @@ def _meeting_blocks(bundles):
     return out
 
 
+def _task_blocks(bundles):
+    """{bundle id: its task block} (Ask Alfred on a task, TA-4): the task its
+    asker (the bundle's only reader) asked about. The page's tasks in one query."""
+    from services.customers.models import Task
+
+    asked = [b for b in bundles if b.source == AgentBundle.Source.TASK]
+    ids = sorted({b.task_id for b in asked if b.task_id})
+    titles = dict(Task.objects.filter(pk__in=ids).values_list("pk", "title")) if ids else {}
+    return {
+        b.pk: {
+            "kind": "task",
+            "label": SOURCE_LABELS[AgentBundle.Source.TASK],
+            "task_id": b.task_id if b.task_id in titles else None,
+            "title": titles.get(b.task_id, ""),
+            "private": True,
+        }
+        for b in asked
+    }
+
+
 def source_blocks(bundles):
     """{bundle id: its source block} (contract §3.1); a page's threads in one query."""
-    slack = {**_slack_blocks(bundles), **_meeting_blocks(bundles)}
+    slack = {**_slack_blocks(bundles), **_meeting_blocks(bundles), **_task_blocks(bundles)}
     ids = sorted({bundle.thread_id for bundle in bundles if bundle.thread_id})
     found = {}
     if ids:

@@ -31,7 +31,7 @@ class AIAttribute(models.Model):
                 fields=["organisation", "api_name"], name="unique_ai_attribute_api_name_per_org"
             ),
             models.CheckConstraint(
-                check=models.Q(applies_to_customer=True) | models.Q(applies_to_account=True),
+                condition=models.Q(applies_to_customer=True) | models.Q(applies_to_account=True),
                 name="ai_attribute_applies_to_at_least_one_parent_type",
             ),
         ]
@@ -85,7 +85,7 @@ class AIAttributeValue(models.Model):
     class Meta:
         constraints = [
             models.CheckConstraint(
-                check=(
+                condition=(
                     models.Q(customer__isnull=False, account__isnull=True)
                     | models.Q(customer__isnull=True, account__isnull=False)
                 ),

@@ -17,19 +17,19 @@
 
 The spec leaves these open, or the code forced them. Each one is the owner's to overrule.
 
-1. **A new `MailDraft` model is the Gmail draft's Revenact side**, one row per draft, owner-only, in `services/mail`. `ReplyDraft` cannot hold person drafts: it requires a record and a source email (`reply_draft_on_exactly_one_record`, `reply_draft_source_matches_channel`), and its readers include the mailbox chain.
+1. **A new `MailDraft` model is the Gmail draft's Alfred side**, one row per draft, owner-only, in `services/mail`. `ReplyDraft` cannot hold person drafts: it requires a record and a source email (`reply_draft_on_exactly_one_record`, `reply_draft_source_matches_channel`), and its readers include the mailbox chain.
 2. **The Drafts folder stays `MailMessage` rows.** Every draft has one `MailMessage` row with the `DRAFT` label (`MailDraft.message`). Until Gmail has created it, that row is a **placeholder** whose `provider_message_id` is `pending-draft:<MailDraft id>`, as D2 decision 21 keys a pending label. So a draft written here shows in Drafts, in its thread and in the summary count at once.
-3. **An agent draft is one draft seen twice.** When a `draft.reply` email draft is applied and its source mail is in the owner's own two-way, live, unpaused Google mailbox, a linked `MailDraft` is made with it (`MailDraft.reply_draft`, one-to-one). Both rows describe the same message. Every write through either API updates both in one transaction. Otherwise the `ReplyDraft` stays Revenact-only for life, as today (no backfill when the mailbox later becomes two-way).
+3. **An agent draft is one draft seen twice.** When a `draft.reply` email draft is applied and its source mail is in the owner's own two-way, live, unpaused Google mailbox, a linked `MailDraft` is made with it (`MailDraft.reply_draft`, one-to-one). Both rows describe the same message. Every write through either API updates both in one transaction. Otherwise the `ReplyDraft` stays Alfred-only for life, as today (no backfill when the mailbox later becomes two-way).
 4. **Approvers still see only the `ReplyDraft`.** Its readers (the owner, plus the mailbox chain on a record they open) are unchanged. The `MailDraft`, its placeholder message and the Gmail draft are the owner's alone. `ReplyDraft`'s payload gains `mail_draft_id`, shown only to the owner.
 5. **New draft ops: `draft_create`, `draft_update`, `draft_delete`. There is no `draft_send` op.** Sending is never retried by the outbox, because `drafts.send` and `messages.send` are not idempotent. It runs inline in the request under the existing claim, as today. This supersedes D2 §1's "D3 adds … `draft_send`".
 6. **A draft row carries no body.** The MIME is built **at flush time** from the draft's current content, so collapsing keeps one live row per draft: create + update → create; update + update → update; create + delete → nothing is sent and both rows go; update + delete → delete.
 7. **The flush order:** `label_create`, then draft rows, then `batchModify`, then trash/untrash. Draft rows come before label rows because a label row on a placeholder message waits for the draft to be created (its id is not real yet), as a row on a `pending:` label waits today (D2 decision 8).
-8. **The conflict rule is: Revenact's unsent edit wins, otherwise Gmail is the truth, and editors are protected by a revision.**
-   - While a draft has a `pending` or `sending` draft row, Gmail's version of that draft is skipped. The flush then overwrites Gmail's draft with Revenact's.
+8. **The conflict rule is: Alfred's unsent edit wins, otherwise Gmail is the truth, and editors are protected by a revision.**
+   - While a draft has a `pending` or `sending` draft row, Gmail's version of that draft is skipped. The flush then overwrites Gmail's draft with Alfred's.
    - With no live row, an edit made in Gmail replaces the draft's content here and bumps `revision`.
    - Every PATCH and send carries the `revision` it was edited from. If it is stale, the answer is `409 DRAFT_CHANGED` with the current draft, so an open editor never silently overwrites a Gmail edit.
 9. **A Gmail-side 404 on `drafts.update` recreates the draft** (`draft_create`), with no notice. The person's newest writing is never lost. A 404 on `drafts.delete` counts as done.
-10. **A Revenact draft that fails to reach Gmail is not reverted.** It is the person's writing. It stays editable and sendable, with `gmail.state: "failed"` and a `sync_issue`. The owner gets one `mail_action_failed` notice. The next edit tries again.
+10. **An Alfred draft that fails to reach Gmail is not reverted.** It is the person's writing. It stays editable and sendable, with `gmail.state: "failed"` and a `sync_issue`. The owner gets one `mail_action_failed` notice. The next edit tries again.
 11. **Discard marks the draft `discarded` and deletes the placeholder at once.** The `MailDraft` row lives until its `draft_delete` is sent, or at once when Gmail never had it. So a delete whose create is still in flight still knows which Gmail draft to delete.
 12. **Delete in Drafts discards only the draft** (owner decision, 2026-10-11). The frontend calls `DELETE mail/drafts/<draft_id>/` (one) or `POST mail/drafts/discard/` (bulk), never the thread `trashed: true` PATCH. Message and thread actions do not touch drafts (decision 13).
 13. **D2 actions skip drafts.**
@@ -63,7 +63,7 @@ The spec leaves these open, or the code forced them. Each one is the owner's to 
 21. **Uploads follow the existing allow-list.** The checks are `customers.files.validate_upload`: the type list, the magic bytes, `ATTACHMENT_MAX_BYTES` per file. A zip is refused, as it is in the Files tab. Forwarded originals are not type-checked: they are forwarded as received. There is no virus scanning anywhere in the codebase, and D3 adds none.
 22. **Every part a send needs is cached before the claim.** A Gmail-held or forwarded part not yet fetched is fetched first, through D2's `attachments.fetch`. A failure refuses the send before anything is claimed. After a send, the sent row's attachment rows are the draft's (already cached), plus copies of the forwarded files (`part_id = "sent:<n>"`). The sent copy's attachments therefore never need Gmail again, and no extra Gmail call is made.
 23. **The sent copy is the draft's own message row.** After `drafts.send` or `messages.send` answers, the placeholder or draft row takes the returned id, labels and content. If history already stored that id, the draft's row is deleted and the stored row is used. Filing is `get_or_create` on `(mailbox, provider_message_id)`, so a send and a history pass racing never file twice. History then finds a held id and only relabels it (D1).
-24. **The sent message's `rfc_message_id` is read back**, best effort, with one `messages.get?format=metadata&metadataHeaders=Message-ID`. Gmail may replace a client's Message-ID, so Revenact sets none. Without it a later reply still threads by `threadId`.
+24. **The sent message's `rfc_message_id` is read back**, best effort, with one `messages.get?format=metadata&metadataHeaders=Message-ID`. Gmail may replace a client's Message-ID, so Alfred sets none. Without it a later reply still threads by `threadId`.
 25. **Filing is the draft's `record`.**
     - A reply defaults to the source's filed record. A new message or forward defaults to the suggestion: `match_parent` on the recipients, kept only when the owner may open it. The person may change it or clear it.
     - Until the person sets it, `record` follows the suggestion as recipients change.
@@ -80,7 +80,7 @@ The spec leaves these open, or the code forced them. Each one is the owner's to 
     - The live check confirms whether Gmail keeps the message id on send.
 28. **"Search older mail in Gmail" is unbounded and marks what is held.**
     - It runs the person's `q` live (`messages.list`, `includeSpamTrash=false`, `-in:chats` appended), 20 a page, each with one `format=metadata` read.
-    - A result Revenact already holds carries its `message_id`, so the frontend opens the stored copy.
+    - A result Alfred already holds carries its `message_id`, so the frontend opens the stored copy.
     - Nothing is stored until a result is opened. Opening stores only that message, not its thread, and files it as `store_gmail` does. Filed mail older than 30 days is classified by the nightly pass (D1 decision 17).
 29. **Sends write `mailbox.reply` (reply, reply all) or the new `mailbox.sent` (new, forward)**, with `cc`, `bcc_count`, `attachments` and `bytes` added to today's `to` and `subject`. Drafts written by a person are personal and not audited. A linked agent draft keeps every `reply_draft.*` event.
 30. **No draft list route.** The Drafts folder is `mail/messages/?folder=drafts` (D1), and every message row gains `draft` (§2). `GET mail/drafts/<id>/` is the editor's read.
@@ -88,7 +88,7 @@ The spec leaves these open, or the code forced them. Each one is the owner's to 
 
 ### Spec against the code: mismatches found
 
-- **"A Revenact draft (written by a person …)" has no model.** `ReplyDraft` is agent-only and requires a record and a source. Persons never had drafts (decision 1).
+- **"An Alfred draft (written by a person …)" has no model.** `ReplyDraft` is agent-only and requires a record and a source. Persons never had drafts (decision 1).
 - **"Gmail drafts arrive by history (DRAFT label)"** gives message ids only. The draft id, which `drafts.update`, `drafts.send` and `drafts.delete` need, comes from `drafts.list` (decision 26).
 - **The "minute runner"** (`sender`, `deliver_pending`) finishes campaign and survey sends and Work digests. It never touches reply drafts. A draft send has always run inline in the request, and stays so. An unconfirmed send is settled only by its owner (confirm-sent, reopen), as today.
 - **"The Gmail signature … added to the body"** is placed at draft time, not appended at send (decision 17).
@@ -628,7 +628,7 @@ Throttled `mail_gmail_search` (`30/min` per user, shared with open). This is a l
   - then, for each id, `messages.get(format=metadata, metadataHeaders=From,To,Subject,Date)`.
 
   A page costs about 105 quota units of Gmail's 250 per second per user.
-- `message_id` is the held `MailMessage` id when Revenact already has it (one query for the page), else `null`.
+- `message_id` is the held `MailMessage` id when Alfred already has it (one query for the page), else `null`.
 - `has_attachments` is true when the metadata payload has a part with a filename.
 - `snippet` is Gmail's.
 - Results are in Gmail's order (newest first).
@@ -658,7 +658,7 @@ Throttled `mail_gmail_search` (`30/min` per user, shared with open). This is a l
 ## 7. Privacy and audit
 
 - **`MailDraft`, its placeholder, its attachments, the prefill, the search and the outbox are owner-only.** Every queryset scopes on `owner=request.user`. A manager, view-all holder, Leadership member or admin gets 404 on another person's draft, prefill source, upload or search open, and never sees `draft` on a message row they cannot read anyway.
-- **Agent drafts:** `ReplyDraft` readers are unchanged (`readable_drafts`). Only its owner sees `mail_draft_id`. Another approver reads and approves in Revenact only, and never sees the Gmail draft, its cc/bcc or its attachments. Every write stays the owner's (`NOT_YOURS`).
+- **Agent drafts:** `ReplyDraft` readers are unchanged (`readable_drafts`). Only its owner sees `mail_draft_id`. Another approver reads and approves in Alfred only, and never sees the Gmail draft, its cc/bcc or its attachments. Every write stays the owner's (`NOT_YOURS`).
 - **Filed sends** follow today's rule: the filed `Email` is read by the owner and their chain on a record they may open (twice-filter). Bcc is never filed.
 - **Privacy tests** (backend):
   - a manager gets 404 on a report's draft (GET, PATCH, send, discard, upload) and on `compose/?message=` of a report's message;
@@ -700,7 +700,7 @@ Throttled `mail_gmail_search` (`30/min` per user, shared with open). This is a l
   - `MailboxConnection.send_as_name`, `signature_html` and `send_as_synced_at`;
   - `MailMessage.reply_to`.
 - No `customers` migration: the link is on `MailDraft`. No `notifications` migration: `mail_action_failed` is reused.
-- **Data migration:** none. Existing Gmail drafts are picked up by the first draft reconcile, which runs on the first tick after deploy (`import_done_at` set, or a `DRAFT` change). Existing open `ReplyDraft`s stay Revenact-only (decision 3).
+- **Data migration:** none. Existing Gmail drafts are picked up by the first draft reconcile, which runs on the first tick after deploy (`import_done_at` set, or a `DRAFT` change). Existing open `ReplyDraft`s stay Alfred-only (decision 3).
 
 ### New settings
 
@@ -782,6 +782,6 @@ Throttled `mail_gmail_search` (`30/min` per user, shared with open). This is a l
 - Draft lists or drafts for Outlook and IMAP; any Outlook or IMAP write-back.
 - Confidential mode, read receipts, templates (canned responses).
 - Storing whole threads from a search open (only the opened message).
-- Signature editing in Revenact (it is Gmail's, read-only here).
+- Signature editing in Alfred (it is Gmail's, read-only here).
 - A draft list route (the Drafts folder is the message list, decision 30).
 - Automatic settling of an unconfirmed send (the owner settles it, as today).

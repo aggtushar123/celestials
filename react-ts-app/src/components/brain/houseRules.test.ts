@@ -216,7 +216,7 @@ describe('brain: coverage, figures, states, storage, copy', () => {
   });
 });
 
-describe('brain: Ask Revenact copy (brain ask spec §2)', () => {
+describe('brain: Ask Alfred copy (brain ask spec §2)', () => {
   const copy = [...Object.values(BRAIN_STARTERS).flat(), ASK_AFTER_SCOPE, ASK_FROM_A_TAB, VIEW_CHANGED];
 
   it('has three starters on each of the four tabs', () => {

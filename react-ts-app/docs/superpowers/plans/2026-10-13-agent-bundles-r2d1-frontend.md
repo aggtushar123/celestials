@@ -33,7 +33,7 @@
 1. **The comment editor** has one field, "Comment" (a textarea), drawn only when `body` is in `step.editable` (a body holding a placeholder is read only, D1 D12). Above it: "Comments in Jira as Jira Bot" (`preview.jira_comment.as`) and "Only your team sees this comment in Jira." (`internal`). The issue shows as text ("On SUP-12") or, for a placeholder issue, as the chip D1 already draws ("Jira ticket from step 1"). Cost: trivial.
 2. **One Jira error per step (C1).** A `jira.create` step's four lists are read in one component; when any of them fails, the step shows the first failure's sentence once, above its fields, with one **Try again** that retries every failed list. Each list's own error and button stay hidden (`PickSelect quiet`), while its loading and empty lines stay. The Slack channel list is a single list and keeps its own error. Cost: low.
 3. **`needs: "reconnect"`** in Settings › Connections: the hint "Reconnect Slack before agents can act." / "Reconnect Jira before agents can act." and no Allow button. An older backend never sends it. Cost: trivial.
-4. **The Outlook signature** is a row on the mailbox card under the facts: label "Signature", a textarea (4 rows), the hint "Added under every email you send from Revenact. Up to 10 lines.", **Save** (bordered) enabled only when the text changed. On success "Signature saved." (`role="status"`); a refusal shows the server's sentence (`role="alert"`). Clearing the text and saving removes it. Cost: low.
+4. **The Outlook signature** is a row on the mailbox card under the facts: label "Signature", a textarea (4 rows), the hint "Added under every email you send from Alfred. Up to 10 lines.", **Save** (bordered) enabled only when the text changed. On success "Signature saved." (`role="status"`); a refusal shows the server's sentence (`role="alert"`). Clearing the text and saving removes it. Cost: low.
 5. **A Gmail signature** shows read only on the mailbox card ("Signature" fact: its text, or "None in Gmail") with "Change it in Gmail." An IMAP mailbox (`signature: null`) shows no row. Cost: trivial.
 6. **The mail editor** marks the signature block `contenteditable="false"` when it seeds the editor, so typing never lands inside it (the server puts Gmail's signature back whole on save, R2D1-16), and shows "Your Gmail signature goes out as it is in Gmail." under the editor while the block is there. Deleting the whole block still works (the browser removes a non-editable block as one piece). Cost: low.
 7. **History** needs no new code: its outside links are the server's `links` (the comment's "Open the comment on SUP-12 in Jira"); the kind filter reads `ACTION_KINDS`, which gains `jira.comment`. Cost: none.
@@ -270,7 +270,7 @@ export const B_COMMENT: Bundle = bundle({
       const text = lines.join('\n');
       if (text.length > 1000) return json(400, { signature: ['Keep the signature under 1000 characters.'] });
       if (lines.length > 10) return json(400, { signature: ['Keep the signature to 10 lines.'] });
-      if (state.connection.provider === 'google') return json(409, { code: 'SIGNATURE_IN_GMAIL', detail: 'Change your signature in Gmail. Revenact uses it from there.' });
+      if (state.connection.provider === 'google') return json(409, { code: 'SIGNATURE_IN_GMAIL', detail: 'Change your signature in Gmail. Alfred uses it from there.' });
       if (state.connection.provider !== 'microsoft') return json(409, { code: 'NO_SIGNATURE', detail: 'Signatures are for Outlook mailboxes here.' });
       state.connection = { ...state.connection, signature: { text, editable: true, source: 'revenact' } };
       return json(200, { connection: state.connection });
@@ -344,7 +344,7 @@ import { SIGNATURE, gmailSignatureText } from './signature';
 
 describe('signature words (round 2 D1 Decisions 4 to 6)', () => {
   it('says what the signature does and where Gmail\'s comes from', () => {
-    expect(SIGNATURE.HINT).toBe('Added under every email you send from Revenact. Up to 10 lines.');
+    expect(SIGNATURE.HINT).toBe('Added under every email you send from Alfred. Up to 10 lines.');
     expect(SIGNATURE.GMAIL_HINT).toBe('Change it in Gmail.');
     expect(SIGNATURE.EDITOR_HINT).toBe('Your Gmail signature goes out as it is in Gmail.');
     expect(gmailSignatureText('')).toBe('None in Gmail');
@@ -390,7 +390,7 @@ Create `src/features/mail/signature.ts`:
 
 export const SIGNATURE = {
   LABEL: 'Signature',
-  HINT: 'Added under every email you send from Revenact. Up to 10 lines.',
+  HINT: 'Added under every email you send from Alfred. Up to 10 lines.',
   SAVE: 'Save',
   SAVING: 'Saving…',
   SAVED: 'Signature saved.',
@@ -728,7 +728,7 @@ describe('MailboxSignature (round 2 D1 Decisions 4, 5)', () => {
   it('lets an Outlook owner write and save their signature', async () => {
     const store = renderSignature();
     const box = screen.getByRole('textbox', { name: 'Signature' });
-    expect(screen.getByText('Added under every email you send from Revenact. Up to 10 lines.')).toBeInTheDocument();
+    expect(screen.getByText('Added under every email you send from Alfred. Up to 10 lines.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Save' })).toHaveAttribute('aria-disabled', 'true');
     await userEvent.type(box, 'Carl CSM{Enter}Acme');
     await userEvent.click(screen.getByRole('button', { name: 'Save' }));
@@ -1030,7 +1030,7 @@ Expected: every test passes (write the count into the hand-off), `tsc` clean, li
 
 Nothing real is sent and no model is called.
 
-1. Copy the dev database (read only on `revenact`): `createdb -T revenact revenact_r2d1` (stop if `revenact` has open connections; ask the controller to pause the owner's servers rather than force it). Migrate the copy only: `DATABASE_URL=postgres:///revenact_r2d1 venv/bin/python manage.py migrate` from the backend worktree `round2-be` at its head.
+1. Copy the dev database (read only on `revenact`): `createdb -T alfred revenact_r2d1` (stop if `revenact` has open connections; ask the controller to pause the owner's servers rather than force it). Migrate the copy only: `DATABASE_URL=postgres:///revenact_r2d1 venv/bin/python manage.py migrate` from the backend worktree `round2-be` at its head.
 2. Make it safe in the copy: every `MailboxConnection` blanked (`credentials=''`) except one Outlook row for a QA user with fake tokens; every `Connector` credential set to fakes (`xoxb-fake`, Jira `api_token: fake`, Jira host `revenact-qa-nonexistent.atlassian.net`); AWS/model keys overridden with fakes in the server's env (no AI call possible).
 3. Seed: a waiting bundle with a `jira.comment` step (source Jira thread, `SUP-12`) and a `jira.create` step on the same Jira connector; a done bundle whose `jira.comment` step is applied with `comment_url` set.
 4. Backend on :8014 (`round2-be`, `DATABASE_URL` the copy), Vite on :5184 (`VITE_API_URL` pointing at :8014).

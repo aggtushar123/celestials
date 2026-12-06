@@ -51,7 +51,7 @@ describe('AccountsSection (owner decision 2026-09-26: no account detail is lost)
   // Round-1 fix, 2026-09-27: AccountSerializer's health, lifecycle, ARR,
   // renewal, NPS, CSAT and id were being dropped entirely — "don't lose
   // information". Each item now carries all of them, as a second meta line.
-  it("carries every account's health, lifecycle, ARR, renewal, NPS, CSAT and Revenact ID", () => {
+  it("carries every account's health, lifecycle, ARR, renewal, NPS, CSAT and Alfred ID", () => {
     renderSection();
     const emea = item(31);
     expect(emea.textContent).toContain('Health 8.6 Good');

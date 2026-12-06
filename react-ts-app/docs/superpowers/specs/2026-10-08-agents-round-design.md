@@ -1,6 +1,6 @@
 # Agents: actions with approvals (round 1)
 
-**Owner's request (2026-10-08).** Revenact's agents should do real work inside
+**Owner's request (2026-10-08).** Alfred's agents should do real work inside
 the product, not only suggest tasks:
 
 - **Act inside the product.** Agents change records and tasks, file notes,
@@ -19,7 +19,7 @@ round. It builds on the Work round: recommendations, task events,
 
 | Question | Decision |
 |---|---|
-| Scope | **Internal actions first.** Agents only act inside Revenact. Nothing leaves the product unless a person sends it. Write-back to connected tools and talking to customers are later rounds. |
+| Scope | **Internal actions first.** Agents only act inside Alfred. Nothing leaves the product unless a person sends it. Write-back to connected tools and talking to customers are later rounds. |
 | Builder reach | **The agent builds drafts and a person launches them.** Scenarios, campaigns and canvas are created switched off or unsent. Segments and internal plan templates may go live directly when Actions & approvals allows it. Anything that reaches customers always needs a person. |
 | Triggers | **A nightly pass plus on demand.** One pass per workspace each night, after health, signals and Recommended are fresh. "Ask the agent" (Run now) still works at any time. |
 | Agent shape | **One agent per function.** CS, Sales and Ops. Each agent has its own switch, allowed actions and credit budget. |
@@ -292,9 +292,9 @@ generalised. For a workspace-level action (`initiative.create`): view-all.
 
 These are new kinds in the same registry, grid, Activity and undo.
 
-**Owner decisions (2026-10-08).** Research found that no connected provider can hold a draft: Gmail is read and send only, Microsoft is `Mail.Read`/`Mail.Send`, and IMAP has no APPEND. No ticket connector writes back either. The owner's direction is that Revenact becomes the one place people communicate, with mail and ticket tools connected both ways in a later "two-way connectors" round. Until then:
+**Owner decisions (2026-10-08).** Research found that no connected provider can hold a draft: Gmail is read and send only, Microsoft is `Mail.Read`/`Mail.Send`, and IMAP has no APPEND. No ticket connector writes back either. The owner's direction is that Alfred becomes the one place people communicate, with mail and ticket tools connected both ways in a later "two-way connectors" round. Until then:
 
-- **Drafts live in Revenact.** Mail drafts are listed in Communications' Drafts, where a person can edit, send or discard them. Send uses today's send path. A ticket draft is shown on its ticket: a person copies it into the source tool and marks it sent. The two-way round will sync drafts into the real mailbox and send ticket replies.
+- **Drafts live in Alfred.** Mail drafts are listed in Communications' Drafts, where a person can edit, send or discard them. Send uses today's send path. A ticket draft is shown on its ticket: a person copies it into the source tool and marks it sent. The two-way round will sync drafts into the real mailbox and send ticket replies.
 - **Only source readers see a draft reply.** An action is listed, previewed and decided only by people who may read its source email or ticket. Everyone else has it counted, never named.
 - **Undoing an agent-started plan returns it to Draft.** Its tasks are deleted, only while none is done. The plan stays on the record, editable, with its history. Starting a Draft recreates its tasks.
 
@@ -302,7 +302,7 @@ The binding detail is the backend contract `docs/superpowers/plans/2026-10-08-ag
 
 **`draft.reply`** `{email_id | ticket_id, body}`:
 - The agent writes a reply to the record's newest unanswered customer email, from the record owner's connected mailbox, or to the record's newest open ticket the owner may read.
-- **Applied means a draft exists**: a Revenact reply draft owned by the record owner, who is told (`agent_draft_ready`).
+- **Applied means a draft exists**: an Alfred reply draft owned by the record owner, who is told (`agent_draft_ready`).
 - The agent never sends anything. A person sends the draft (email) or copies it and marks it sent (ticket).
 - Max level: auto.
 - Undo deletes the draft unless it was sent or edited since.
@@ -318,7 +318,7 @@ The binding detail is the backend contract `docs/superpowers/plans/2026-10-08-ag
 - Hidden and removed tasks send `task.id: null`.
 - The legacy `/metrics/proposals/*` routes are removed.
 - The Ops agent's figures are read without DISTINCT.
-- A reply sent from Revenact threads on its original.
+- A reply sent from Alfred threads on its original.
 
 ## 3. Delivery 3: the builder
 

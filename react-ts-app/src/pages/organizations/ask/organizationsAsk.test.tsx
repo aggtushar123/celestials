@@ -11,11 +11,11 @@ import { stubOrganizationsAsk } from './testOrganizationsAsk';
 // real rail and pill, store and router; fetch answers the portfolio and the
 // Copilot with contract-shaped bodies. `filters` below carry only the set
 // keys (backend ruling): a view's own default group is never sent.
-const rail = () => screen.queryByRole('complementary', { name: 'Ask Revenact' });
-const composer = () => screen.getByPlaceholderText('Ask Revenact');
+const rail = () => screen.queryByRole('complementary', { name: 'Ask Alfred' });
+const composer = () => screen.getByPlaceholderText('Ask Alfred');
 const views = () => screen.getByRole('navigation', { name: 'Organizations views' });
 
-describe('Ask Revenact on Organizations', () => {
+describe('Ask Alfred on Organizations', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
     resetViewport();
@@ -26,7 +26,7 @@ describe('Ask Revenact on Organizations', () => {
     renderOrganizations('/organizations/list', { ask: true });
     await screen.findByRole('link', { name: 'Pizza Hut' });
     expect(rail()).toHaveClass('w-[320px]');
-    expect(within(rail()!).getByRole('region', { name: 'Ask Revenact conversation' })).toHaveClass('rv-card-glass');
+    expect(within(rail()!).getByRole('region', { name: 'Ask Alfred conversation' })).toHaveClass('rv-card-glass');
     const bar = within(screen.getByTestId('nav-actions'));
     expect(bar.getByRole('button', { name: 'New chat' })).toBeInTheDocument();
     expect(bar.getByRole('button', { name: 'History' })).toBeInTheDocument();
@@ -47,7 +47,7 @@ describe('Ask Revenact on Organizations', () => {
       content: 'Who renews first?',
       context: { surface: 'organizations', view: 'list', filters: { owner: '2', lifecycle: 'live' }, focus: null },
     });
-    const log = screen.getByRole('log', { name: 'Ask Revenact messages' });
+    const log = screen.getByRole('log', { name: 'Ask Alfred messages' });
     expect(within(log).getByText('Organizations · Owner: Carl CSM · Lifecycle: Live')).toBeInTheDocument();
   });
 
@@ -95,7 +95,7 @@ describe('Ask Revenact on Organizations', () => {
     await screen.findByRole('link', { name: 'Pizza Hut' });
     expect(rail()).not.toBeInTheDocument();
     await userEvent.click(within(screen.getByTestId('nav-actions')).getByRole('button', { name: 'Show Copilot' }));
-    const sheet = await screen.findByRole('dialog', { name: 'Ask Revenact' });
+    const sheet = await screen.findByRole('dialog', { name: 'Ask Alfred' });
     expect(sheet).toHaveAttribute('aria-modal', 'true');
     // The sheet is a visit, not a saved choice.
     expect(localStorage.getItem(ORGANIZATIONS_ASK_KEY)).toBeNull();

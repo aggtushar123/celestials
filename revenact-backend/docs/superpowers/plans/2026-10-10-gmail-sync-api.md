@@ -37,7 +37,7 @@ The spec leaves these open, or the code forced them. Each one is the owner's to 
     - `locally_changed_at` no longer freezes a Google message's flags. A PATCH still changes `is_read`, `is_starred` and `state` locally, and D1 writes nothing back (the outbox is D2). So a local change lasts until Gmail next reports a change to that message.
     - `muted` is never touched by sync.
     - Outlook and IMAP keep the `locally_changed_at` rule.
-12. **Labels in responses are user labels only**, resolved to `{id, name, color}`. System labels are already the folder and flags, and category labels are already the category. `id` is the Revenact `MailLabel` id, not Gmail's, because a label created here in D2 has no Gmail id until the outbox sends it.
+12. **Labels in responses are user labels only**, resolved to `{id, name, color}`. System labels are already the folder and flags, and category labels are already the category. `id` is the Alfred `MailLabel` id, not Gmail's, because a label created here in D2 has no Gmail id until the outbox sends it.
 13. **`GET mail/labels/` lists user labels only, without counts.** Unread counts per label and the `?label=` list filter come with the D2 sidebar. The GIN index on `label_ids` arrives with that filter.
 14. **`cc` is split out for new Gmail rows only.** Every provider merges To and Cc into `to` today. From D1, Gmail rows store `to` (To only), `cc` and `bcc`.
     - Outlook and IMAP rows, and Gmail rows stored before D1, keep the merged `to` and answer `cc: []`, `bcc: []`.
@@ -66,7 +66,7 @@ The spec leaves these open, or the code forced them. Each one is the owner's to 
 23. **The precedence of `paused_reason`** is `token_revoked`, then `workspace_off`, then `suspended`, then `no_seat`.
     - `suspended` covers four cases: the user is inactive, the membership is suspended or revoked, there is no live membership, or the organisation is suspended or archived.
     - `no_seat` is nearly unreachable: `billing.signals` gives every active membership a seat with `enforce=False`. It is kept for a seat released by hand.
-24. **A paused Google mailbox cannot send.** Compose, reply and draft send through it answer `409 MAILBOX_PAUSED`. Turning the pilot off must stop Revenact acting as the person in Gmail, not only reading.
+24. **A paused Google mailbox cannot send.** Compose, reply and draft send through it answer `409 MAILBOX_PAUSED`. Turning the pilot off must stop Alfred acting as the person in Gmail, not only reading.
 25. **Sync now is queued for Google.** `POST mail/sync/` on a Google connection sets `wake_at` and answers `202`. An import page can take tens of seconds, which is too long for a request, and an inline tick would race the loop's lease. Outlook and IMAP still sync inline and answer 200 with `filed`.
 26. **Push is off when not configured, and fails closed.**
     - Without `GMAIL_PUBSUB_TOPIC` the webhook answers `404`.
@@ -163,7 +163,7 @@ All four gates must pass. They are checked in this order, and the first failure 
 
 | # | Gate | `code` | Message |
 |---|---|---|---|
-| 1 | `organisation.gmail_two_way_enabled` | `GMAIL_NOT_ENABLED` | "Your workspace isn't enabled for Gmail yet: ask Revenact support." |
+| 1 | `organisation.gmail_two_way_enabled` | `GMAIL_NOT_ENABLED` | "Your workspace isn't enabled for Gmail yet: ask Alfred support." |
 | 2 | The person is active and has an `active` `OrganizationMembership` in `user.organisation` (`identity.context.active_membership`), and the organisation is `active` | `MEMBER_SUSPENDED` | "Your access to this workspace is suspended, so Gmail can't be connected." |
 | 3 | An open `SeatAssignment` (`released_at` null) for that membership | `NO_SEAT` | "You need a seat in this workspace to connect Gmail. Ask an admin." |
 | 4a | *(before OAuth)* The organisation has at least one `verified` domain | `NO_VERIFIED_DOMAIN` | "Your workspace has no verified domain yet, so no Google account can connect. An admin can verify one in Settings." |
@@ -173,9 +173,9 @@ The callback adds four more refusals:
 
 | `code` | When | Message |
 |---|---|---|
-| `SCOPES_MISSING` | The grant lacks `gmail.modify`, `gmail.send` or `gmail.compose` | "Revenact needs all the Gmail permissions on the consent screen. Connect again and leave them all ticked." |
-| `ADDRESS_IN_USE` | Another person has a live Google connection on this address | "This Google account is already connected by someone else in Revenact." |
-| `GOOGLE_DENIED` | Google redirected with `error=access_denied` | "Google didn't grant access. Either you cancelled, or this Google account isn't on Revenact's test-user list yet: ask Revenact support." |
+| `SCOPES_MISSING` | The grant lacks `gmail.modify`, `gmail.send` or `gmail.compose` | "Alfred needs all the Gmail permissions on the consent screen. Connect again and leave them all ticked." |
+| `ADDRESS_IN_USE` | Another person has a live Google connection on this address | "This Google account is already connected by someone else in Alfred." |
+| `GOOGLE_DENIED` | Google redirected with `error=access_denied` | "Google didn't grant access. Either you cancelled, or this Google account isn't on Alfred's test-user list yet: ask Alfred support." |
 | `BROWSER_MISMATCH` | The callback reached a browser without the connect's cookie (a forwarded link), for Google and Microsoft alike (decision 33) | "Finish connecting in the same browser you started from. If someone sent you a connect link, start from your own Integrations page instead." |
 
 The gates apply to `provider_key == "google"` only. Microsoft and IMAP connect as today.
@@ -198,7 +198,7 @@ It keeps `access_type=offline` and `prompt=consent`. `gmail.readonly` is no long
 **Refusals,** in the drafts error shape:
 
 ```json
-{"code": "GMAIL_NOT_ENABLED", "detail": "Your workspace isn't enabled for Gmail yet: ask Revenact support."}
+{"code": "GMAIL_NOT_ENABLED", "detail": "Your workspace isn't enabled for Gmail yet: ask Alfred support."}
 ```
 
 | Status | `code` |
@@ -483,7 +483,7 @@ These rules are applied at every store and every label change:
 | `history.list` 404 | Take `history_id` from `getProfile` **first**, then start a reconcile (`reconcile_started_at = now`, empty token). The current tick continues |
 | `429`, `5xx`, network, `403 rateLimitExceeded` / `userRateLimitExceeded` | Backoff: `consecutive_failures += 1`, `backoff_until = now + min(30 s × 2^(n−1), MAIL_BACKOFF_MAX_SECONDS)` (900), or `Retry-After` if longer. `error` holds the transient reason, `status` stays `connected` and the lease is released. Other mailboxes carry on |
 | Token refresh `400 invalid_grant` / `invalid_client`, or `401` after one refresh | `status = error`, `error = "Google access was revoked. Reconnect Google."`, `paused_reason = token_revoked`. Audited as `mailbox.paused {reason: "token_revoked"}`. Sync stops until a reconnect |
-| `403 insufficientPermissions` | `status = error`, `error = "Revenact is missing a Gmail permission. Reconnect Google."`, `paused_reason = token_revoked` |
+| `403 insufficientPermissions` | `status = error`, `error = "Alfred is missing a Gmail permission. Reconnect Google."`, `paused_reason = token_revoked` |
 | `messages.get` 404 (gone between list and get) | Skip that id |
 
 No log line or `error` text carries a subject, an address other than the mailbox's own, or a body.
@@ -722,7 +722,7 @@ The compose change ships as its own revenact-infra PR, merged with the D1 backen
   PATCH stays local-only (D2).
 - **Conversation (thread) view, the label sidebar and menu, `?label=` filtering, label unread counts, bulk actions and keyboard shortcuts** (D2).
 - **Attachment download or preview, and fetching the file from Gmail.** `MailAttachment.file` stays empty and `available` is `false`. The filed record's Files tab shows no mail attachments yet (D2).
-- **Drafts both ways:** Gmail drafts are listed read-only in Drafts as today, and Revenact and agent drafts stay Revenact-only (D3).
+- **Drafts both ways:** Gmail drafts are listed read-only in Drafts as today, and Alfred and agent drafts stay Alfred-only (D3).
 - **Sending changes** (D3):
   - `threadId`, `In-Reply-To` and `References` for Gmail;
   - Reply all and Forward;

@@ -105,7 +105,7 @@ class ManualTests(PlanFixture):
 
 
 class RuleTests(PlanFixture):
-    def test_a_rule_task_is_revenacts_and_tells_its_assignee(self):
+    def test_a_rule_task_is_alfreds_and_tells_its_assignee(self):
         rule = self.make_rule(actions=[TASK])
         [record] = load("customer", [self.pizza.pk])
         create_task(TASK, rule, record, "customer", today=self.today, made=set())
@@ -124,7 +124,7 @@ class RuleTests(PlanFixture):
             [
                 (
                     self.csm.pk,
-                    "Revenact assigned you “Call them” on Pizza Hut.",
+                    "Alfred assigned you “Call them” on Pizza Hut.",
                     f"/work/mine?task={task.pk}",
                 )
             ],

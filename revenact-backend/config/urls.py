@@ -1,5 +1,5 @@
 """
-URL configuration for the Revenact backend.
+URL configuration for the Alfred backend.
 
 Structure:
 - /admin/            Django admin
@@ -33,7 +33,7 @@ from services.customers.drafts_views import (
     DraftSendView,
 )
 from services.customers.slack_views import SlackConversationView
-from services.customers.task_views import TaskCommentView, TaskDetailView
+from services.customers.task_views import TaskAskAlfredView, TaskCommentView, TaskDetailView
 from services.customers.views import (
     AccountListView,
     AccountStatsView,
@@ -74,13 +74,17 @@ urlpatterns = [
     path("api/v1/", include("core.urls")),
     # `accounts` app, mounted at /auth/ to match the frontend's features/auth/.
     path("api/v1/auth/", include("services.accounts.urls")),
+    # The public waitlist on tryalfred.co: no sign-in, the site's own
+    # shared key instead (services/waitlist/views.py). Under /public/
+    # beside the survey and unsubscribe links, which work the same way.
+    path("api/v1/public/waitlist/", include("services.waitlist.urls")),
     # Sign-in with an external provider. Beside the password endpoints
     # rather than in place of them: both are live while AUTH_V2_ENABLED is
     # being rolled out (see services/identity/views.py).
     path("api/v1/auth/oauth/", include("services.identity.urls")),
     # Domains and access requests, scoped to the caller's own tenant.
     path("api/v1/identity/", include("services.identity.admin_urls")),
-    # Revenact's own staff administering every tenant: superuser + second factor.
+    # Alfred's own staff administering every tenant: superuser + second factor.
     path("api/v1/platform/", include("services.platform.urls")),
     # Seats, credits and plans, scoped to the caller's own tenant.
     path("api/v1/billing/", include("services.billing.urls")),
@@ -184,6 +188,10 @@ urlpatterns = [
     # isn't owned by one company, it's a tenant-wide automation.
     path("api/v1/scenarios/", include("services.scenarios.urls")),
     path("api/v1/segments/", include("services.segments.urls")),
+    # Health scoring (services/health): the per-tenant scorecards an admin
+    # configures, and the catalogue they are built from. Reads open to the
+    # workspace, writes behind `manage_health_rubric`.
+    path("api/v1/health/", include("services.health.urls")),
     path("api/v1/agents/", include("services.agents.urls")),
     # Rules (services/rules): "when → then" on the owner's own segments, run
     # nightly as the owner. The canvas above (`scenarios`) is unrelated.
@@ -217,6 +225,9 @@ urlpatterns = [
     path("api/v1/attributes/", include("services.attributes.urls")),
     path("api/v1/requests/", include("services.requests.urls")),
     path("api/v1/anomalies/", include("services.anomalies.urls")),
+    # The BigQuery warehouse's results brought home: per-organization churn
+    # predictions from each tenant's own model. See services/warehouse.
+    path("api/v1/churn-predictions/", include("services.warehouse.urls")),
     path("api/v1/translations/", include("services.translation.urls")),
     path("api/v1/mcp/", include("services.mcp.urls")),
     # The Organizations page's own endpoint (list, export, bulk). /customers/
@@ -234,6 +245,14 @@ urlpatterns = [
     path("api/v1/brain/", include("services.brain.urls")),
     # Work (services/work): Today, Team, the drill-down and the assignee picker.
     path("api/v1/work/", include("services.work.urls")),
+    # The phone and watch apps' own routes (services/mobile; spec 2026-11-29).
+    path("api/v1/mobile/", include("services.mobile.urls")),
+    # Spoken sessions: whether to offer the microphone (services/voice).
+    path("api/v1/voice/", include("services.voice.urls")),
+    # Alfred as an agent other agents call, for Gemini Enterprise (services/a2a).
+    path("api/v1/a2a/", include("services.a2a.urls")),
+    # The news scout: a second agent Alfred asks over A2A (services/scout).
+    path("api/v1/scout/", include("services.scout.urls")),
     path("api/v1/", include("services.knowledge.urls")),
     path("api/v1/", include("services.mail.urls")),
     # A person correcting the model's tags on one interaction. Lives with the
@@ -269,6 +288,7 @@ urlpatterns = [
     path("api/v1/tasks/", TaskListView.as_view(), name="task-list"),
     path("api/v1/tasks/<int:pk>/", TaskDetailView.as_view(), name="task-detail"),
     path("api/v1/tasks/<int:pk>/comments/", TaskCommentView.as_view(), name="task-comments"),
+    path("api/v1/tasks/<int:pk>/ask-alfred/", TaskAskAlfredView.as_view(), name="task-ask-alfred"),
     # Ticket rollups for the Ticket Overview dashboard. A stats-only
     # endpoint with no matching list — a flat "every ticket" list has
     # no consumer, and the dashboard only ever wants the aggregates.

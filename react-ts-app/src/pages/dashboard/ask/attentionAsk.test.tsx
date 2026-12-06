@@ -39,9 +39,9 @@ describe('"Why?" on an attention row', () => {
   it('opens a collapsed rail and asks at once, about that item', async () => {
     const { spy } = stubCopilot();
     renderDashboard('/dashboard/overview?owner=2', () => <AttentionList items={items} currency="USD" loading={false} error={false} />, 1100);
-    expect(screen.queryByRole('complementary', { name: 'Ask Revenact' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('complementary', { name: 'Ask Alfred' })).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Ask why Uber is on my list' }));
-    expect(screen.getByRole('complementary', { name: 'Ask Revenact' })).toBeInTheDocument();
+    expect(screen.getByRole('complementary', { name: 'Ask Alfred' })).toBeInTheDocument();
     expect(await screen.findByText('Answer to: Why is this on my list?')).toBeInTheDocument();
     expect(postedBodies(spy)).toEqual([
       {
@@ -69,7 +69,7 @@ describe('"Why?" on an attention row', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Ask directly' }));
     expect(postedBodies(spy)).toHaveLength(1);
     expect(screen.getByRole('button', { name: 'Remove focus' })).toBeInTheDocument();
-    expect(screen.getByPlaceholderText('Ask Revenact')).toHaveValue('Why are these at risk?');
+    expect(screen.getByPlaceholderText('Ask Alfred')).toHaveValue('Why are these at risk?');
     release();
     expect(await screen.findByText('Answer to: Why is this on my list?')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Ask why Lyft is on my list' })).not.toHaveAttribute('aria-disabled');

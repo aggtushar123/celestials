@@ -1,4 +1,4 @@
-"""The Google scopes Revenact asks for, and what they allow.
+"""The Google scopes Alfred asks for, and what they allow.
 
 `gmail.modify` reads and changes mail but cannot delete it permanently
 (no `https://mail.google.com/`); with `gmail.send` and `gmail.compose` it is

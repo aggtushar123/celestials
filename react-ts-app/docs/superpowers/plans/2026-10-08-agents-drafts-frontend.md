@@ -66,7 +66,7 @@ These are open with the backend. The plan takes the reading in brackets and neve
 - **Focus:** a page landing focuses its heading; a finished write moves focus to the status line that says what happened; a refusal moves focus to its alert; a field error focuses its field.
 - **No em dash (`—`)** in anything this plan writes under `components/agents`, `features/agents`, `components/work`, `pages/work`, `features/work`, `components/brain`, `features/brain`, `components/plans`, `pages/plans`, `features/plans`, `pages/communications`, `features/communications` or `src/e2e/agents.test.tsx`, comments and tests included; use a colon or a full stop. Older lines that already have one (for example in `features/brain/*` or `communicationsSlice.ts`) are left alone. The agents suite checks every new agents file, tests included.
 - **Copy:** sentence case; warnings are `text-ink` with a Lucide icon, never amber text.
-- **Out of scope:** the backend; syncing drafts into a provider's Drafts folder; sending ticket replies from Revenact; delivery 3 builder kinds; Copilot session decisions (their `proposals` shape is unchanged); the spec §2 amendment (the controller does it).
+- **Out of scope:** the backend; syncing drafts into a provider's Drafts folder; sending ticket replies from Alfred; delivery 3 builder kinds; Copilot session decisions (their `proposals` shape is unchanged); the spec §2 amendment (the controller does it).
 
 ## Decisions (where the spec or the contract leaves a choice)
 
@@ -77,7 +77,7 @@ These are open with the backend. The plan takes the reading in brackets and neve
 2. **To is text, not a field** (contract question 4). Subject (email) and Reply are the editable fields.
 3. **Primaries.** Email: Send (`PRIMARY`, the form's submit). Ticket: "Copy and open in <source_name>" (`PRIMARY`), because copying into the source system is the step the person takes; Mark as sent is a `BUTTON`. Save is a `BUTTON` (disabled until something changed); Discard is `QUIET` and asks first (`ConfirmDialog`, danger).
 4. **Send and Mark as sent carry edits.** Send posts only the changed fields (`{body}` and or `{subject}`), which the server saves first. Mark as sent saves an edited reply (`PATCH`) before `mark-sent/`, so the record holds what was posted.
-5. **Copy and open.** The clipboard write starts inside the click, then the source's `external_url` opens in a new tab (`noopener,noreferrer`). With no `external_url` or `source_name` (a ticket raised in Revenact) the button reads "Copy the reply" and opens nothing. A failed copy says "Could not copy the reply. Select it and copy it yourself."
+5. **Copy and open.** The clipboard write starts inside the click, then the source's `external_url` opens in a new tab (`noopener,noreferrer`). With no `external_url` or `source_name` (a ticket raised in Alfred) the button reads "Copy the reply" and opens nothing. A failed copy says "Could not copy the reply. Select it and copy it yourself."
 6. **Focus after a write.** `DraftPanel` keeps one always-mounted `role="status"` line under Back:
    - Send and Mark as sent: the draft re-renders read-only ("Sent on 8 Oct 2026 by Alice.") and the status line says "Sent to Ann Lee <ann@x.com>." or "Marked as sent.", and takes focus.
    - Discard: the panel body goes, the status line says "Discarded the draft." and takes focus; Back to the inbox stays below it.
@@ -778,7 +778,7 @@ Create `src/features/agents/draftTypes.ts`:
 
 ```ts
 // Reply drafts (Agents delivery 2 contract, "Reply drafts:
-// /communications/drafts/"). A draft is a Revenact row: no provider holds
+// /communications/drafts/"). A draft is an Alfred row: no provider holds
 // it. No em dash.
 import type { PersonRef } from '../work/workTypes';
 import type { ActionRecord, AgentKind } from './agentTypes';
@@ -800,7 +800,7 @@ export interface TicketDraftSource {
   id: number;
   number: string;
   title: string;
-  /** Null, with `source_name`, for a ticket raised in Revenact. */
+  /** Null, with `source_name`, for a ticket raised in Alfred. */
   external_url: string | null;
   source_name: string | null;
 }
@@ -1314,7 +1314,7 @@ export const DRAFTS = {
   SEND_FAILED: 'Could not send this draft. Try again.',
   MARK_FAILED: 'Could not mark this draft as sent. Try again.',
   DISCARD_FAILED: 'Could not discard this draft. Try again.',
-  TICKET_HINT: 'Ticket replies are not sent from Revenact: copy it into the ticket, then mark it as sent.',
+  TICKET_HINT: 'Ticket replies are not sent from Alfred: copy it into the ticket, then mark it as sent.',
   CONNECT: 'Open Connections',
   EDITED: 'Edited',
   LIST_TITLE: 'From your agents',
@@ -1567,14 +1567,14 @@ describe('DraftForm: a ticket draft (Decisions 3 to 5)', () => {
     const { onAnswer } = mount(DRAFT_TICKET);
     expect(screen.queryByRole('textbox', { name: 'Subject' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Send' })).toBeNull();
-    expect(screen.getByText('Ticket replies are not sent from Revenact: copy it into the ticket, then mark it as sent.')).toBeInTheDocument();
+    expect(screen.getByText('Ticket replies are not sent from Alfred: copy it into the ticket, then mark it as sent.')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Copy and open in Zendesk' }));
     await waitFor(() => expect(onAnswer).toHaveBeenCalledWith(DRAFT_TICKET, 'Copied the reply.', false));
     await expect(navigator.clipboard.readText()).resolves.toBe(DRAFT_TICKET.body);
     expect(open).toHaveBeenCalledWith('https://acme.zendesk.com/agent/tickets/1042', '_blank', 'noopener,noreferrer');
   });
 
-  it('copies without opening anything for a ticket raised in Revenact', async () => {
+  it('copies without opening anything for a ticket raised in Alfred', async () => {
     const user = userEvent.setup();
     stubDrafts();
     const open = vi.spyOn(window, 'open').mockReturnValue(null);
@@ -2630,7 +2630,7 @@ In `src/pages/communications/MailboxView.tsx`:
               {folder === 'inbox' && !unread && !priority ? <CategoriesBlock blocks={summary?.categories ?? []} active={category} onPick={(c) => dispatch(toggleMailCategory(c))} /> : null}
               {folder === 'drafts' ? (
                 <>
-                  {/* Agents delivery 2: Revenact's own drafts first, then the provider's. */}
+                  {/* Agents delivery 2: Alfred's own drafts first, then the provider's. */}
                   <AgentDraftsList />
                   <h2 className="mb-2 text-[13px] font-semibold text-ink">{DRAFTS.MAILBOX_TITLE}</h2>
                 </>
@@ -3870,7 +3870,7 @@ docs/superpowers/plans/2026-10-08-agents-drafts-api.md`. Components in
   dimmed until something changed; Discard asks first. `NO_MAILBOX` adds
   "Open Connections".
 - **Ticket form.** Reply only, with "Ticket replies are not sent from
-  Revenact: copy it into the ticket, then mark it as sent." "Copy and open
+  Alfred: copy it into the ticket, then mark it as sent." "Copy and open
   in Zendesk" (the primary) copies the reply and opens the ticket; with no
   source it is "Copy the reply". Mark as sent saves an edited reply first.
 - **Status.** One always-mounted status line under Back: "Sent to …" or

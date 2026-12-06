@@ -4,7 +4,7 @@ import { z } from 'zod/v4';
 import { AlertCircle, ArrowLeft } from 'lucide-react';
 import { useAppDispatch } from '../../hooks';
 import { requestPasswordReset } from '../../features/auth/authSlice';
-import { RevenactMark } from '../../components/shared/RevenactMark';
+import { AlfredMark } from '../../components/shared/AlfredMark';
 import './Login.css';
 
 const emailSchema = z.email('Please enter a valid email address');
@@ -50,7 +50,7 @@ export function ForgotPassword() {
   return (
     <div className="auth-page">
       <main className="auth-card">
-        <RevenactMark size="lg" className="mb-5" />
+        <AlfredMark size="lg" className="mb-5" />
         <div className="login-form-wrapper">
           {submitted ? (
             <>

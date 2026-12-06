@@ -82,7 +82,7 @@ class McpView(APIView):
                         "capabilities": {"tools": {"listChanged": False}},
                         "serverInfo": SERVER,
                         "instructions": (
-                            "Revenact's own data, read as the person whose token you hold. "
+                            "Alfred's own data, read as the person whose token you hold. "
                             "Every answer is limited to what they may see in the app."
                         ),
                     },

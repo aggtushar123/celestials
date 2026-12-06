@@ -378,7 +378,7 @@ export const answeredText = (title: string): string => sentence(`Answered: ${tit
 export const BRIEF = {
   NEEDS_YOU: 'Needs you',
   DUE_TODAY: 'Due today',
-  DONE: 'Done with Revenact',
+  DONE: 'Done with Alfred',
   /** A figure that could not be read (written as an escape: the Work folders hold no em dash). */
   NO_FIGURE: '\u2014',
   READY: 'Ready to run',
@@ -386,7 +386,7 @@ export const BRIEF = {
   REVIEW_RUN: 'Review & run',
   TODOS: 'Your to-dos',
   NO_TODOS: 'Nothing on your list.',
-  CLEAR: "You're clear. Revenact will put new work here as it comes in.",
+  CLEAR: "You're clear. Alfred will put new work here as it comes in.",
   STEPS: 'Steps',
   NIGHTLY: 'Nightly review',
   SLACK_MESSAGE: 'Slack message',
@@ -411,16 +411,16 @@ export function briefCounts(feed: FeedPayload): { plans: number; waiting: number
   };
 }
 
-/** "Revenact prepared 4 plans of action · 2 wait on you · 3 due today", zero parts left out. */
+/** "Alfred prepared 4 plans of action · 2 wait on you · 3 due today", zero parts left out. */
 export function briefSummary(feed: FeedPayload): string {
   const { plans, waiting, overdue, today } = briefCounts(feed);
   const due = overdue + today;
   const parts: string[] = [];
-  if (plans > 0) parts.push(`Revenact prepared ${plans} ${plans === 1 ? 'plan' : 'plans'} of action`);
+  if (plans > 0) parts.push(`Alfred prepared ${plans} ${plans === 1 ? 'plan' : 'plans'} of action`);
   if (waiting > 0) parts.push(`${waiting} ${waiting === 1 ? 'waits' : 'wait'} on you`);
   if (due > 0) parts.push(`${due} due today`);
   const suggested = groupIn(feed, 'suggested').count;
-  if (parts.length === 0 && suggested > 0) return `Nothing waits on you · Revenact has ${suggested} ${suggested === 1 ? 'suggestion' : 'suggestions'} to look at`;
+  if (parts.length === 0 && suggested > 0) return `Nothing waits on you · Alfred has ${suggested} ${suggested === 1 ? 'suggestion' : 'suggestions'} to look at`;
   if (suggested > 0) parts.push(`${suggested} ${suggested === 1 ? 'suggestion' : 'suggestions'}`);
   return parts.length ? parts.join(' · ') : BRIEF.CLEAR;
 }
@@ -429,7 +429,7 @@ export const overdueCountText = (n: number): string => `${n} overdue`;
 export const showAllCountText = (n: number): string => `Show all ${n}`;
 
 /** Where a bundle came from, in a word or two: the nightly review, a Slack message, a meeting, or the thread's channel. */
-export function bundleSourceText(source: { kind: 'nightly' | 'thread' | 'slack_message' | 'meeting'; label: string }): string {
+export function bundleSourceText(source: { kind: 'nightly' | 'thread' | 'slack_message' | 'meeting' | 'task'; label: string }): string {
   if (source.kind === 'nightly') return BRIEF.NIGHTLY;
   if (source.kind === 'slack_message') return BRIEF.SLACK_MESSAGE;
   if (source.kind === 'meeting') return BRIEF.MEETING;
@@ -441,7 +441,7 @@ export function stepChain(labels: readonly string[], cap = 5): { shown: string[]
   return { shown: labels.slice(0, cap), more: Math.max(0, labels.length - cap) };
 }
 
-/** "Sent to Tushar Aggarwal" / "Sent to Tushar and Jesh" / "Sent to A, B and C" (Send to Revenact handover, 2026-10-18). */
+/** "Sent to Tushar Aggarwal" / "Sent to Tushar and Jesh" / "Sent to A, B and C" (Send to Alfred handover, 2026-10-18). */
 export function handedToText(names: string[]): string {
   if (names.length <= 1) return `Sent to ${names[0] ?? ''}`.trim();
   return `Sent to ${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;

@@ -257,7 +257,7 @@ export function TwoFactorSection({ enrolled, isStaff }: { enrolled: boolean; isS
         </h2>
         <p className="text-[12px] text-[var(--rv-text-muted)] mt-0.5">
           {isStaff
-            ? 'Required for the Revenact platform portal. A code from your authenticator app at every sign-in.'
+            ? 'Required for the Alfred platform portal. A code from your authenticator app at every sign-in.'
             : 'A code from your authenticator app at every sign-in, on top of your password.'}
         </p>
       </div>

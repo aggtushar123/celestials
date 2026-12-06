@@ -1,4 +1,4 @@
-"""Send to Revenact (Connections spec §3, option A): Slack's signed
+"""Send to Alfred (Connections spec §3, option A): Slack's signed
 interactivity request makes one suggestion in the clicker's own Work and
 nowhere else. Slack and the model are fakes; nothing leaves the process."""
 
@@ -222,7 +222,7 @@ class InteractivityRouteTests(OutsideFixture):
         self.assertFalse(SlackSuggestion.objects.exists())
         self.assertEqual(
             self.replies,
-            [(HOOK, "Link your Slack account in Revenact (Settings › Connections) first.")],
+            [(HOOK, "Link your Slack account in Alfred (Settings › Connections) first.")],
         )
         self.assertFalse(AuditEvent.objects.filter(action="slack.message_sent_to_work").exists())
 

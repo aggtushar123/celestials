@@ -273,7 +273,7 @@ def _visible_action(request, pk):
 
 def _already(action):
     who = action.undone_by if action.status == "undone" else action.decided_by
-    name = who.name if who is not None else "Revenact"
+    name = who.name if who is not None else "Alfred"
     return _code(
         "ALREADY_DECIDED",
         f"{name} already {VERB.get(action.status, action.status)} this.",

@@ -6,6 +6,7 @@ import { HEALTH_LABEL } from '../../../features/organizations/portfolioLabels';
 import type { PortfolioRow, PortfolioRowBase } from '../../../features/organizations/portfolioTypes';
 import { PulseDots, RenewalBar, TrendLine, renewalText } from '../portfolio/rowParts';
 import { NO_VALUE, Tile, tileRow } from '../../ui';
+import { ChurnModelReadout } from './ChurnModelReadout';
 import { HealthBreakdown } from './HealthBreakdown';
 
 /** Every tile's one child row, one fixed height (the trend line's 20px), so
@@ -109,11 +110,16 @@ export function HeaderTiles({
   customer,
   customerError,
   onJump,
+  canEditRubric = false,
 }: {
   row: PortfolioRow;
   customer: Customer | null;
   customerError: string | null;
   onJump: (panel: PanelKey) => void;
+  /** Passed down so the breakdown's scorecard line can be a link (FD-8).
+   *  Threaded from the page rather than read here, so this stays a component
+   *  that renders what it is given. */
+  canEditRubric?: boolean;
 }) {
   const commercial = row.details.commercial;
   const arr = commercial.arr_billed_at_account == null ? '—' : formatCompactMoney(commercial.arr_billed_at_account, commercial.currency);
@@ -124,7 +130,11 @@ export function HeaderTiles({
       arrNote={`Billed at account, in ${commercial.currency}`}
       renewalPanel="contract"
       breakdownWord="breakdown"
-      breakdown={(id) => <HealthBreakdown id={id} customer={customer} error={customerError} />}
+      breakdown={(id) => (
+        <HealthBreakdown id={id} customer={customer} error={customerError} canEditRubric={canEditRubric}>
+          {customer ? <ChurnModelReadout customerId={customer.id} /> : null}
+        </HealthBreakdown>
+      )}
       onJump={onJump}
     />
   );

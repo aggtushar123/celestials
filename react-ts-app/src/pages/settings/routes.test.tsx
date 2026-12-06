@@ -85,9 +85,22 @@ describe('settings routes (settings spec 2026-10-06 §1)', () => {
     ['/account-settings/skills', '/settings/skills'],
     ['/account-settings/about', '/settings/about'],
     ['/account-settings/anything-else', '/settings/account'],
+    // Health scoring is a tab parent with one child so delivery 2 adds
+    // Accounts as a sibling rather than restructuring the page.
+    ['/settings/health', '/settings/health/organizations'],
   ])('%s lands on %s', (from, to) => {
     expect(renderAt(from)).toBe(to);
   });
+
+  it.each(['/settings/health', '/settings/health/organizations'])(
+    '%s is open to a member without manage_health_rubric: reads are not gated (HRA-2)',
+    (url) => {
+      // The page is deliberately reachable read-only. A CSM has to be able to
+      // see why a customer scores what it does; the writes inside are gated,
+      // and HealthScoringPage.test.tsx asserts they are absent.
+      expect(renderAt(url, 'csm')).toBe('/settings/health/organizations');
+    },
+  );
 
   it.each(['/settings/people', '/settings/ai/skills', '/settings/ai/usage', '/settings/ai/feedback', '/settings/ai-skills', '/users'])(
     '%s keeps its guard: a member without the capability is sent home to /work',

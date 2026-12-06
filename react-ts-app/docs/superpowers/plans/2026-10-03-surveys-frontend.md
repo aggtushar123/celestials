@@ -41,7 +41,7 @@ Quoted text is verbatim from the spec or the backend plan.
 - **Sends tab (spec §2.1).** "rows (not a table) of name, type chip, segment, sent date, and "31 of 42 answered · 74%" in DM Mono; drafts marked Draft. **New survey** opens the modal (`/surveys/new`, a child route as the segment builder). Empty state explains a survey and offers New survey." "**Logged scores**: today's page unchanged (Log Survey, charts, list)."
 - **Send page (spec §2.3).** "Header (name, type, segment, sent date, sender; for the owner, Edit opens the modal with only the name and sharing editable, as the server allows); tiles (sent, answered, response rate, the figure, the bands); **Answers** (person, organisation, score chip, comment, date, newest first; All / Detractors / With comments) with "N more answers from people you can't open"; **Not answered** (collapsed; expiry; failed with reason)."
 - **Answers paging (backend Decision 20).** 50 a page, newest first, an opaque `next_cursor` (never parsed); an unknown filter reads as `all`. `/pending/` is unpaginated and never returns an email address.
-- **Hosted form (spec §2.4).** "A route outside the app frame and outside the signed-in guard in `App.tsx` (it never reads the session): Revenact mark, the question with the organisation's name, the score buttons in one row (44px targets, wrapping on phones; NPS labelled "Not likely" … "Very likely"), "Anything to add?" (optional), Submit. Then "Thanks, your answer was recorded." The expired page reads the same for every bad link. Light mode only; tokens only."
+- **Hosted form (spec §2.4).** "A route outside the app frame and outside the signed-in guard in `App.tsx` (it never reads the session): Alfred mark, the question with the organisation's name, the score buttons in one row (44px targets, wrapping on phones; NPS labelled "Not likely" … "Very likely"), "Anything to add?" (optional), Submit. Then "Thanks, your answer was recorded." The expired page reads the same for every bad link. Light mode only; tokens only."
 - **Public link (backend).** `GET` returns `{survey_type, question, intro, organisation_name}`; `POST {score, comment?}` returns 204; every bad link, and a second answer, is "`404 {"detail": "This link has expired."}`"; a bad score is `400 {"score": ["Choose a score from 0 to 10."]}` (or `1 to 5`, `1 to 7`); throttled at 30 requests a minute per IP (429).
 - **From a segment (spec §2.5).** "A segment's page gets **Survey these** beside Export; it opens the New survey modal with that segment chosen (owner only, as the send needs their segment)."
 - **Privacy (spec §3).** "The audience is resolved on the server from the owner's own view, at preview and again at send." "Answers are read through the viewer's visibility; the rest are a count." "The public link reveals the organisation's name and the question only." "The comment is stored and shown as plain text (React escapes; the email is plain text)." So: never `dangerouslySetInnerHTML`; `counts` (owner only, `null` otherwise) render only when present; a `segment.id` of `null` is never linked.
@@ -1856,7 +1856,7 @@ Spec §2.4, §3 ("The public link reveals the organisation's name and the questi
 - Test: `src/lib/theme.test.ts`, `src/pages/surveys/HostedForm.test.tsx`
 
 **Interfaces:**
-- Consumes: `fetchPublicSurvey`, `answerPublicSurvey` (Task 2); `answerErrors`, `THROTTLED`, `AnswerErrors` (Task 3); `COMMENT_MAX`, `LINK_DAYS`, `SCALES` (Task 1); `ScaleButtons` (Task 4); `RevenactMark` (`components/shared/RevenactMark`); `stubSurveys`, `requestsOf`, `LIVE_TOKEN` (Task 2).
+- Consumes: `fetchPublicSurvey`, `answerPublicSurvey` (Task 2); `answerErrors`, `THROTTLED`, `AnswerErrors` (Task 3); `COMMENT_MAX`, `LINK_DAYS`, `SCALES` (Task 1); `ScaleButtons` (Task 4); `AlfredMark` (`components/shared/AlfredMark`); `stubSurveys`, `requestsOf`, `LIVE_TOKEN` (Task 2).
 - Produces:
   - `themeIsDark(theme: 'light' | 'dark' | 'system', prefersDark: boolean, pathname: string): boolean`, `LIGHT_ONLY` (`/^\/s\//`);
   - `HostedForm()` (route element for `/s/:token`);
@@ -2045,7 +2045,7 @@ export function themeIsDark(theme: ThemeSetting, prefersDark: boolean, pathname:
 import { useEffect, useId, useState, type FormEvent, type ReactNode } from 'react';
 import { useParams } from 'react-router-dom';
 import { FOCUS, MONO, PRIMARY, QUIET } from '../../components/organizations/portfolio/styles';
-import { RevenactMark } from '../../components/shared/RevenactMark';
+import { AlfredMark } from '../../components/shared/AlfredMark';
 import { ScaleButtons } from '../../components/surveys/ScaleButtons';
 import { ApiError } from '../../lib/apiClient';
 import { COMMENT_MAX, LINK_DAYS, SCALES } from '../../features/surveys/questions';
@@ -2094,7 +2094,7 @@ export function HostedForm() {
   return (
     <main className="flex min-h-[100dvh] w-full justify-center bg-base px-4 py-10 text-ink">
       <div className="flex w-full max-w-xl flex-col gap-6">
-        <RevenactMark withWordmark size="sm" />
+        <AlfredMark withWordmark size="sm" />
         <div className="rounded-xl border border-line bg-surface p-5 sm:p-6">
           {view.status === 'loading' ? (
             <div role="status" aria-label="Loading the survey" className="flex flex-col gap-3">
@@ -2991,7 +2991,7 @@ Spec §2.2 ("a preview of the email and of the hosted form as the customer will 
 - Test: `src/components/surveys/SurveyPreview.test.tsx`
 
 **Interfaces:**
-- Consumes: `questionFor`, `LINK_DAYS` (Task 1); `ScaleButtons` (Task 4); `RevenactMark`; `MONO`.
+- Consumes: `questionFor`, `LINK_DAYS` (Task 1); `ScaleButtons` (Task 4); `AlfredMark`; `MONO`.
 - Produces: `SurveyPreview({ type: SurveyType; subject: string; intro: string; workspace: string })`: a region "Preview" holding the regions "The email" and "The form".
 
 The email's body is the backend's, line for line: the intro (if any), the question, "Answer here, it takes a few seconds:", the link, "The link works for 14 days and takes one answer."
@@ -3054,7 +3054,7 @@ import { useId } from 'react';
 import { LINK_DAYS, questionFor } from '../../features/surveys/questions';
 import type { SurveyType } from '../../features/surveys/surveyTypes';
 import { MONO } from '../organizations/portfolio/styles';
-import { RevenactMark } from '../shared/RevenactMark';
+import { AlfredMark } from '../shared/AlfredMark';
 import { ScaleButtons } from './ScaleButtons';
 
 const LABEL = 'text-[11px] font-semibold uppercase tracking-wider text-ink-muted';
@@ -3098,7 +3098,7 @@ export function SurveyPreview({ type, subject, intro, workspace }: { type: Surve
         <h3 id={formId} className={LABEL}>
           The form
         </h3>
-        <RevenactMark size="sm" />
+        <AlfredMark size="sm" />
         <p className="text-[15px] font-semibold text-ink">{question}</p>
         <ScaleButtons type={type} value={null} preview />
         <p className="text-[13px] text-ink-muted">Anything to add? (optional)</p>

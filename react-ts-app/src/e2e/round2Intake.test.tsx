@@ -65,7 +65,7 @@ describe('Agent bundles round 2 D3: wider intake', () => {
     const slack = screen.getByText(ITEM_SLACK.title).closest('li') as HTMLElement;
     await userEvent.click(within(slack).getByRole('button', { name: 'Dismiss' }));
     const confirm = await screen.findByRole('dialog', { name: 'Dismiss this message?' });
-    expect(within(confirm).getByText("It leaves this list and its text is deleted now. Revenact won't list it again.")).toBeInTheDocument();
+    expect(within(confirm).getByText("It leaves this list and its text is deleted now. Alfred won't list it again.")).toBeInTheDocument();
     await userEvent.click(within(confirm).getByRole('button', { name: 'Dismiss' }));
     expect(await screen.findByText('Dismissed.')).toBeInTheDocument();
     await waitFor(() => expect(screen.queryByRole('heading', { name: /^Needs a customer/ })).toBeNull());

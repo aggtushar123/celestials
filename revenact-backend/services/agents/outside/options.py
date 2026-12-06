@@ -1,7 +1,7 @@
 """The live pick lists (agent bundles D3 contract §5.2, D3-8): Jira's
 projects, issue types, priorities and assignable people, read through
-Revenact for a person who may run the step; Slack's channels are the Slack
-connectors Revenact reads (D3-4) and, with `live`, the channels its bot is
+Alfred for a person who may run the step; Slack's channels are the Slack
+connectors Alfred reads (D3-4) and, with `live`, the channels its bot is
 in (round 2 D2 contract §4.1)."""
 
 import re

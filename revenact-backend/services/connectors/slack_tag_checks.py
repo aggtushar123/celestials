@@ -1,7 +1,7 @@
 """Channel tag to-dos (owner, 2026-10-18): a message in a synced Slack
 channel that tags colleagues and asks them to do something ("@Tushar can
 you check the most recent grievance from Spotify?") hands it to each tagged
-colleague, exactly as "Send to Revenact" would, without anyone clicking: a
+colleague, exactly as "Send to Alfred" would, without anyone clicking: a
 to-do from the message's author and their own copy whose agent plan is
 theirs (slack_handover.deliver, the one function both paths share).
 
@@ -146,7 +146,7 @@ def _gated(row):
 
 
 def _values(row, message, text):
-    """The handed copy's fields (SlackSuggestion's), as Send to Revenact
+    """The handed copy's fields (SlackSuggestion's), as Send to Alfred
     fills them, without its drafts' model call: the to-do is the summary."""
     conversation = row.conversation
     customer, account = conversation.customer, conversation.account

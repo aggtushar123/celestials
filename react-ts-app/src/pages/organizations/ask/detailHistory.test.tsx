@@ -8,7 +8,7 @@ import { stubOrganizationPageAsk } from './testOrganizationsAsk';
 // Integration tier: History on an organisation's page (spec §3). The tag is
 // the server's label; restoring opens /organizations/{id}?account=….
 const where = () => screen.getByTestId('where').textContent;
-const log = () => screen.getByRole('log', { name: 'Ask Revenact messages' });
+const log = () => screen.getByRole('log', { name: 'Ask Alfred messages' });
 
 const emeaOrigin = { surface: 'organizations', view: 'detail', organization: 7, account: 31, label: 'Pizza Hut · EMEA' };
 const wholeOrigin = { surface: 'organizations', view: 'detail', organization: 7, account: null, label: 'Pizza Hut' };

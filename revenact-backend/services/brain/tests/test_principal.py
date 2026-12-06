@@ -101,7 +101,7 @@ class MeFollowsTheReadersRecordRulesTests(BrainFixture):
         # counts neither his private mail nor Dana's...
         stats = activity_tracking.build_stats(resolve(self.mona, "team").actor, {})
         self.assertEqual({row["key"]: row["count"] for row in stats["sources"]}["emails"], 0)
-        # ...until Carl adds his to Revenact.
+        # ...until Carl adds his to Alfred.
         Email.objects.filter(mailbox_owner=self.csm).update(shared_at=timezone.now())
         stats = activity_tracking.build_stats(resolve(self.mona, "team").actor, {})
         self.assertEqual({row["key"]: row["count"] for row in stats["sources"]}["emails"], 1)

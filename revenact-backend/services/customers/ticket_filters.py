@@ -1,7 +1,7 @@
 """The Ticket Overview's filtered set.
 
 Shared by `/tickets/stats/` (`TicketStatsView`) and the dashboard's Ask
-Revenact digest (`services.copilot.dashboard_figures`), so the assistant and
+Alfred digest (`services.copilot.dashboard_figures`), so the assistant and
 the screen can never count different tickets.
 """
 

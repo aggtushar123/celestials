@@ -173,6 +173,13 @@ def no_account_note(payload):
     return f"{first} has no account in Jira, so the issue is unassigned. Their to-do is in Work."
 
 
+def unassigned_note(payload):
+    """GD-20: the made issue's note when its member has no Jira account."""
+    name = assignee_name(payload)
+    first = name.split()[0] if name and name != "the assignee" else "They"
+    return f"{first} has no account in Jira, so the issue is unassigned."
+
+
 def _as(connector, reader):
     """Where it acts and as whom, for `reader` (round 2 D2 contract §3.4)."""
     if connector is None:
@@ -242,11 +249,11 @@ class _Text(serializers.Serializer):
 
 def _runners(action, runner, key):
     """False only when Jira lists the runner's projects and `key` is not one
-    (Jira that can't say now leaves the run to answer)."""
+    (Jira that can't say now, or a token due a refresh, leaves the run to answer)."""
     connector = gates.connector_of(action)
     if connector is None or runner is None:
         return True
-    seat = jira_projects.seat_of(connector, runner)
+    seat = jira_projects.preview_seat(connector, runner)
     return seat is None or jira_projects.known(connector, seat, key) is not False
 
 
@@ -255,7 +262,10 @@ def edit(action, fields, runner):
     if "project" in fields:
         value = fields["project"]
         ok = isinstance(value, str) and PROJECT.match(value)
-        if not ok or not _runners(action, runner, value):
+        payload = action.payload if isinstance(action.payload, dict) else {}
+        # The step's own project again isn't asked of Jira.
+        same = ok and value == payload.get("project")
+        if not ok or not (same or _runners(action, runner, value)):
             errors["project"] = [CHOOSE_PROJECT]
         else:
             clean["project"] = value
@@ -334,7 +344,7 @@ def _fields(tool, connector, payload, project, actor, label, seat):
         "issuetype": {"id": type_id},
         "summary": payload["summary"],
         # D3-5: Jira readers see who ran it; SE4-8: and the thread it came from.
-        "description": adf(_described(payload), f"Created by {actor.name} from Revenact."),
+        "description": adf(_described(payload), f"Created by {actor.name} from Alfred."),
         "labels": [label],
     }
     priority = payload.get("priority") or {}
@@ -449,8 +459,17 @@ def apply(action, actor, **_):
         )
         if found is not None:
             return _done(action, actor, tool, connector, found, attempt, seat, as_)
+    unassigned = None
     try:
-        fields = _fields(tool, connector, payload, project, actor, label, seat)
+        try:
+            fields = _fields(tool, connector, payload, project, actor, label, seat)
+        except NoJiraAccount:
+            if not payload.get("unassigned_if_missing"):
+                raise
+            # GD-20: a planned issue for a member with no Jira account is made unassigned
+            bare = {**payload, "assignee": None, "assignee_member_id": None}
+            fields = _fields(tool, connector, bare, project, actor, label, seat)
+            unassigned = unassigned_note(payload)
     except tools.Refused as exc:
         raise StepFailed(exc.sentence, result=attempt) from None
     try:
@@ -475,7 +494,10 @@ def apply(action, actor, **_):
         returned=issue.key,
         as_=as_,
     )
-    return _done(action, actor, tool, connector, issue, attempt, seat, as_)
+    after, result = _done(action, actor, tool, connector, issue, attempt, seat, as_)
+    if unassigned:
+        result = {**result, "note": unassigned}
+    return after, result
 
 
 def undo_created(action, actor):

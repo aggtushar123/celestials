@@ -22,6 +22,12 @@ class Capability(models.TextChoices):
     MANAGE_CUSTOM_OBJECTS = "manage_custom_objects", "Manage custom objects"
     MANAGE_INTEGRATIONS = "manage_integrations", "Manage integrations & webhooks"
     MANAGE_FX_RATES = "manage_fx_rates", "Manage exchange rates"
+    # Its own key rather than a reuse of MANAGE_ORG_SETTINGS: the person who
+    # decides what a health score is made of is usually the one who owns the
+    # book, not the one who manages currency and billing. The gating lands in
+    # the same branch (services/health/views.py), so this is never an
+    # unenforced key in main — see this module's docstring.
+    MANAGE_HEALTH_RUBRIC = "manage_health_rubric", "Manage health scoring"
     # Unlike the five above, this one widens a result set rather than
     # opening an endpoint: every customer/account view stays reachable
     # by everyone, and what changes is how much comes back. See

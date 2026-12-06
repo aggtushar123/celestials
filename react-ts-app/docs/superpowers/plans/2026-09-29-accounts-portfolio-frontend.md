@@ -3630,7 +3630,7 @@ export function stubAccountsPortfolio(stub: AccountsStub = {}) {
         ok: true,
         status: 200,
         json: async () => null,
-        blob: async () => new Blob(['Account,Revenact ID\nPizza EMEA,12\n'], { type: 'text/csv' }),
+        blob: async () => new Blob(['Account,Alfred ID\nPizza EMEA,12\n'], { type: 'text/csv' }),
       };
     }
     if (path === '/accounts/bulk/' && method === 'POST') {
@@ -4097,7 +4097,7 @@ const defs: Record<AccountFieldId, Def> = {
   csatScore: { label: 'CSAT', place: 'voice', value: (r) => pct(r.details.voice.csat_score) },
   aiPulseReason: { label: 'AI pulse reason', place: 'voice', value: (r) => text(r.details.voice.ai_pulse_reason) },
 
-  revenactId: { label: 'Revenact ID', place: 'profile', value: (r) => String(r.details.profile.revenact_id) },
+  revenactId: { label: 'Alfred ID', place: 'profile', value: (r) => String(r.details.profile.revenact_id) },
   organizations: {
     label: 'Organizations',
     place: 'profile',
@@ -4625,7 +4625,7 @@ function VoicePanel({ row, currency }: { row: Row; currency: CurrencyCode }) {
   );
 }
 
-/** The Revenact ID, the organisations as links (each opens with this
+/** The Alfred ID, the organisations as links (each opens with this
  *  account's chip chosen), then contact details. */
 function ProfilePanel({ row, currency }: { row: Row; currency: CurrencyCode }) {
   const organisations = row.details.profile.organisations;
@@ -6214,7 +6214,7 @@ Everything in the section above holds, with these differences:
     line with today marked, danger when overdue.
   - Voice of the customer: the NPS bar and band, CSAT, and the AI pulse
     reason as a quote.
-  - Profile: the Revenact ID, each organisation as a link to
+  - Profile: the Alfred ID, each organisation as a link to
     `/organizations/:id?account=<id>`, then domain, industry, email, phone and
     address.
   - History: created, updated, pulse recorded on, and CSM pulse set.

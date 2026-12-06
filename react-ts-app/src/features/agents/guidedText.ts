@@ -2,8 +2,10 @@
 // diagnose, write, send"): a bundle answered one question at a time, drawn
 // as a conversation. The words and the thread's shape. No em dash.
 import type { DiagnoseFinding } from './agentTypes';
-import type { Bundle, BundleStep } from './bundleTypes';
+import type { Bundle, BundleStep, StepFields } from './bundleTypes';
 import { isAppPath } from './bundleText';
+import { notChosen } from './messageChoice';
+import { addressList, addressesOf } from './plannedText';
 
 export const GUIDED = {
   YES: 'Yes',
@@ -11,10 +13,10 @@ export const GUIDED = {
   EDIT: 'Edit',
   CANCEL_EDIT: 'Cancel edit',
   YOU: 'You',
-  AGENT: 'Revenact',
-  THREAD: 'Conversation with Revenact',
+  AGENT: 'Alfred',
+  THREAD: 'Conversation with Alfred',
   ANSWER: 'Your answer',
-  WORKING: 'Revenact is working…',
+  WORKING: 'Alfred is working…',
   STOPPED: 'Stopped. Nothing else was done.',
   FINDINGS: 'What I found',
   DRAFT_IS_READY: 'Here is the draft.',
@@ -47,6 +49,11 @@ export function readsText(reads: readonly string[]): string {
 
 export const summaryHiddenText = (runner: string): string => `Summary hidden: it used ${runner}'s private mail.`;
 export const onlyOwnerText = (owner: string): string => `Only ${owner} can see the draft`;
+/** The summary step (2026-12-06). */
+export const SUMMARY = {
+  IN_REPLY: 'It is in the Slack reply below. Nothing is sent until you say Yes to that.',
+} as const;
+export const summaryHiddenFor = (runner: string): string => `Only ${runner} can see the summary.`;
 export const sentText = (to: string, from: string | null): string => (from ? `Sent to ${to} from ${from}.` : `Sent to ${to}.`);
 export const onTimelineText = (record: string): string => `Added to ${record}'s timeline.`;
 export const doneText = (record: string | null): string => (record ? `Done. Everything is in History and on ${record}'s timeline.` : 'Done. Everything is in History.');
@@ -91,8 +98,13 @@ export function threadOf(bundle: Bundle): ThreadEntry[] {
       open = true;
       break;
     }
+    // Slack message choices: the track not chosen never shows.
+    if (notChosen(step)) continue;
     out.push({ kind: 'ask', key: `ask-${key}`, step });
-    if (step.status === 'applied') {
+    if (step.status === 'applied' && step.kind === 'message.choose') {
+      // The answer is the option chosen; there is no result of its own.
+      out.push({ kind: 'yes', key: `yes-${key}`, step });
+    } else if (step.status === 'applied') {
       out.push({ kind: 'yes', key: `yes-${key}`, step }, { kind: 'result', key: `result-${key}`, step });
     } else if (step.status === 'failed') {
       out.push({ kind: 'yes', key: `yes-${key}`, step }, { kind: 'failed', key: `failed-${key}`, step });
@@ -123,14 +135,18 @@ export interface EmailDraft {
 
 export function emailDraftOf(step: BundleStep): EmailDraft {
   const text = (key: string) => (typeof step.fields[key] === 'string' ? String(step.fields[key]) : '');
-  return { to: text('to'), subject: text('subject'), body: text('body') };
+  return { to: addressesOf(step.fields.to), subject: text('subject'), body: text('body') };
 }
 
-/** Only the fields the reader changed, among those the server lets them edit. */
-export function changedEmail(step: BundleStep, draft: EmailDraft): Partial<EmailDraft> {
+/** Only the fields the reader changed, among those the server lets them edit;
+ *  a list `to` (a reply's) goes back as a list. */
+export function changedEmail(step: BundleStep, draft: EmailDraft): StepFields {
   const was = emailDraftOf(step);
-  const out: Partial<EmailDraft> = {};
-  for (const key of ['to', 'subject', 'body'] as const) if (step.editable.includes(key) && draft[key] !== was[key]) out[key] = draft[key];
+  const out: StepFields = {};
+  for (const key of ['to', 'subject', 'body'] as const) {
+    if (!step.editable.includes(key) || draft[key] === was[key]) continue;
+    out[key] = key === 'to' && Array.isArray(step.fields.to) ? addressList(draft.to) : draft[key];
+  }
   return out;
 }
 

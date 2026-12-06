@@ -6,7 +6,7 @@
 - **compose** a new message from the mailbox (`c`), and **Reply** (`r`), **Reply all** (`a`) and **Forward** (`f`) from a message, in one composer: To, Cc and Bcc as address chips, Subject, a basic formatting editor (bold, italic, lists, links), the Gmail signature already in the body, the quoted original folded, attachments (upload with progress, the 25 MB total checked first), forwarded originals listed and removable, and the record it will be filed on (the suggestion, changeable or cleared; fixed for an agent's draft);
 - **drafts both ways**: autosave with `revision`, `409 DRAFT_CHANGED` shown and chosen, `gmail.state` and `sync_issue` on the draft, the Drafts folder's rows opening the editor, and Delete in Drafts discarding only the draft (one or many); an agent draft linked to a Gmail draft listed once, as the mailbox row, and editable there;
 - **send** with today's claimed, unconfirmed and superseded states and the new refusals (`MAILBOX_PAUSED`, `TWO_WAY_OFF`, `GMAIL_ONLY`, `MESSAGE_TOO_LARGE`, `DRAFT_GONE`, `ATTACHMENT_UNAVAILABLE`); Outlook, IMAP and read-only Google keep today's reply box;
-- **search**: a search box over the synced mail and, as its last row, "Search older mail in Gmail": live results 20 a page, the ones Revenact holds marked, opening one stores it and opens it.
+- **search**: a search box over the synced mail and, as its last row, "Search older mail in Gmail": live results 20 a page, the ones Alfred holds marked, opening one stores it and opens it.
 
 **Architecture:**
 - **`features/mail`**: `mailDrafts.ts` (new) holds the D3 wire types, every D3 call, `draftFailure`, the quote split, recipient parsing, the upload check and `mailDraftParam`. `draftSession.ts` (new) is a plain class that owns one draft's life: the prefill or the draft, local edits, the 2 s autosave, one promise chain for every write, the conflict, uploads, send and discard; `useDraftSession.ts` wraps it with `useSyncExternalStore`. `mailEditor.ts` (new) is the editor's plumbing (`runCommand`, `cleanEditable`, `safeHref`). `mailboxSlice.ts` gains `draft` on rows, `q`, the open composer, a notice line and `discardDrafts`. `mailText.ts` gains every new sentence. `testMail.ts` becomes a stateful stub of the D3 contract (and fakes `XMLHttpRequest` for uploads).
@@ -62,7 +62,7 @@
 9. **Uploads use `apiUpload` (XHR)**, because fetch cannot report upload progress, with the same token, refresh-once and session rules as `apiFetch`. Each file is checked first (type by extension against `FILE_ACCEPT`, empty, 25 MB per file, then the draft's `total_bytes` + the file against `max_bytes`, with the contract's 413 sentence) and uploaded one at a time through the chain. The first upload makes the draft if there is none yet.
 10. **Send outcomes:** 200 closes the composer with "Message sent." and reads the list, the counts and the open conversation again; `504 SEND_UNCONFIRMED`, `409 SEND_SUPERSEDED`, `409 ALREADY_SENT` and `409 DRAFT_GONE` show the server's words and read the draft again (an unconfirmed or pending send turns the composer read-only with DRAFTS' "We couldn't confirm this was sent. Check your Sent folder." or "Sending…", and It was sent / Reopen draft once `can_resolve`; pending is read again each minute, as `DraftPanel` does); field errors (`to`, `record`, `subject`, `html`) show under their field; anything else is one alert by Send, with Open Connections for `TWO_WAY_OFF`, `NO_MAILBOX` and a revoked token. Send is off while an upload runs or a conflict waits.
 11. **The Drafts folder:** a row whose `draft` is set opens the composer on `mail/drafts/<draft.id>/` (no read PATCH); Delete (bulk) and `#` discard only the draft: one is `DELETE mail/drafts/<id>/`, more are `POST mail/drafts/discard/`; the rows leave at once and come back if refused. The bulk bar shows only Delete and Clear there. A row drafted by an agent carries the agent's badge. `AgentDraftsList` hides a `ReplyDraft` whose `mail_draft_id` is set; its `DraftPanel` links to the mailbox editor.
-12. **Search:** a `SearchInput` under the mailbox header sets `q` on the current view 300 ms after typing stops (`useSearchText`). While `q` is set on a Google mailbox, the last row under the results is **Search older mail in Gmail** (disabled with the paused reason while paused). It opens `GmailSearchResults` in the pane: 20 a page, More from Gmail, "In Revenact" on results with `message_id`; opening one with `message_id` opens that conversation, otherwise `POST mail/gmail/search/open/` then opens the stored message. Back from that conversation returns to the results.
+12. **Search:** a `SearchInput` under the mailbox header sets `q` on the current view 300 ms after typing stops (`useSearchText`). While `q` is set on a Google mailbox, the last row under the results is **Search older mail in Gmail** (disabled with the paused reason while paused). It opens `GmailSearchResults` in the pane: 20 a page, More from Gmail, "In Alfred" on results with `message_id`; opening one with `message_id` opens that conversation, otherwise `POST mail/gmail/search/open/` then opens the stored message. Back from that conversation returns to the results.
 13. **Keyboard:** `a`, `f`, `c` are bound. `r`, `a`, `f` open the composer on the open conversation (Gmail two-way; `r` keeps focusing the reply box elsewhere); `c` opens a new message from the list or a conversation. Every key is off inside the composer (`[data-mail-composer]`), as in fields, menus and dialogs. Reply, Reply all, Forward and Compose carry `aria-keyshortcuts`.
 14. **`?folder=drafts&draft=<id>` on a mailbox source names a mailbox draft** (the `mail_action_failed` link of contract §5); `CommunicationsPage` leaves it to `MailboxView`, which opens the composer on it and drops both parameters. Every other `?draft=<id>` is still an agent's `ReplyDraft`.
 
@@ -379,7 +379,7 @@ export const GMAIL_RESULTS = 'Results from Gmail';
 export const GMAIL_SEARCHING = 'Searching Gmail';
 export const GMAIL_NONE = 'Gmail found nothing for this search.';
 export const GMAIL_MORE = 'More from Gmail';
-export const HELD = 'In Revenact';
+export const HELD = 'In Alfred';
 export const BACK_TO_MAIL = 'Back to your mail';
 export const GMAIL_SEARCH_FAILED = 'Could not search Gmail.';
 export const GMAIL_OPEN_FAILED = 'Could not open this message.';
@@ -521,7 +521,7 @@ export interface DraftUpload extends DraftBytes {
   attachment: DraftAttachment;
 }
 
-/** One live Gmail result (contract §6); `message_id` is set when Revenact holds it. */
+/** One live Gmail result (contract §6); `message_id` is set when Alfred holds it. */
 export interface GmailSearchResult {
   gmail_id: string;
   thread_id: string;
@@ -999,7 +999,7 @@ const SIGNATURE_HTML = 'Dana Ruiz<br>Dough Co';
   gmailOnly: MailMessageDetail[];
   /** The next send answers this instead (504 SEND_UNCONFIRMED, 409 DRAFT_GONE, ...). */
   sendAnswer: { status: number; body: unknown } | null;
-  /** Every draft save reaches Revenact but fails in Gmail (gmail.state failed). */
+  /** Every draft save reaches Alfred but fails in Gmail (gmail.state failed). */
   draftSaveFails: boolean;
 ```
 
@@ -2122,7 +2122,7 @@ describe('DraftSession', () => {
     stubMail({ messages: [...D2_MESSAGES, MAIL_DRAFT_MESSAGE], drafts: [MAIL_DRAFT], connection: { ...GOOGLE, paused_reason: 'workspace_off' } });
     const session = await ready({ kind: 'draft', draftId: 55 });
     expect(await session.send()).toBe(false);
-    expect(session.getState().failure?.text).toBe("Your Gmail connection is paused: your workspace isn't enabled for Gmail. Ask Revenact support to turn Gmail back on.");
+    expect(session.getState().failure?.text).toBe("Your Gmail connection is paused: your workspace isn't enabled for Gmail. Ask Alfred support to turn Gmail back on.");
     expect(session.getState().phase).toBe('ready');
   });
 
@@ -3865,7 +3865,7 @@ In `src/e2e/gmail.test.tsx`, in "a workspace switched off pauses the mailbox: Co
     await within(composer).findByRole('textbox', { name: 'Message' });
     await userEvent.click(within(composer).getByRole('button', { name: 'Send' }));
     expect(await within(composer).findByRole('alert')).toHaveTextContent(
-      "Your Gmail connection is paused: your workspace isn't enabled for Gmail. Ask Revenact support to turn Gmail back on.",
+      "Your Gmail connection is paused: your workspace isn't enabled for Gmail. Ask Alfred support to turn Gmail back on.",
     );
 ```
 
@@ -4577,9 +4577,9 @@ describe('Search, and Search older mail in Gmail (two-way Gmail D3)', () => {
     const rows = await within(results).findAllByRole('listitem');
     expect(rows).toHaveLength(3);
     expect(results).toHaveTextContent('About 3 in Gmail');
-    expect(rows[0]).toHaveTextContent('In Revenact');
+    expect(rows[0]).toHaveTextContent('In Alfred');
     expect(rows[2]).toHaveTextContent('2024 renewal');
-    expect(rows[2]).not.toHaveTextContent('In Revenact');
+    expect(rows[2]).not.toHaveTextContent('In Alfred');
     expect(calls(spy, 'GET', '/mail/gmail/search/')).toEqual(['/mail/gmail/search/?q=renewal']);
     await userEvent.click(within(rows[2]).getByRole('button'));
     const conversation = await within(mailbox).findByRole('region', { name: 'Conversation' });
@@ -4611,7 +4611,7 @@ describe('Search, and Search older mail in Gmail (two-way Gmail D3)', () => {
     const paused = await searchFor('renewal');
     const row = within(paused).getByRole('button', { name: 'Search older mail in Gmail' });
     expect(row).toBeDisabled();
-    expect(row).toHaveAttribute('title', "Sync is paused: your workspace isn't enabled for Gmail. Ask Revenact support.");
+    expect(row).toHaveAttribute('title', "Sync is paused: your workspace isn't enabled for Gmail. Ask Alfred support.");
   });
 
   it('Outlook has no Gmail row', async () => {
@@ -4655,8 +4655,8 @@ Create `src/pages/communications/GmailSearchResults.tsx`:
 ```tsx
 // "Search older mail in Gmail" (contract §6, decision 28; Decision 12): the
 // person's search run live in Gmail, 20 at a time, newest first, with More
-// from Gmail. Nothing is stored until a result is opened: one Revenact
-// already holds says "In Revenact" and opens its stored copy; any other is
+// from Gmail. Nothing is stored until a result is opened: one Alfred
+// already holds says "In Alfred" and opens its stored copy; any other is
 // stored first (POST open), then opened.
 
 import { useEffect, useState } from 'react';
@@ -4866,7 +4866,7 @@ git commit -m "$(cat <<'EOF'
 feat(comms): search the mailbox and search older mail in gmail
 
 A search box narrows the synced mail by q; its last row runs the search
-live in Gmail, 20 a page, marking what Revenact holds, and opening an
+live in Gmail, 20 a page, marking what Alfred holds, and opening an
 older result stores it and opens it.
 
 Co-Authored-By: Claude Opus 5.5 (1M context) <noreply@anthropic.com>
@@ -5130,7 +5130,7 @@ plan `docs/superpowers/plans/2026-10-11-gmail-writing-frontend.md`.
   "Search older mail in Gmail" (`QUIET`, off with the paused reason as its
   title). Its results replace the list: Back to your mail, "Results from
   Gmail" with "About N in Gmail", rows like the mailbox's with an "In
-  Revenact" badge on what is already held, and More from Gmail.
+  Alfred" badge on what is already held, and More from Gmail.
 - **Keyboard:** a reply all, f forward, c compose join e, #, j, k and r;
   every key is off inside the composer. In Drafts, # discards the focused
   draft and e does nothing.

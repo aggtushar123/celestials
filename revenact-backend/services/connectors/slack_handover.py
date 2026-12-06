@@ -1,4 +1,4 @@
-"""Slack handover (owner, 2026-10-18): "Send to Revenact" on a message that
+"""Slack handover (owner, 2026-10-18): "Send to Alfred" on a message that
 tags colleagues hands it to each tagged member of the clicker's workspace
 who could read it in Slack. Each gets a to-do from the clicker (a `Task`,
 told the normal way) and their own copy of the message (a `SlackSuggestion`
@@ -62,7 +62,7 @@ def tagged_members(raw, *, person, team_id, clicker, info_of):
     """[(Slack user id, member)] for each colleague `raw` tags: an active,
     working member of `person`'s workspace, found by their Slack link there
     or by the email Slack gives (users.info through the bot). Never the
-    clicker, a bot, an unknown person or someone without Revenact."""
+    clicker, a bot, an unknown person or someone without Alfred."""
     from services.accounts.models import User
     from services.work.standing import is_working
 
@@ -170,6 +170,13 @@ def hand_to(member, *, person, record, title, values):
         return None
     # SOC2:AUTH-02 the record is named on the member's to-do and copy only if they may open it
     theirs = record if record is not None and can_open(member, record) else None
+    if theirs is not None:
+        from services.agents.diagnose_related import named_ticket, ticket_title
+
+        # GD-2: a ticket this colleague may read, named by its key, titles their to-do.
+        named = named_ticket(theirs, member, values["text"])
+        if named is not None:
+            title = ticket_title(theirs, named)
     on = {"customer": None, "account": None}
     if theirs is not None:
         on = {"customer": values["customer"], "account": values["account"]}
@@ -207,7 +214,7 @@ def hand_over(raw, *, person, connector, team_id, clicker, info_of, record, titl
 
 
 def deliver(members, *, person, connector, record, title, values):
-    """The handover itself, shared by Send to Revenact and a channel message
+    """The handover itself, shared by Send to Alfred and a channel message
     whose tags ask for something (slack_tag_checks): `members` from
     `tagged_members`, each who could read it in Slack handed it once per
     (channel, message, member), so either path after the other adds nothing."""
@@ -250,7 +257,7 @@ def reply_text(handover, default):
     """The clicker's ephemeral answer: `default` when nothing was handed."""
     if handover.handed:
         names = _names([p["name"] for p in handover.handed])
-        text = f"Sent to {names}'s Work in Revenact. Kept in your Work."
+        text = f"Sent to {names}'s Work in Alfred. Kept in your Work."
     else:
         text = default
     if handover.not_in_channel:

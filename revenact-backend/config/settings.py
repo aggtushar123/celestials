@@ -1,5 +1,5 @@
 """
-Django settings for the Revenact backend.
+Django settings for the Alfred backend.
 
 Docs: https://docs.djangoproject.com/en/5.2/topics/settings/
 """
@@ -60,6 +60,8 @@ INSTALLED_APPS = [
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
+    # GinIndex on mail.MailMessage; Django 6 checks for it (postgres.E005).
+    "django.contrib.postgres",
     # Third-party
     "rest_framework",
     "rest_framework_simplejwt",
@@ -90,6 +92,7 @@ INSTALLED_APPS = [
     "services.attention",
     "services.requests",
     "services.anomalies",
+    "services.warehouse",
     "services.translation",
     "services.mcp",
     "services.organizations",
@@ -97,12 +100,18 @@ INSTALLED_APPS = [
     "services.account_story",
     "services.pipelines_portfolio",
     "services.segments",
+    "services.health",
     "services.surveys",
     "services.rules",
     "services.plans",
     "services.brain",
     "services.work",
+    "services.mobile",
+    "services.voice",
+    "services.a2a",
+    "services.scout",
     "services.agents",
+    "services.waitlist",
 ]
 
 # Custom user model — Organisation-scoped, email as USERNAME_FIELD. The app
@@ -353,6 +362,8 @@ REST_FRAMEWORK = {
 #: An MCP key can spend the organisation's model budget, so how fast one
 #: key may ask is worth a ceiling of its own (core/throttling.py).
 MCP_THROTTLE_RATE = env("THROTTLE_MCP", default="60/min")
+#: The same ceiling for one person's token on the A2A endpoint.
+A2A_THROTTLE_RATE = env("THROTTLE_A2A", default="30/min")
 
 AUTH_THROTTLE_RATES = {
     "login": env("THROTTLE_LOGIN", default="10/min"),  # per source IP
@@ -364,11 +375,34 @@ AUTH_THROTTLE_RATES = {
     "survey_link": env("THROTTLE_SURVEY_LINK", default="30/min"),
     # per source IP: the public campaign unsubscribe link, reads and presses together
     "campaign_unsubscribe": env("THROTTLE_CAMPAIGN_UNSUBSCRIBE", default="30/min"),
+    # per visitor and per address on the public waitlist
+    # (services/waitlist/views.py); the site's shared key gates the route,
+    # these cap a bot that has the key and a double-pressed button alike
+    "waitlist": env("THROTTLE_WAITLIST", default="20/hour"),
+    "waitlist_email": env("THROTTLE_WAITLIST_EMAIL", default="10/hour"),
+    # One model call each, on our bill, for anyone who can load the page.
+    "waitlist_ask": env("THROTTLE_WAITLIST_ASK", default="6/hour"),
 }
 REST_FRAMEWORK["DEFAULT_THROTTLE_RATES"] = {
     scope: (None if TESTING else rate) for scope, rate in AUTH_THROTTLE_RATES.items()
 }
 REST_FRAMEWORK["DEFAULT_THROTTLE_RATES"]["mcp"] = None if TESTING else MCP_THROTTLE_RATE
+REST_FRAMEWORK["DEFAULT_THROTTLE_RATES"]["a2a"] = None if TESTING else A2A_THROTTLE_RATE
+
+# --- Public waitlist (tryalfred.co) ---------------------------------------------
+# The shared key the marketing site sends as X-Alfred-Site-Key on
+# /api/v1/public/waitlist/. Unset: the route answers 503 and the site shows
+# the form as closed — a missing variable costs the form, never a deploy.
+WAITLIST_SITE_KEY = env("WAITLIST_SITE_KEY", default="")
+
+# How many follow-up questions the page may send to a model in one UTC day,
+# counted across every visitor and every instance of the service. The
+# per-visitor throttle above stops one person looping; this is the ceiling on
+# the bill itself, which no per-visitor limit can give you — a thousand
+# strangers asking six questions each is six thousand model calls, all of
+# them legitimate. Zero turns answering off entirely and every question
+# becomes a deferral to a human, which is a usable kill switch.
+WAITLIST_ASK_DAILY_CAP = env.int("WAITLIST_ASK_DAILY_CAP", default=1000)
 
 if DEBUG:
     # Browsable API is convenient in dev only.
@@ -465,6 +499,50 @@ EMBEDDINGS_PROVIDER = env("EMBEDDINGS_PROVIDER", default="local")
 EMBEDDINGS_MODEL = env("EMBEDDINGS_MODEL", default="gemini-embedding-001")
 EMBEDDINGS_DIMENSIONS = env.int("EMBEDDINGS_DIMENSIONS", default=768)
 EMBEDDINGS_LOCATION = env("EMBEDDINGS_LOCATION", default="asia-south1")
+# Apple push for the phone and watch apps (services/mobile/apns.py). All four
+# unset (the default) means no push is ever attempted. APNS_AUTH_KEY is the
+# .p8 key's text, from Secret Manager; never a file in the image.
+APNS_KEY_ID = env("APNS_KEY_ID", default="")
+APNS_TEAM_ID = env("APNS_TEAM_ID", default="")
+APNS_AUTH_KEY = env("APNS_AUTH_KEY", default="")
+APNS_TOPIC = env("APNS_TOPIC", default="")  # the phone app's bundle id
+APNS_WATCH_TOPIC = env("APNS_WATCH_TOPIC", default="")  # the watch app's, if separate
+
+# The BigQuery warehouse (services/warehouse): the nightly sync_warehouse
+# exports de-identified tables there and trains each tenant's churn model.
+# Empty: the command does nothing, so local and CI never reach Google.
+WAREHOUSE_DATASET = env("WAREHOUSE_DATASET", default="")
+WAREHOUSE_LOCATION = env("WAREHOUSE_LOCATION", default="asia-south1")
+# Spoken sessions with Alfred (services/voice): the Gemini Live API on Vertex
+# AI. Off by default, so local and CI never open a Live session. The Live
+# model is served from fewer regions than the text tiers: audio for a session
+# goes to VOICE_LOCATION, wherever the rest of the workspace runs.
+VOICE_ENABLED = env.bool("VOICE_ENABLED", default=False)
+VOICE_MODEL = env("VOICE_MODEL", default="gemini-live-2.5-flash-native-audio")
+VOICE_LOCATION = env("VOICE_LOCATION", default="us-central1")
+#: A session ends after this long, however it is going.
+VOICE_MAX_SECONDS = env.int("VOICE_MAX_SECONDS", default=600)
+# Alfred as an agent other agents call (services/a2a), for Gemini Enterprise.
+# Off by default: its endpoints 404. A caller is accepted only with a Google
+# access token issued to one of these OAuth clients (the one registered with
+# the Gemini Enterprise app), so a token from any other app is refused.
+A2A_ENABLED = env.bool("A2A_ENABLED", default=False)
+A2A_OAUTH_CLIENT_IDS = env.list("A2A_OAUTH_CLIENT_IDS", default=[])
+#: `google-email=alfred-email` pairs: the Alfred user a Google account acts
+#: as on the A2A endpoint, for people whose Alfred login is not a Google
+#: address. Empty: a Google account is the Alfred user with the same email.
+A2A_SEATS = env.list("A2A_SEATS", default=[])
+# The news scout (services/scout): a second agent, which Alfred asks over A2A
+# during a diagnosis (services/a2a/client.py). Off by default: its endpoints
+# 404 and Alfred asks nobody. A caller is accepted only with a Google identity
+# token made for SCOUT_AUDIENCE by a service account in SCOUT_CALLERS. Alfred
+# asks it only for workspaces named in SCOUT_ORGS, at SCOUT_A2A_URL, and sends
+# the customer's company name and nothing else.
+SCOUT_ENABLED = env.bool("SCOUT_ENABLED", default=False)
+SCOUT_AUDIENCE = env("SCOUT_AUDIENCE", default="")
+SCOUT_CALLERS = env.list("SCOUT_CALLERS", default=[])
+SCOUT_A2A_URL = env("SCOUT_A2A_URL", default="")
+SCOUT_ORGS = env.list("SCOUT_ORGS", default=[])
 # Stored vectors unused this long are pruned nightly. SOC2:DATA-04
 EMBEDDING_RETENTION_DAYS = env.int("EMBEDDING_RETENTION_DAYS", default=30)
 GEMINI_TIERS = {
@@ -487,9 +565,39 @@ GEMINI_TIERS = {
         "thinking_headroom": 8192,
     },
 }
+# Purposes whose rounds are given up on after this many seconds and asked
+# again (once in the tier's location, once in GEMINI_IMPATIENT_LOCATION, then
+# without a limit): "a2a=8". For short answers a person is waiting on only: a
+# long generation would never finish inside it. Empty: every call waits.
+# The guided steps a person waits on mid-conversation get longer: ten days of
+# Google's own latency metric (to 2026-12-05) put a healthy flash call at 5s
+# or less up to 2,000 output tokens, and a queued one at 12 to 34s.
+IMPATIENT = {
+    "a2a": "8",
+    "voice_edit": "8",
+    "agent_diagnose_search": "8",
+    "agent_diagnose": "12",
+    "agent_compose": "12",
+}
+GEMINI_IMPATIENT_SECONDS = {
+    name: float(seconds)
+    for name, seconds in env.dict("GEMINI_IMPATIENT_SECONDS", default=IMPATIENT).items()
+}
+GEMINI_IMPATIENT_LOCATION = env("GEMINI_IMPATIENT_LOCATION", default="global")
+# Purposes whose whole call (every round together) gets this many seconds and
+# is then given up on, for work that can be done without. The diagnosis
+# search already holds the best-ranked evidence before its model loop runs;
+# on 2026-12-06 that loop waited over 80 seconds on a queued model while a
+# person listened to nothing. Needs a patience above for the same purpose.
+GEMINI_BUDGET_SECONDS = {
+    name: float(seconds)
+    for name, seconds in env.dict(
+        "GEMINI_BUDGET_SECONDS", default={"agent_diagnose_search": "12"}
+    ).items()
+}
 # Purposes not listed here run on flash (Copilot, Ask, MCP, explanations,
-# anomalies, call summaries, feature-request gathering, the facilitator,
-# draft replies and every agent_* purpose). Briefs run on pro, but they are
+# anomalies, call summaries, the facilitator, draft replies and every agent_*
+# purpose). Briefs run on pro, but they are
 # still generated on request (Regenerate, first open), so the reader waits
 # several seconds; GEMINI_PURPOSE_TIERS="brief=flash,account_brief=flash"
 # moves them to flash without a code change.
@@ -500,14 +608,19 @@ GEMINI_PURPOSE_TIERS = env.dict(
         "translate": "lite",
         "headlines": "lite",
         "attribute": "lite",
-        # Send to Revenact answers Slack inside its 3-second window.
+        # Send to Alfred answers Slack inside its 3-second window.
         "slack_triage": "lite",
         # Reads internal mail for a task or a meeting (email agent).
         "email_agent": "lite",
         # Slack bundles: the steps for one Slack message, on the per-minute tick.
         "slack_bundle": "lite",
+        # A stranger waiting on a public page: answer fast, from a short
+        # corpus, with no tools and no retrieval.
+        "waitlist_ask": "lite",
         # Channel tag to-dos: does a synced message's tag ask for something.
         "slack_tag_request": "lite",
+        # Feature requests: a short name for a cluster of customer asks.
+        "feature_request": "lite",
         # Guided agent: a record's diagnosis and the email that saves it.
         "agent_diagnose": "flash",
         "agent_compose": "flash",
@@ -538,6 +651,7 @@ if TESTING:
     AWS_ACCESS_KEY_ID = ""
     AWS_SECRET_ACCESS_KEY = ""
     GOOGLE_CLOUD_PROJECT = ""
+    WAREHOUSE_DATASET = ""
     # Tests never call Vertex for embeddings; they patch embed() or use the local model.
     EMBEDDINGS_PROVIDER = "local"
 
@@ -549,9 +663,9 @@ PASSWORD_RESET_TIMEOUT = 60 * 60  # 1 hour
 # --- drf-spectacular (OpenAPI schema + Swagger/Redoc UI) -------------------------
 
 SPECTACULAR_SETTINGS = {
-    "TITLE": "Revenact API",
+    "TITLE": "Alfred API",
     "DESCRIPTION": (
-        "Backend API for Revenact, a customer-success intelligence platform. "
+        "Backend API for Alfred, a customer-success intelligence platform. "
         "Built feature-by-feature to mirror the react-ts-app frontend; see "
         "docs/API_CONTRACTS.md in this repo for the running log of decisions."
     ),
@@ -604,6 +718,10 @@ LOGGING = {
 # does not exist, so a half-configured deployment never shows a button that
 # cannot work. Password sign-in is unaffected either way.
 AUTH_V2_ENABLED = env.bool("AUTH_V2_ENABLED", default=False)
+# One-click demo seats on the login page (services/accounts/demo_login.py),
+# comma-separated emails. Empty: the feature is off and its endpoints 404.
+# Set only for a judging window: anyone with the link signs in as these people.
+DEMO_LOGIN_EMAILS = env.list("DEMO_LOGIN_EMAILS", default=[])
 
 # Free and consumer mail providers, which can never establish or join a tenant
 # by domain alone — an address there identifies a person, not a company. The
@@ -642,7 +760,7 @@ MICROSOFT_OAUTH_TENANT = env("MICROSOFT_OAUTH_TENANT", default="common")
 SLACK_OAUTH_CLIENT_ID = env("SLACK_OAUTH_CLIENT_ID", default="")
 SLACK_OAUTH_CLIENT_SECRET = env("SLACK_OAUTH_CLIENT_SECRET", default="")
 # The Slack app's signing secret: proves an interactivity request (the "Send
-# to Revenact" shortcut) came from Slack. Empty fails every request closed (401).
+# to Alfred" shortcut) came from Slack. Empty fails every request closed (401).
 # SOC2:SEC-01 from the environment (Secret Manager `slack-signing-secret`).
 SLACK_SIGNING_SECRET = env("SLACK_SIGNING_SECRET", default="")
 #: The Jira project a Slack message sent to Work files its issue in; blank:
@@ -660,6 +778,11 @@ REST_FRAMEWORK["DEFAULT_THROTTLE_RATES"]["slack_events"] = (
 # Jira steps they run act as them (agent bundles round 2 D2). Both empty: off.
 ATLASSIAN_OAUTH_CLIENT_ID = env("ATLASSIAN_OAUTH_CLIENT_ID", default="")
 ATLASSIAN_OAUTH_CLIENT_SECRET = env("ATLASSIAN_OAUTH_CLIENT_SECRET", default="")
+if TESTING:
+    # Off unless a test turns it on (override_settings): a developer's own
+    # Atlassian app in .env must not change what a Jira preview says.
+    ATLASSIAN_OAUTH_CLIENT_ID = ""
+    ATLASSIAN_OAUTH_CLIENT_SECRET = ""
 #: Agent bundles D3 (D3-21): how long a Slack or Jira call by an agent step waits.
 AGENT_TOOL_TIMEOUT_SECONDS = env.int("AGENT_TOOL_TIMEOUT_SECONDS", default=15)
 # Where a provider sends the browser back after consent; the API's own
@@ -674,6 +797,11 @@ CALENDAR_SYNC_INTERVAL_SECONDS = env.int("CALENDAR_SYNC_INTERVAL_SECONDS", defau
 MAIL_SYNC_TICK_SECONDS = env.int("MAIL_SYNC_TICK_SECONDS", default=5)
 MAIL_SYNC_INTERVAL_SECONDS = env.int("MAIL_SYNC_INTERVAL_SECONDS", default=60)
 MAIL_LEGACY_SYNC_INTERVAL_SECONDS = env.int("MAIL_LEGACY_SYNC_INTERVAL_SECONDS", default=600)
+# Outlook: polled (Graph has no push here), so as often as the loop runs; a
+# pass reads at most MAIL_OUTLOOK_PASS_LIMIT changes and the next carries on,
+# so a mailbox's 12-month import finishes over a few minutes, not one call.
+MAIL_OUTLOOK_SYNC_INTERVAL_SECONDS = env.int("MAIL_OUTLOOK_SYNC_INTERVAL_SECONDS", default=60)
+MAIL_OUTLOOK_PASS_LIMIT = env.int("MAIL_OUTLOOK_PASS_LIMIT", default=1000)
 MAIL_SYNC_BATCH = env.int("MAIL_SYNC_BATCH", default=10)
 MAIL_LEASE_SECONDS = env.int("MAIL_LEASE_SECONDS", default=300)
 MAIL_BACKOFF_MAX_SECONDS = env.int("MAIL_BACKOFF_MAX_SECONDS", default=900)

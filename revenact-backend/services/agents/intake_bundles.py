@@ -17,7 +17,7 @@ from django.utils import timezone
 from core import audit
 from services.metrics.models import AgentAction
 
-from . import decision, escalation, guided, placeholders, prompt
+from . import decision, escalation, guided, placeholders, prompt, thread_tracks
 from . import evidence as evidence_
 from .bundles import live_waiting
 from .deciding import expire, locked
@@ -124,7 +124,8 @@ def _renumber(bundle, keep):
 def _heading(bundle, ctx, answer, now, *, redate):
     """The answer's title and reason when they pass the twice-filter checks
     (contract §5.3), else the first step's (D2-14)."""
-    steps = list(bundle.steps.order_by("position"))
+    # The choice a thread's bundle opens with is never what the bundle is about.
+    steps = list(bundle.steps.exclude(kind=AgentAction.Kind.MESSAGE_CHOOSE).order_by("position"))
     title, reason = answer.title[:TITLE_LIMIT], answer.reason[:REASON_LIMIT]
     texts = [title, reason]
     # SOC2:AUTH-02 the bundle's own words pass the same checks as its steps'
@@ -268,6 +269,19 @@ def place(
 
                 # Guided agent: the trio stands whole and in order, or not at all.
                 answer.items = guided.whole_trio(answer.items, ref)
+                # CH-6: off an escalation, a thread's bundle offers the diagnosis as a
+                # track of its own, its next steps planned from what it finds. The
+                # agent's trio then only says a diagnosis is called for (`wanted`).
+                tracks = esc is None and thread_tracks.offered(prefs, agent)
+                wanted = False
+                if tracks:
+                    rest = [
+                        item
+                        for item in answer.items
+                        if str(item.get("kind") or "") not in guided.TRIO
+                    ]
+                    wanted = len(rest) != len(answer.items)
+                    answer.items = rest
                 issue_at, wrote = None, False
                 if esc is None:
                     for item in answer.items:
@@ -297,6 +311,18 @@ def place(
                         ]
                         placed.result.proposed -= gone
                         placed.result.dropped += gone
+                if tracks:
+                    if home is None and wanted and into is None:
+                        # Nothing to do but diagnose: the bundle is that offer alone.
+                        home = make_bundle(
+                            f"Diagnose what is going on with {record.name}"[:255],
+                            answer.reason[:REASON_LIMIT],
+                        )
+                    waiting = home is not None and home.steps.filter(status=S.PROPOSED).exists()
+                    if home is not None and (waiting or wanted):
+                        added = thread_tracks.add(home, agent, batch, on, record, asked=wanted)
+                        placed.result.created += [step.pk for step in added]
+                        placed.result.proposed += len(added)
                 placed.added, placed.kept = len(placed.result.created), len(keep)
                 if into is not None and not placed.added and not keep:
                     raise _Nothing()
@@ -328,7 +354,7 @@ def place(
         priority = guided.priority_for(
             record,
             urgent=answer.priority == AgentBundle.Priority.HIGH or bool(thread.urgent_rule),
-            guided=trio and guided.guided(bundle),
+            guided=(trio or wanted) and guided.guided(bundle),
         )
         if priority != bundle.priority:
             AgentBundle.objects.filter(pk=bundle.pk).update(priority=priority)

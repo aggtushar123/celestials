@@ -108,7 +108,7 @@ function takeAssignee(s: BundleStep, fields: StepFields) {
   if (s.preview.jira_assign) s.preview.jira_assign.assignee = preview;
 }
 
-const ran = (b: Bundle) => (b.run_by ? b.run_by.name : 'Revenact');
+const ran = (b: Bundle) => (b.run_by ? b.run_by.name : 'Alfred');
 
 /** `rejecter`: who rejected it, which the bundle does not carry (contract §5.3 sets no run_by). */
 function refusal409(b: Bundle, rejecter?: string) {

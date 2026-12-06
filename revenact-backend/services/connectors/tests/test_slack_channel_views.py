@@ -219,7 +219,7 @@ class ChannelViewTests(OutsideFixture):
 
         self.assertEqual(
             SlackProvider.help,
-            "Revenact reads every public channel and joins new ones itself once Slack allows "
+            "Alfred reads every public channel and joins new ones itself once Slack allows "
             "it. Leave the token blank to sign in with Slack when it is set up on this "
             "deployment.",
         )

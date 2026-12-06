@@ -81,7 +81,7 @@ class MailboxSignatureTests(GmailFixture):
                 409,
                 {
                     "code": "SIGNATURE_IN_GMAIL",
-                    "detail": "Change your signature in Gmail. Revenact uses it from there.",
+                    "detail": "Change your signature in Gmail. Alfred uses it from there.",
                 },
             ),
         )

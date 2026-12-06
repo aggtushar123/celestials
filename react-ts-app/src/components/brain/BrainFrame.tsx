@@ -15,7 +15,7 @@ const RAIL_GUTTER = 'sm:[&>:not([data-brain-frame])]:mr-4 sm:[&>:not([data-brain
  *  column under the transparent Brain bar that owns its scroll, a 16px
  *  gutter, no centred column and no max width, as OrganizationsFrame lays
  *  out the Organizations list. BrainAskLayout draws it once above every
- *  Brain route, with Ask Revenact in `rail` beside the column and outside
+ *  Brain route, with Ask Alfred in `rail` beside the column and outside
  *  its scroll (brain ask spec §2.2), so a tab change never remounts the
  *  rail. A page's own frame inside passes its content through; on its own
  *  (a page rendered alone) it draws the frame without a rail. `scrollKey`

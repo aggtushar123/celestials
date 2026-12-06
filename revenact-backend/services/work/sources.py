@@ -1,11 +1,11 @@
-"""What Revenact recommends from (Work round §2.2): one function per kind,
+"""What Alfred recommends from (Work round §2.2): one function per kind,
 each reading the workspace as the workspace itself (`SystemActor`) and
 returning a `Signal` for every record whose signal triggers. Rules over
 data, no AI.
 
 The facts are sentences about the record itself and counts: never another
 record's name, a ticket's text, or an anomaly's model-written title. Every
-title is Revenact's own words, naming only the record. A recommendation is
+title is Alfred's own words, naming only the record. A recommendation is
 shown only to people who may open its record (spec §4).
 
 Every query is a plain filter or an `id IN` list, never a join made unique
@@ -13,12 +13,11 @@ with DISTINCT (Postgres 16; tests/test_queries.py)."""
 
 from dataclasses import dataclass
 from datetime import timedelta
-from decimal import Decimal
 
-from django.db.models import Count, Min, OuterRef, Subquery
+from django.db.models import Count, Min
 
 from services.attention.rules import SUPPORT_PRIORITIES
-from services.customers.models import Account, Customer, HealthSnapshot, Ticket
+from services.customers.models import Account, Customer, Ticket
 from services.customers.scoping import SystemActor, live_customers
 
 from .models import Recommendation
@@ -40,6 +39,10 @@ class Signal:
     evidence: tuple
     value: float | None
     agent_action: object = None
+    #: When the newest thing behind it happened, where a kind has one (a
+    #: health drop's latest risk event): newer than the last decision on the
+    #: record, it is not held back by that decision's cooldown.
+    fresh_at: object = None
 
     @property
     def record(self):
@@ -63,9 +66,19 @@ class Book:
     customers: dict
     accounts: dict
     parent_of: dict
+    #: `{"customers": {pk}, "accounts": {pk}}` when this refresh is about
+    #: those records alone (the `health` tick); None for the whole workspace.
+    only: object = None
+
+    def scoped(self, field):
+        """The organisations ("customers") or accounts this refresh reads."""
+        rows = getattr(self, field)
+        if self.only is None:
+            return rows
+        return {pk: rows[pk] for pk in self.only[field] if pk in rows}
 
 
-def load_book(organisation, *, today, now):
+def load_book(organisation, *, today, now, only=None):
     """Live, unchurned organisations, their unchurned accounts, and each
     account's first (lowest-id) live organisation."""
     # SOC2:AUTH-02 a scheduled job reads as the workspace itself, never as a person
@@ -89,7 +102,7 @@ def load_book(organisation, *, today, now):
         .select_related("owner")
     }
     parent_of = {pk: parent for pk, parent in parent_of.items() if pk in accounts}
-    return Book(organisation, today, now, customers, accounts, parent_of)
+    return Book(organisation, today, now, customers, accounts, parent_of, only)
 
 
 def record_link(record):
@@ -110,7 +123,7 @@ def ago(days):
     return "today" if days <= 0 else f"{plural(days, 'day')} ago"
 
 
-def _signal(book, record, *, kind, title, facts, value, evidence=()):
+def _signal(book, record, *, kind, title, facts, value, evidence=(), fresh_at=None):
     if isinstance(record, Account):
         customer, account = book.parent_of[record.pk], record
     else:
@@ -123,6 +136,7 @@ def _signal(book, record, *, kind, title, facts, value, evidence=()):
         facts=tuple(facts),
         evidence=({"label": record.name, "link": record_link(record)}, *evidence),
         value=None if value is None else float(value),
+        fresh_at=fresh_at,
     )
 
 
@@ -171,42 +185,40 @@ def renewal_due(book, params):
 
 
 def health_drop(book, params):
-    """Health now at least `drop` below the latest reading captured on or
-    before `window_days` ago (the job writes month-ends, so it may be
-    older). No earlier reading, no signal."""
-    cutoff = book.today - timedelta(days=params["window_days"])
-    drop = Decimal(str(params["drop"]))
-    found = []
-    for model, field, rows in (
-        (Customer, "customer", book.customers),
-        (Account, "account", book.accounts),
-    ):
-        earlier = HealthSnapshot.objects.filter(
-            **{field: OuterRef("pk")}, captured_on__lte=cutoff
-        ).order_by("-captured_on", "-id")
-        readings = (
-            model.objects.filter(id__in=sorted(rows))
-            .annotate(
-                then=Subquery(earlier.values("health_score")[:1]),
-                then_on=Subquery(earlier.values("captured_on")[:1]),
+    """A record with a reason in `services.health.drops`: a risk event, its
+    score a category or `drop` below its own `window_days` median, or gone
+    quiet for `quiet_days`. The facts are those reasons; the value is the
+    size of the fall (0 for a reason that is not a fall)."""
+    from services.health import drops
+
+    found = drops.find(
+        book.scoped("customers"),
+        book.scoped("accounts"),
+        now=book.now,
+        drop=params["drop"],
+        window_days=params["window_days"],
+        quiet_days=params["quiet_days"],
+    )
+    signals = []
+    for (field, pk), drop in found.items():
+        record = book.customers[pk] if field == "customer" else book.accounts[pk]
+        only_a_fall = len(drop.reasons) == 1 and drop.fall > 0
+        signals.append(
+            _signal(
+                book,
+                record,
+                kind=K.HEALTH_DROP,
+                title=(
+                    f"Find out why {record.name}'s health fell"
+                    if only_a_fall
+                    else f"{record.name} needs attention"
+                ),
+                facts=drop.reasons,
+                value=drop.fall,
+                fresh_at=drop.latest_risk,
             )
-            .values_list("id", "then", "then_on")
         )
-        for pk, then, then_on in readings:
-            record = rows[pk]
-            if then is None or then - record.health_score < drop:
-                continue
-            found.append(
-                _signal(
-                    book,
-                    record,
-                    kind=K.HEALTH_DROP,
-                    title=f"Find out why {record.name}'s health fell",
-                    facts=(f"Health fell {then} → {record.health_score} since {day(then_on)}",),
-                    value=then - record.health_score,
-                )
-            )
-    return found
+    return signals
 
 
 def urgent_tickets(book, params):

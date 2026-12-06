@@ -5,7 +5,8 @@ import { QueueRail, QueueSelect } from '../../components/work/QueueRail';
 import { TeamPeople } from '../../components/work/TeamPeople';
 import { TeamQueue } from '../../components/work/TeamQueue';
 import { useQueues } from '../../components/work/useQueues';
-import { WorkAskPane } from '../../components/work/WorkAskPane';
+import { WorkAskPane, WorkAskSheet } from '../../components/work/WorkAskPane';
+import { useAskRequest } from '../../components/work/askAbout';
 import { WorkFrame } from '../../components/work/WorkFrame';
 import { Card, ErrorState, ListCard, LoadingState } from '../../components/ui';
 import { FALLBACK_QUEUES, isQueueRefusal, isRoutedQueue, queueOf } from '../../features/work/queues';
@@ -34,6 +35,24 @@ export function WorkInbox() {
     if (offered) return;
     setParams(new URLSearchParams({ queue: 'mine' }), { replace: true });
   }, [offered, setParams]);
+
+  // Slack message choices: "Chat about this" closes the item over the pane (its
+  // choice stays waiting), so the chat shows; below lg it opens WorkAskSheet.
+  const request = useAskRequest();
+  const handled = useRef(0);
+  useEffect(() => {
+    if (!request || request.nonce === handled.current) return;
+    handled.current = request.nonce;
+    if (!params.has('bundle')) return;
+    setParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        next.delete('bundle');
+        return next;
+      },
+      { replace: true },
+    );
+  }, [request, params, setParams]);
 
   const refused = (err: unknown) => {
     if (!isQueueRefusal(err)) return false;
@@ -76,8 +95,14 @@ export function WorkInbox() {
       <BundleSheet fallbackFocus={() => listRef.current?.querySelector<HTMLElement>('h2')} />
     </WorkFrame>
   );
-  if (!isLg) return inbox;
-  // From lg: Add a to-do and Ask Revenact in a pane on the right (owner, 2026-10-16).
+  if (!isLg)
+    return (
+      <>
+        {inbox}
+        <WorkAskSheet />
+      </>
+    );
+  // From lg: Add a to-do and Ask Alfred in a pane on the right (owner, 2026-10-16).
   return (
     <div className="flex h-full min-h-0 w-full">
       <div className="flex min-h-0 min-w-0 flex-1">{inbox}</div>

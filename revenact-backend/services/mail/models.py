@@ -20,10 +20,10 @@ from services.accounts.models import Organisation
 
 from . import crypto, scopes
 
-#: How a label made in Revenact sits in `label_ids` until Gmail creates it
+#: How a label made in Alfred sits in `label_ids` until Gmail creates it
 #: (contract decision 21).
 PENDING_LABEL_PREFIX = "pending:"
-#: How a draft written in Revenact sits in Drafts until Gmail creates it
+#: How a draft written in Alfred sits in Drafts until Gmail creates it
 #: (D3 decision 2): its MailMessage's provider_message_id.
 PENDING_DRAFT_PREFIX = "pending-draft:"
 #: The outbox ops that carry a draft, not a message (D3 contract §1).
@@ -278,7 +278,7 @@ class MailMessage(models.Model):
 class MailLabel(models.Model):
     """A Gmail label, mirrored from labels.list on every Google tick. Read by
     its mailbox's owner only. `gmail_id` is blank only for a label made in
-    Revenact that the outbox has not created in Gmail yet; until then it sits
+    Alfred that the outbox has not created in Gmail yet; until then it sits
     in `label_ids` as `pending:<pk>` (`key`)."""
 
     class Type(models.TextChoices):
@@ -482,7 +482,7 @@ class MailOutbox(models.Model):
 
 
 class MailDraft(models.Model):
-    """A Gmail draft, Revenact's side of it (D3 contract §1, decision 1).
+    """A Gmail draft, Alfred's side of it (D3 contract §1, decision 1).
 
     Owner-only, like the mailbox. `message` is the draft's row in Drafts: a
     placeholder (`pending-draft:<id>`) until Gmail has made the draft, then

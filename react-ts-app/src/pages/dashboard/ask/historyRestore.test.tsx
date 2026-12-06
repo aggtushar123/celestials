@@ -62,7 +62,7 @@ describe('reopening from history on the dashboard', () => {
   it('keeps a conversation picked while an answer was in flight when that answer lands', async () => {
     const { spy, release } = stubCopilot({ ...pizza, hold: true });
     renderDashboard('/dashboard/overview', () => <Where />, 1440);
-    await userEvent.type(screen.getByPlaceholderText('Ask Revenact'), 'What needs me?{enter}');
+    await userEvent.type(screen.getByPlaceholderText('Ask Alfred'), 'What needs me?{enter}');
     expect(await screen.findByRole('status')).toHaveTextContent('Thinking…');
     await userEvent.click(screen.getByRole('button', { name: 'History' }));
     await userEvent.click(await screen.findByRole('button', { name: 'Pizza Hut mail' }));

@@ -222,7 +222,7 @@ def unreadable_thread_bundle_ids(reader):
     from .threads import readable_threads
 
     # SOC2:AUTH-02 a message bundle is read only by its source's readers (contract §5.1);
-    # a Slack message's bundle only by the person who sent the message to Revenact
+    # a Slack message's bundle only by the person who sent the message to Alfred
     return (
         AgentBundle.objects.filter(organisation_id=reader.organisation_id)
         .filter(

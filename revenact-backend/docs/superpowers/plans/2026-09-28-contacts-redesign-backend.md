@@ -3208,13 +3208,13 @@ People summary uses). Five queries whatever the page size.
 **Find** in `docs/product/01-prd.md`:
 
 ```text
-| 2026-09-28 | Ask Revenact on the organisation page (backend) |
+| 2026-09-28 | Ask Alfred on the organisation page (backend) |
 ```
 
 **Replace with:**
 
 ```text
-| 2026-09-28 | Ask Revenact on the organisation page (backend) |
+| 2026-09-28 | Ask Alfred on the organisation page (backend) |
 | 2026-09-28 | Contacts, delivery 1 (backend): every call analysed or marked not analysable, nightly classification, contact history, contacts list filters and summary |
 ```
 

@@ -4,6 +4,8 @@ A Meeting is one event on a person's primary calendar, synced through their
 Google connection when it holds calendar.events. `customer`/`account` are set
 when an attendee belongs to one (services.mail.sync.match_parent), and only
 then do colleagues see it, and never its description (services/calendar/views.py).
+A meeting with no `connection` is held only in Alfred (a demo seed's): no
+sync reads, updates or removes it.
 """
 
 from django.conf import settings
@@ -26,7 +28,11 @@ class Meeting(models.Model):
         settings.AUTH_USER_MODEL, related_name="meetings", on_delete=models.CASCADE
     )
     connection = models.ForeignKey(
-        MailboxConnection, related_name="meetings", on_delete=models.CASCADE
+        MailboxConnection,
+        related_name="meetings",
+        null=True,
+        blank=True,
+        on_delete=models.CASCADE,
     )
     google_event_id = models.CharField(max_length=1024)
     ical_uid = models.CharField(max_length=1024, blank=True)

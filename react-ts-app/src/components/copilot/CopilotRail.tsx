@@ -11,13 +11,14 @@
 
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { Brain, ChevronDown, Clock, Layers, LayoutDashboard, MessageSquare, Network, Plus, Search, Target, Users, X } from 'lucide-react';
-import { AskRevenactBox } from '../shared/AskRevenactBox';
+import { AskAlfredBox } from '../shared/AskAlfredBox';
 import { fetchConversation, fetchConversations } from '../../pages/copilot/copilotApi';
 import { MessageSources } from '../../pages/copilot/MessageSources';
 import type { Conversation, ConversationSummary, CopilotMessage, SurfaceContext } from '../../pages/copilot/types';
 import type { RailContext } from './railContext';
 import { originTag } from './surfaceLabels';
 import { useCopilotThread, type CopilotThread, type Turn } from './useCopilotThread';
+import { AlfredOrb } from '../shared/AlfredOrb';
 
 export interface CopilotRailProps {
   context: RailContext | null;
@@ -66,14 +67,12 @@ function UserTurn({ text, chip }: { text: string; chip?: string }) {
   );
 }
 
-/** Shaped like an answer, not a spinner; the words are for screen readers. */
+/** Alfred's orb beside the word, while the answer is on its way. */
 function Thinking() {
   return (
-    <div role="status" className="self-start w-4/5 flex flex-col gap-1.5">
-      <span className="sr-only">Thinking…</span>
-      <span aria-hidden="true" className="h-3 w-full rounded bg-subtle animate-pulse" />
-      <span aria-hidden="true" className="h-3 w-4/5 rounded bg-subtle animate-pulse" />
-      <span aria-hidden="true" className="h-3 w-3/5 rounded bg-subtle animate-pulse" />
+    <div role="status" className="self-start inline-flex items-center gap-2 text-[13px] text-ink-muted">
+      <AlfredOrb doing="solving" />
+      Thinking…
     </div>
   );
 }
@@ -217,7 +216,7 @@ export function CopilotRail({
               {unavailable}
             </p>
           ) : null}
-          <AskRevenactBox
+          <AskAlfredBox
             key={draft?.nonce ?? 0}
             initialValue={draft?.text}
             autoFocus={Boolean(draft)}

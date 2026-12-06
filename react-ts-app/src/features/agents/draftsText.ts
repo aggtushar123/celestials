@@ -44,7 +44,7 @@ export const DRAFTS = {
   SEND_FAILED: 'Could not send this draft. Try again.',
   MARK_FAILED: 'Could not mark this draft as sent. Try again.',
   DISCARD_FAILED: 'Could not discard this draft. Try again.',
-  TICKET_HINT: 'Ticket replies are not sent from Revenact: copy it into the ticket, then mark it as sent.',
+  TICKET_HINT: 'Ticket replies are not sent from Alfred: copy it into the ticket, then mark it as sent.',
   CONNECT: 'Open Connections',
   EDITED: 'Edited',
   LIST_TITLE: 'From your agents',

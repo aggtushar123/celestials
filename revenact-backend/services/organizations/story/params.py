@@ -9,7 +9,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 
 #: The filter row's groups and the record kinds behind each. Only kinds with
-#: real data exist: in-app conversations and Revenact Support join
+#: real data exist: in-app conversations and Alfred Support join
 #: Conversations and Tickets when they are real (spec §6).
 GROUP_KINDS = {
     "conversations": ("activity", "call", "email", "calendar_event", "slack"),

@@ -16,7 +16,7 @@ def _organisations(row):
 
 FIELDS = (
     Field("account", "Account", lambda row: row["name"]),
-    Field("revenactId", "Revenact ID", _detail("profile", "revenact_id")),
+    Field("revenactId", "Alfred ID", _detail("profile", "revenact_id")),
     Field("organizations", "Organizations", _organisations),
     Field("owner", "Owner", lambda row: row["owner"]["name"] if row["owner"] else "Unassigned"),
     Field("lifecycleStage", "Lifecycle Stage", lambda row: row["lifecycle"]["label"]),

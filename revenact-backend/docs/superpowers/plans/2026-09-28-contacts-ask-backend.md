@@ -1,4 +1,4 @@
-# Ask Revenact on Contacts (backend) Implementation Plan
+# Ask Alfred on Contacts (backend) Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
@@ -22,7 +22,7 @@
 - **Strict "why":** the digest never states a count, date or content of a record the asker cannot read. `Contact.sentiment_evidence` counts every interaction, so it is **never** put in a digest. When the stored computed sentiment also rests on unreadable records, the digest says only that it does.
 - Record text is fenced with `dashboard_system_prompt` (the one `<dashboard_data>` fence every Ask surface uses).
 - The list digest carries at most **50** people and says "50 of N". The person digest carries the newest **20** of each kind and says how many there are.
-- Metered under the purpose `contacts`, labelled "Ask Revenact on Contacts".
+- Metered under the purpose `contacts`, labelled "Ask Alfred on Contacts".
 - Every new endpoint behaviour is documented in `docs/API_CONTRACTS.md` in the same PR (skill `api-contracts`). Unit, integration and e2e tests ship with it (skill `backend-testing`). Tests run `python manage.py test --parallel`.
 - Mark access checks with `# SOC2:AUTH-02 <why>` comments, as the surrounding code does.
 - Commit messages: conventional commits (skill `commit-messages`), ending with `Co-Authored-By: Claude Opus 5.5 (1M context) <noreply@anthropic.com>`.
@@ -147,7 +147,7 @@ Expected: ERROR, `ModuleNotFoundError: No module named 'services.customers.conta
 # services/customers/contact_list.py
 """The contacts list: which people a viewer sees under the page's filters,
 and the summary line over all of them. GET /api/v1/contacts/ and Ask
-Revenact on Contacts (copilot.contacts_grounding) both read people through
+Alfred on Contacts (copilot.contacts_grounding) both read people through
 here, so an answer is grounded on exactly the list the page shows."""
 
 from collections.abc import Mapping
@@ -860,7 +860,7 @@ LIST_LIMIT = 50
 NO_SNAPSHOT = {"account_ids": [], "departments": []}
 
 CONTACTS_PERSONA = (
-    "You are Ask Revenact, the assistant on the Revenact Contacts page. Below is what is "
+    "You are Ask Alfred, the assistant on the Alfred Contacts page. Below is what is "
     "on the asker's screen, recomputed for them: on the list, the summary and the people "
     "under the filters named at the top; on one person's profile, who they are, their "
     "sentiment and the calls, emails and tickets the asker may read. Answer only from that "
@@ -1438,7 +1438,7 @@ Co-Authored-By: Claude Opus 5.5 (1M context) <noreply@anthropic.com>"
 
 **Interfaces:**
 - Consumes: `ContactsContextSerializer` (Task 2); `build_contacts_grounding`, `contacts_system_prompt` (Tasks 3–4).
-- Produces: `SURFACES["contacts"]` and `usage.PURPOSES["contacts"] == "Ask Revenact on Contacts"`.
+- Produces: `SURFACES["contacts"]` and `usage.PURPOSES["contacts"] == "Ask Alfred on Contacts"`.
 
 - [ ] **Step 1: Write the failing tests**
 
@@ -1604,7 +1604,7 @@ class SharedReaderTests(PersonFixture):
   In `test_skills.py`, next to the Organizations purpose assertion (line ~96), add:
 
 ```python
-        self.assertEqual(usage.PURPOSES["contacts"], "Ask Revenact on Contacts")
+        self.assertEqual(usage.PURPOSES["contacts"], "Ask Alfred on Contacts")
 ```
 
 - [ ] **Step 2: Run them and watch them fail**
@@ -1634,7 +1634,7 @@ from .contacts_grounding import build_contacts_grounding, contacts_system_prompt
   `services/copilot/usage.py`, `PURPOSES`, after `"organizations"`:
 
 ```python
-    "contacts": "Ask Revenact on Contacts",
+    "contacts": "Ask Alfred on Contacts",
 ```
 
   `services/copilot/skills.py`: after the `organizations` `Skill`, in the same shape:
@@ -1643,7 +1643,7 @@ from .contacts_grounding import build_contacts_grounding, contacts_system_prompt
 (
     Skill(
         "contacts",
-        "Ask Revenact on Contacts",
+        "Ask Alfred on Contacts",
         "Answers a question about the people on the Contacts page, or one person, from the "
         "same list or profile and the records behind it.",
         (
@@ -1695,7 +1695,7 @@ Expected: all pass, including `test_skills` (every purpose has a `Skill`) and `t
 
 ```bash
 git add services/copilot/ask.py services/copilot/usage.py services/copilot/skills.py services/copilot/views.py services/copilot/tests/test_contacts_send.py services/copilot/tests/test_skills.py
-git commit -m "feat(copilot): Ask Revenact on Contacts, metered as its own purpose; shared replies fail closed
+git commit -m "feat(copilot): Ask Alfred on Contacts, metered as its own purpose; shared replies fail closed
 
 Co-Authored-By: Claude Opus 5.5 (1M context) <noreply@anthropic.com>"
 ```
@@ -1750,7 +1750,7 @@ Expected: PASS. If it fails, fix as above and re-run.
 ```python
 # e2e/test_contacts_ask_flow.py
 """End-to-end tier: real server, real HTTP, real test DB. A CSM asks Ask
-Revenact about one person on Contacts, then about his filtered list; the
+Alfred about one person on Contacts, then about his filtered list; the
 history tags each conversation with where it was asked. A peer who cannot
 open the person's account cannot ask about them. The model call is stubbed
 in-process."""
@@ -1884,9 +1884,9 @@ Expected: PASS.
     - the strict "why"
 
     Add a Contacts `origin` example to the conversations list examples (near line 4342).
-  - **`docs/product/01-prd.md`**: add a row after "Ask Revenact on the organisation page":
-    `| Ask Revenact on Contacts | Built (backend) | Asked on the Contacts list (the asker's filtered list: summary and at most 50 people) or on one person (their profile and the newest 20 calls, emails and tickets the asker can read). "Why this sentiment?" weighs only readable records and says when the stored reading also rests on others. History is tagged "Sam Pizza · Pizza Hut" or "Contacts · Negative". A shared reply is checked against every organisation, account and record it drew on |`.
-    Add `| 2026-09-28 | Ask Revenact on Contacts (backend) |` to the change log.
+  - **`docs/product/01-prd.md`**: add a row after "Ask Alfred on the organisation page":
+    `| Ask Alfred on Contacts | Built (backend) | Asked on the Contacts list (the asker's filtered list: summary and at most 50 people) or on one person (their profile and the newest 20 calls, emails and tickets the asker can read). "Why this sentiment?" weighs only readable records and says when the stored reading also rests on others. History is tagged "Sam Pizza · Pizza Hut" or "Contacts · Negative". A shared reply is checked against every organisation, account and record it drew on |`.
+    Add `| 2026-09-28 | Ask Alfred on Contacts (backend) |` to the change log.
   - **`docs/product/02-trd.md`**: find where the Ask surfaces are listed (`grep -n "organizations_grounding\|Ask surface" docs/product/02-trd.md`). Add `contacts` with its two views and modules in the same style.
   - **`docs/data-classification.md`**: add a row next to the Organizations rows. The Contacts Ask digest (`services/copilot/contacts_grounding.py`) goes to the model provider. It carries contact names, roles, places and sentiment, and quoted call/email/ticket text for one person. It is confidential, visibility-scoped (AUTH-02), and shared replies are snapshot-checked.
 

@@ -31,6 +31,7 @@ from services.copilot.routing import websocket_urlpatterns as copilot_ws_urlpatt
 from services.notifications.routing import (  # noqa: E402
     websocket_urlpatterns as notifications_ws_urlpatterns,
 )
+from services.voice.routing import websocket_urlpatterns as voice_ws_urlpatterns  # noqa: E402
 
 if settings.EMBEDDINGS_PRELOAD:
     from services.copilot.embeddings import warm  # noqa: E402
@@ -41,7 +42,9 @@ application = ProtocolTypeRouter(
     {
         "http": django_asgi_app,
         "websocket": JWTAuthMiddlewareStack(
-            URLRouter([*copilot_ws_urlpatterns, *notifications_ws_urlpatterns])
+            URLRouter(
+                [*copilot_ws_urlpatterns, *notifications_ws_urlpatterns, *voice_ws_urlpatterns]
+            )
         ),
     }
 )

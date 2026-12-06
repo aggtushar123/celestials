@@ -95,7 +95,7 @@ describe('DraftForm: an email draft (Decisions 2 to 6)', () => {
     mount(DRAFT_EMAIL);
     await userEvent.click(screen.getByRole('button', { name: 'Send' }));
     const alert = await screen.findByRole('alert');
-    expect(alert).toHaveTextContent("Your Gmail connection is paused: your workspace isn't enabled for Gmail. Ask Revenact support to turn Gmail back on.");
+    expect(alert).toHaveTextContent("Your Gmail connection is paused: your workspace isn't enabled for Gmail. Ask Alfred support to turn Gmail back on.");
     expect(within(alert).getByRole('link', { name: 'Open Connections' })).toHaveAttribute('href', '/settings/connections');
   });
 
@@ -176,14 +176,14 @@ describe('DraftForm: a ticket draft (Decisions 3 to 5)', () => {
     const { onAnswer } = mount(DRAFT_TICKET);
     expect(screen.queryByRole('textbox', { name: 'Subject' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Send' })).toBeNull();
-    expect(screen.getByText('Ticket replies are not sent from Revenact: copy it into the ticket, then mark it as sent.')).toBeInTheDocument();
+    expect(screen.getByText('Ticket replies are not sent from Alfred: copy it into the ticket, then mark it as sent.')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Copy and open in Zendesk' }));
     await waitFor(() => expect(onAnswer).toHaveBeenCalledWith(DRAFT_TICKET, 'Copied the reply.', false));
     await expect(navigator.clipboard.readText()).resolves.toBe(DRAFT_TICKET.body);
     expect(open).toHaveBeenCalledWith('https://acme.zendesk.com/agent/tickets/1042', '_blank', 'noopener,noreferrer');
   });
 
-  it('copies without opening anything for a ticket raised in Revenact', async () => {
+  it('copies without opening anything for a ticket raised in Alfred', async () => {
     const user = userEvent.setup();
     stubDrafts();
     const open = vi.spyOn(window, 'open').mockReturnValue(null);

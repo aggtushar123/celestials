@@ -84,8 +84,8 @@ export function taskRow(task: TaskDetail): TaskRow {
 function fromOf(task: TaskDetail): FeedFrom {
   if (task.source === 'agent') return { type: 'agent', label: 'AI agent' };
   if (task.source === 'rule') return { type: 'rule', label: 'A rule' };
-  if (task.source === 'recommendation') return { type: 'revenact', label: 'Revenact' };
-  return task.created_by ? { type: 'person', label: task.created_by.name } : { type: 'revenact', label: 'Revenact' };
+  if (task.source === 'recommendation') return { type: 'revenact', label: 'Alfred' };
+  return task.created_by ? { type: 'person', label: task.created_by.name } : { type: 'revenact', label: 'Alfred' };
 }
 
 /** A task or to-do as the feed lists it (contract §2.2). */
@@ -114,7 +114,7 @@ export function suggestionItem(row: RecommendationRow): SuggestionFeedItem {
     id: row.id,
     title: row.title,
     record: row.record ? { type: row.record.kind, id: row.record.id, name: row.record.name } : null,
-    from: { type: 'revenact', label: 'Revenact' },
+    from: { type: 'revenact', label: 'Alfred' },
     at: row.created_at,
     actions: ['add', 'assign', 'dismiss'],
     detail: row,

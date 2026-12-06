@@ -45,10 +45,10 @@ class GateTests(OutsideFixture):
         carl = self.step_of(bundle, self.csm)
         self.assertEqual(
             (carl["can_run"], carl["disabled_reason"], carl["disabled_link"]),
-            (False, "Ask an admin to allow Revenact to post in Slack.", "/settings/connections"),
+            (False, "Ask an admin to allow Alfred to post in Slack.", "/settings/connections"),
         )
         alice = self.step_of(bundle, self.admin)
-        self.assertEqual(alice["disabled_reason"], "Allow Revenact to post in Slack.")
+        self.assertEqual(alice["disabled_reason"], "Allow Alfred to post in Slack.")
 
     def test_a_blocked_step_still_lets_its_owner_reject(self):
         connector = self.slack_connector(can_act=False)

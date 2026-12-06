@@ -1,7 +1,7 @@
 import { useId } from 'react';
 import { LINK_DAYS, questionFor } from '../../features/surveys/questions';
 import type { SurveyType } from '../../features/surveys/surveyTypes';
-import { RevenactMark } from '../shared/RevenactMark';
+import { AlfredMark } from '../shared/AlfredMark';
 import { ScaleButtons } from './ScaleButtons';
 import { NUM, TYPE } from '../ui';
 
@@ -46,7 +46,7 @@ export function SurveyPreview({ type, subject, intro, workspace }: { type: Surve
         <h3 id={formId} className={LABEL}>
           The form
         </h3>
-        <RevenactMark size="sm" />
+        <AlfredMark size="sm" />
         <p className="text-[15px] font-semibold text-ink">{question}</p>
         <ScaleButtons type={type} value={null} preview />
         <p className="text-[13px] text-ink-muted">Anything to add? (optional)</p>

@@ -1,4 +1,6 @@
 import { useState, type ReactNode } from 'react';
+import type { OrbState } from 'thinking-orbs';
+import { AlfredOrb } from '../../components/shared/AlfredOrb';
 import { Inbox, Loader2, Pencil, Plus, Send } from 'lucide-react';
 import {
   Badge,
@@ -40,6 +42,7 @@ import {
   SettingsNote,
   SettingsRow,
   SettingsSection,
+  Sheet,
   Switch,
   TABLE,
   Tabs,
@@ -83,6 +86,8 @@ function ToastDemo() {
 
 const COLUMNS = 'sm:grid-cols-[minmax(12rem,1fr)_6rem_7rem_auto]';
 
+const ORBS: OrbState[] = ['working', 'searching', 'solving', 'listening', 'connecting', 'weaving', 'composing', 'breathing', 'shaping'];
+
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="flex flex-col gap-3">
@@ -104,6 +109,7 @@ export function UiGallery() {
   const [days, setDays] = useState<number[]>([1, 3, 5]);
   const [filter, setFilter] = useState<'all' | 'risk'>('all');
   const [selected, setSelected] = useState('uber');
+  const [sheetOpen, setSheetOpen] = useState(false);
 
   return (
     <div className="min-h-[100dvh] rv-canvas">
@@ -484,6 +490,49 @@ export function UiGallery() {
             </Card>
           </Section>
 
+          <Section title="Overlays">
+            <Card>
+              <div className="flex flex-wrap items-center gap-3">
+                <button type="button" className={BUTTON} onClick={() => setSheetOpen(true)}>
+                  Open a sheet
+                </button>
+                <p className={TYPE.bodyMuted}>
+                  A side sheet from sm, a bottom sheet on a phone. Focus moves in and back out, Tab
+                  stays inside, Escape closes, the page behind does not scroll.
+                </p>
+              </div>
+            </Card>
+            {sheetOpen ? (
+              <Sheet
+                title="Preview changes"
+                description="A panel of its own, for something too long to read in a dialog."
+                onClose={() => setSheetOpen(false)}
+                footer={
+                  <>
+                    <button type="button" className={BUTTON} onClick={() => setSheetOpen(false)}>
+                      Cancel
+                    </button>
+                    <button type="button" className={PRIMARY}>
+                      Publish
+                    </button>
+                  </>
+                }
+              >
+                <div className="flex flex-col gap-3 p-4">
+                  <p className={TYPE.body}>
+                    The body is the one scrolling region, so a long table does not push the footer
+                    off the screen.
+                  </p>
+                  {Array.from({ length: 20 }, (_, index) => (
+                    <p key={index} className={TYPE.bodyMuted}>
+                      Row {index + 1}
+                    </p>
+                  ))}
+                </div>
+              </Sheet>
+            ) : null}
+          </Section>
+
           <Section title="Toolbar">
             <Toolbar
               lead={
@@ -569,6 +618,17 @@ export function UiGallery() {
                 <LoadingState label="Loading tiles" variant="tiles" count={4} />
               </Card>
             </div>
+          </Section>
+
+          <Section title="Alfred's orb">
+            <ul className="flex flex-wrap gap-x-6 gap-y-3">
+              {ORBS.map((doing) => (
+                <li key={doing} className={`inline-flex items-center gap-2 ${TYPE.bodyMuted}`}>
+                  <AlfredOrb doing={doing} fallback={<span aria-hidden="true" className="h-5 w-5 rounded-full bg-subtle" />} />
+                  {doing}
+                </li>
+              ))}
+            </ul>
           </Section>
 
           <Section title="Settings frame">

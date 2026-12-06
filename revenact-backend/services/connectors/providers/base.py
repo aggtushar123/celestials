@@ -140,7 +140,7 @@ class TicketProvider:
 
 #: Where a provider may send a request. Vendor tenants live on
 #: subdomains, so those are matched by suffix; the rest exactly.
-#: hooks.slack.com: a "Send to Revenact" answer through Slack's response_url.
+#: hooks.slack.com: a "Send to Alfred" answer through Slack's response_url.
 ALLOWED_HOSTS = {"slack.com", "hooks.slack.com", "api.atlassian.com", "auth.atlassian.com"}
 ALLOWED_HOST_SUFFIXES = (".zendesk.com", ".atlassian.net", ".freshdesk.com")
 

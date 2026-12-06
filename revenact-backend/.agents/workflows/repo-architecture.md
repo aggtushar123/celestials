@@ -1,8 +1,8 @@
 ---
-description: Full repository architecture, app map, and URL reference for the Revenact Django backend
+description: Full repository architecture, app map, and URL reference for the Alfred Django backend
 ---
 
-# Revenact Backend — Repository Architecture & Flow
+# Alfred Backend — Repository Architecture & Flow
 
 ## Tech Stack
 

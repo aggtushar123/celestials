@@ -1,7 +1,7 @@
 """A person's own Slack (Connections page, 2026-10-16 spec §3 Slack): the
 Slack app's OAuth v2 with user scopes only, which of the workspace's Slack
 connections a link belongs to (by team id), the token a post acts with, and
-who a Slack user is in Revenact. Mirrors `jira_links`. Slack user tokens do
+who a Slack user is in Alfred. Mirrors `jira_links`. Slack user tokens do
 not expire (no rotation), so there is nothing to refresh: a revoked token is
 noticed when a post is refused, and the link is marked lost. The token never
 leaves `SlackLink.get_credentials`: never logged, never serialised, never in

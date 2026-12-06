@@ -32,7 +32,7 @@ export function PlatformOverview() {
     <div className="space-y-5">
       <div>
         <h1 className="text-[20px] font-semibold tracking-tight text-ink">Overview</h1>
-        <p className="text-[13px] text-ink-muted mt-1">Every organisation on Revenact, by the numbers. Metadata only.</p>
+        <p className="text-[13px] text-ink-muted mt-1">Every organisation on Alfred, by the numbers. Metadata only.</p>
       </div>
       {error && (
         <div role="alert" className="flex items-center gap-2 text-[12px] text-danger p-3 bg-danger-dim rounded-lg">

@@ -38,8 +38,8 @@ describe('settings routes title the bar (UI foundations spec §6.1)', () => {
     vi.unstubAllGlobals();
   });
 
-  it('covers all twenty-four pages and tabs (the four You pages since 2026-10-17)', () => {
-    expect(PATHS).toHaveLength(24);
+  it('covers all twenty-six pages and tabs (the four You pages since 2026-10-17, Health scoring since 2026-10-28, its Accounts tab since 2026-11-03)', () => {
+    expect(PATHS).toHaveLength(26);
   });
 
   it.each(PATHS)('%s: on a phone, "Settings" in the framed bar as text, at the content edge, and no h1 in the bar', async (path) => {

@@ -32,10 +32,12 @@ function Reading({ reading }: { reading: AccountPulseReading }) {
   );
 }
 
-/** What the Health tile opens on an account (decision 3): an account's
- *  health is set on the account with no component rubric, so the per-signal
- *  view it has is its pulse (`account_pulse` from GET /accounts/<id>/: AI
- *  pulse, CSM pulse, recent sentiment, last contact, open tickets). */
+/** What the Health tile opens on an account while nothing computes its score
+ *  (decision 3): until the workspace publishes an Account scorecard, health is
+ *  stored on the account with no components, so the per-signal view it has is
+ *  its pulse (`account_pulse` from GET /accounts/<id>/: AI pulse, CSM pulse,
+ *  recent sentiment, last contact, open tickets). AccountTiles switches to the
+ *  scorecard's breakdown once one has scored the account. */
 export function AccountPulseBreakdown({ id, pulse, error }: { id: string; pulse: AccountPulse | null; error: string | null }) {
   return (
     <BreakdownPanel id={id} label="Account pulse" error={error}>
@@ -60,8 +62,8 @@ export function AccountPulseBreakdown({ id, pulse, error }: { id: string; pulse:
                 ))}
               </ul>
               <p className="mt-2 text-[11px] text-ink-muted">
-                An account has no health rubric: its score is set on the account. These are the signals behind how the relationship feels
-                now.
+                This account's health score is stored, not computed: no Account scorecard has been published yet. These are the signals
+                behind how the relationship feels now.
               </p>
             </>
           )}

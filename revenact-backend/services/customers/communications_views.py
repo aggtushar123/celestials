@@ -143,7 +143,7 @@ class EmailReplyView(views.APIView):
         connection = gates.live_mailbox(request.user)
         if connection is None:
             return Response(
-                {"detail": "Connect a mailbox to reply from Revenact."},
+                {"detail": "Connect a mailbox to reply from Alfred."},
                 status=status.HTTP_409_CONFLICT,
             )
         refused = gates.paused_response(connection)
@@ -192,7 +192,7 @@ class EmailReplyView(views.APIView):
 
 class EmailShareView(views.APIView):
     """POST / DELETE /api/v1/communications/emails/<id>/share/ — Add to
-    Revenact, or take it back: the whole thread in the owner's mailbox
+    Alfred, or take it back: the whole thread in the owner's mailbox
     (services.mail.sharing). 404 for mail the caller may not read; 403
     NOT_YOURS for shared mail that isn't theirs."""
 

@@ -11,7 +11,7 @@ PREFIX = "rvn_mcp_"
 
 
 class McpToken(models.Model):
-    """One person's own key for an agent that reads Revenact on their
+    """One person's own key for an agent that reads Alfred on their
     behalf.
 
     Stored as a hash, never in the clear: the secret is shown once, when it

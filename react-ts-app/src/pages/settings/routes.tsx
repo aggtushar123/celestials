@@ -13,6 +13,8 @@ import { PlanBillingPage } from './PlanBillingPage';
 import { SettingsPage } from './SettingsPage';
 import { DefaultsPage } from './DefaultsPage';
 import { ProductsPage } from './ProductsPage';
+import { HealthScoringPage } from './HealthScoringPage';
+import { RubricEditor } from './health/RubricEditor';
 import { EntityUploadsPage } from './EntityUploadsPage';
 import { WorkRecommendationsPage } from './WorkRecommendationsPage';
 import { WorkTasksPage } from './WorkTasksPage';
@@ -71,6 +73,21 @@ export function settingsRoutes(stub?: () => ReactElement) {
           <Route path="tasks" element={el(<WorkTasksPage />)} />
           <Route path="notifications" element={el(<WorkNotificationsPage />)} />
           <Route path="briefs" element={el(<BriefDeliveryPage />)} />
+        </Route>
+        {/* Health scoring: one tab per record type, Organizations and (since
+            delivery 2) Accounts. Not gated: reads are open to every member
+            (HRA-2) and the writes inside are gated on `manage_health_rubric`. */}
+        <Route path="health" element={<SettingsTabsRoute />}>
+          <Route index element={<Navigate to="/settings/health/organizations" replace />} />
+          <Route path="organizations" element={el(<HealthScoringPage appliesTo="organization" />)} />
+          {/* One scorecard. Under the tab's own path, so the tab stays
+              current while an editor is open (settingsTabsFor matches on
+              `under`). Not gated: a member without the capability opens it
+              read-only, the same as the list. The editor reads the record
+              type off the scorecard itself, so both tabs share it. */}
+          <Route path="organizations/:id" element={el(<RubricEditor />)} />
+          <Route path="accounts" element={el(<HealthScoringPage appliesTo="account" />)} />
+          <Route path="accounts/:id" element={el(<RubricEditor />)} />
         </Route>
         <Route path="agents" element={<SettingsTabsRoute />}>
           <Route index element={el(<AgentsSettingsPage />)} />

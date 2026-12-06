@@ -276,5 +276,5 @@ class OrganizationsBudgetTests(OrganizationsAskFixture):
 
         rows = {row["purpose"]: row for row in usage.summary(self.org)["purposes"]}
 
-        self.assertEqual(rows["organizations"]["label"], "Ask Revenact on Organizations")
+        self.assertEqual(rows["organizations"]["label"], "Ask Alfred on Organizations")
         self.assertEqual(rows["organizations"]["spent"], 5)

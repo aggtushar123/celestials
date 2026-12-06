@@ -1,4 +1,4 @@
-# Ask Revenact on Accounts (frontend, delivery 3) Implementation Plan
+# Ask Alfred on Accounts (frontend, delivery 3) Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
@@ -13,7 +13,7 @@
 
 **Tech Stack:** React 19 + TypeScript, Vite, Tailwind v4 tokens, Redux Toolkit, react-router 7, lucide-react, Vitest + Testing Library (jsdom).
 
-**Spec:** `docs/superpowers/specs/2026-09-29-accounts-redesign-design.md` §3 (Ask Revenact on Accounts, delivery 3), frontend bullet. The backend contract is `revenact-backend` branch `feat/accounts-ask`:
+**Spec:** `docs/superpowers/specs/2026-09-29-accounts-redesign-design.md` §3 (Ask Alfred on Accounts, delivery 3), frontend bullet. The backend contract is `revenact-backend` branch `feat/accounts-ask`:
 - `docs/API_CONTRACTS.md`, "Asked from Accounts" and the `GET /copilot/conversations/` origin examples
 - `services/copilot/accounts_context.py`
 
@@ -37,7 +37,7 @@ Read a file with `git -C ../revenact-backend show feat/accounts-ask:<path>` if t
     - `400 {"context": {"filters": {"organisation": ["Not an organisation you can open."]}}}`
     - `400 {"context": {"account": ["Not an account you can open."]}}`
     - `400 {"context": {"focus": ["Not a story item you can open."]}}`. Unlike the organisation page, which drops such an item silently, the account page refuses the send outright.
-  - Metered as purpose `accounts` ("Ask Revenact on Accounts"). A `429` reads the existing budget message.
+  - Metered as purpose `accounts` ("Ask Alfred on Accounts"). A `429` reads the existing budget message.
 - **Spec §3, frontend:**
   - `AccountsAskLayout` wraps the three routes (the List, the Board and the account page) with one `AskProvider`, using the shared `AskRail`, pill and sheet.
   - History reopens `/accounts?<filters>`, `/accounts/board?<filters>` or `/accounts/:id`. See Decision 1 for the list path.
@@ -345,7 +345,7 @@ import { parseAccountId } from './accountPageParams';
 import { ACCOUNT_PARAMS } from './portfolioParams';
 import type { AccountFilterOptions } from './portfolioTypes';
 
-// Ask Revenact on Accounts (spec 2026-09-29 §3): the context a question
+// Ask Alfred on Accounts (spec 2026-09-29 §3): the context a question
 // carries, its live chip, and the page a History pick reopens.
 
 const SEPARATOR = ' · ';
@@ -1057,12 +1057,12 @@ import { stubAccountsAsk } from './testAccountsAsk';
 // the Copilot in the backend's shapes (feat/accounts-ask). `filters` carry
 // only the set keys; a view's own default group is never sent, and neither is
 // a focus.
-const rail = () => screen.queryByRole('complementary', { name: 'Ask Revenact' });
-const composer = () => screen.getByPlaceholderText('Ask Revenact');
-const log = () => screen.getByRole('log', { name: 'Ask Revenact messages' });
+const rail = () => screen.queryByRole('complementary', { name: 'Ask Alfred' });
+const composer = () => screen.getByPlaceholderText('Ask Alfred');
+const log = () => screen.getByRole('log', { name: 'Ask Alfred messages' });
 const views = () => screen.getByRole('navigation', { name: 'Accounts views' });
 
-describe('Ask Revenact on the Accounts List and Board', () => {
+describe('Ask Alfred on the Accounts List and Board', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
     resetViewport();
@@ -1073,7 +1073,7 @@ describe('Ask Revenact on the Accounts List and Board', () => {
     renderAccounts('/accounts/list', { ask: true });
     await screen.findByRole('link', { name: 'Pizza EMEA' });
     expect(rail()).toHaveClass('w-[320px]');
-    expect(within(rail()!).getByRole('region', { name: 'Ask Revenact conversation' })).toHaveClass('rv-card-glass');
+    expect(within(rail()!).getByRole('region', { name: 'Ask Alfred conversation' })).toHaveClass('rv-card-glass');
     const bar = within(screen.getByTestId('nav-actions'));
     expect(bar.getByRole('button', { name: 'New chat' })).toBeInTheDocument();
     expect(bar.getByRole('button', { name: 'History' })).toBeInTheDocument();
@@ -1140,7 +1140,7 @@ describe('Ask Revenact on the Accounts List and Board', () => {
     await screen.findByRole('link', { name: 'Pizza EMEA' });
     expect(rail()).not.toBeInTheDocument();
     await userEvent.click(within(screen.getByTestId('nav-actions')).getByRole('button', { name: 'Show Copilot' }));
-    expect(await screen.findByRole('dialog', { name: 'Ask Revenact' })).toHaveAttribute('aria-modal', 'true');
+    expect(await screen.findByRole('dialog', { name: 'Ask Alfred' })).toHaveAttribute('aria-modal', 'true');
     // The sheet is a visit, not a saved choice.
     expect(localStorage.getItem(ACCOUNTS_ASK_KEY)).toBeNull();
   });
@@ -1177,7 +1177,7 @@ Expected: the chip cases FAIL, reading "Accounts · Owner: User 2 · Organizatio
 `src/pages/accounts/List.tsx`: import `useReportAccountsOptions` from `./ask/accountsNames`. Directly after `const options = portfolio.data?.filters ?? null;` add:
 
 ```ts
-  // Ask Revenact (spec §3): the chip names owners and organisations from
+  // Ask Alfred (spec §3): the chip names owners and organisations from
   // this read's options. Opening a row narrows nothing: the server drops a
   // focus on the List (plan Decision 3).
   useReportAccountsOptions(options);
@@ -1198,7 +1198,7 @@ Expected: PASS. The existing `List.test.tsx`, `Board.test.tsx` and `Details.test
 
 ```bash
 git add src/pages/accounts src/components/copilot/testCopilot.ts src/components/layout/Navbar.tsx
-git commit -m "feat(accounts): Ask Revenact beside the Accounts List and Board
+git commit -m "feat(accounts): Ask Alfred beside the Accounts List and Board
 
 Co-Authored-By: Claude Opus 5.5 (1M context) <noreply@anthropic.com>"
 ```
@@ -1230,14 +1230,14 @@ import { stubAccountsAsk } from './testAccountsAsk';
 // Integration tier: the real account page under AccountsAskLayout, the real
 // rail and pill, store and router; fetch answers the page (backend #75) and
 // the Copilot (feat/accounts-ask).
-const rail = () => screen.queryByRole('complementary', { name: 'Ask Revenact' });
-const composer = () => screen.getByPlaceholderText('Ask Revenact') as HTMLInputElement;
-const log = () => screen.getByRole('log', { name: 'Ask Revenact messages' });
+const rail = () => screen.queryByRole('complementary', { name: 'Ask Alfred' });
+const composer = () => screen.getByPlaceholderText('Ask Alfred') as HTMLInputElement;
+const log = () => screen.getByRole('log', { name: 'Ask Alfred messages' });
 const landed = () => screen.findByRole('heading', { level: 1, name: 'Pizza EMEA' });
 const column = () => document.querySelector('[data-part="column"]') as HTMLElement;
 const page = { surface: 'accounts', view: 'detail', account: 12 };
 
-describe('Ask Revenact on an account page', () => {
+describe('Ask Alfred on an account page', () => {
   beforeEach(() => {
     Element.prototype.scrollIntoView = vi.fn();
   });
@@ -1297,9 +1297,9 @@ describe('Ask Revenact on an account page', () => {
     renderAccounts('/accounts/12', { ask: true, realPage: true, width: 375 });
     await landed();
     await userEvent.click(await screen.findByRole('button', { name: 'Ask about this: EMEA check-in' }));
-    const sheet = await screen.findByRole('dialog', { name: 'Ask Revenact' });
+    const sheet = await screen.findByRole('dialog', { name: 'Ask Alfred' });
     expect(within(sheet).getByText('Pizza EMEA · This call')).toBeInTheDocument();
-    expect(within(sheet).getByPlaceholderText('Ask Revenact')).toHaveValue('What should I know about this call?');
+    expect(within(sheet).getByPlaceholderText('Ask Alfred')).toHaveValue('What should I know about this call?');
   });
 
   it('refuses an account the asker can no longer open, with no Retry', async () => {
@@ -1346,12 +1346,12 @@ Expected: the chip cases FAIL, reading "This account" where "Pizza EMEA" is expe
 - [ ] **Step 3: Report the name from the page.** In `src/pages/accounts/Details.tsx`, import `useReportAccountName` from `./ask/accountsNames`. After `const scope = useMemo<DetailScope>(…)`, and before any early return, add:
 
 ```ts
-  // Ask Revenact (spec §3): the chip names this account from its own row
+  // Ask Alfred (spec §3): the chip names this account from its own row
   // until the server's label comes back; "This account" until it lands.
   useReportAccountName(accountId, name);
 ```
 
-In `AccountPage`'s doc comment, replace "The rail slot waits for Ask (delivery 3)." with "Ask Revenact sits beside it (`AccountsAskLayout`), and each story item's \"Ask about this\" narrows one question to that item."
+In `AccountPage`'s doc comment, replace "The rail slot waits for Ask (delivery 3)." with "Ask Alfred sits beside it (`AccountsAskLayout`), and each story item's \"Ask about this\" narrows one question to that item."
 
 - [ ] **Step 4: Run the tests**
 
@@ -1361,7 +1361,7 @@ Run: `npx vitest run --maxWorkers=2 src/pages/accounts`. Expected: PASS.
 
 ```bash
 git add src/pages/accounts
-git commit -m "feat(accounts): Ask Revenact on the account page, and Ask about this on its story
+git commit -m "feat(accounts): Ask Alfred on the account page, and Ask about this on its story
 
 Co-Authored-By: Claude Opus 5.5 (1M context) <noreply@anthropic.com>"
 ```
@@ -1391,7 +1391,7 @@ import { resetViewport } from '../../../test/viewport';
 import { renderAccounts } from '../testList';
 import { stubAccountsAsk } from './testAccountsAsk';
 
-const log = () => screen.getByRole('log', { name: 'Ask Revenact messages' });
+const log = () => screen.getByRole('log', { name: 'Ask Alfred messages' });
 const where = () => screen.getByTestId('where');
 const history = () => within(screen.getByTestId('nav-actions')).getByRole('button', { name: 'History' });
 
@@ -1534,8 +1534,8 @@ import { resetViewport } from '../test/viewport';
 // account page under AccountsAskLayout, with the real Navbar, rail and pill,
 // store and router. Only fetch is stubbed: the Accounts endpoints and the
 // Copilot's (stubAccountsAsk), in the backend's shapes.
-const rail = () => screen.getByRole('complementary', { name: 'Ask Revenact' });
-const composer = () => screen.getByPlaceholderText('Ask Revenact');
+const rail = () => screen.getByRole('complementary', { name: 'Ask Alfred' });
+const composer = () => screen.getByPlaceholderText('Ask Alfred');
 const where = () => screen.getByTestId('where').textContent;
 const views = () => screen.getByRole('navigation', { name: 'Accounts views' });
 
@@ -1543,7 +1543,7 @@ const views = () => screen.getByRole('navigation', { name: 'Accounts views' });
 // is the first Ask context (the List's) without its focus, labelled by the server.
 const ASKED = { id: 15, title: 'Who needs me first?', created_at: '', updated_at: '', origin: { surface: 'accounts', view: 'list', filters: { owner: '2' }, label: 'Accounts · Owner: Carl CSM' } };
 
-describe('Ask Revenact on Accounts, end to end (spec 2026-09-29 §3)', () => {
+describe('Ask Alfred on Accounts, end to end (spec 2026-09-29 §3)', () => {
   beforeEach(() => {
     Element.prototype.scrollIntoView = vi.fn();
   });
@@ -1617,9 +1617,9 @@ Run: `npx vitest run --maxWorkers=2 src/e2e/accountsAsk.test.tsx`. Expected: PAS
     - "Ask about this" sets a story focus for one question.
     - The three refusals and their copy.
     - History reopens `/accounts/list?<filters>` (not `/accounts`, whose redirect drops the query), `/accounts/board?<filters>` or `/accounts/:id`.
-    - In "4.3 Accounts", one line: Ask Revenact on all three routes, one conversation.
+    - In "4.3 Accounts", one line: Ask Alfred on all three routes, one conversation.
   - **`.agents/workflows/repo-architecture.md`:**
-    - Add `pages/accounts/ask/` to the "Ask Revenact" heading and a table row: `AccountsAskLayout` (the layout route above `accounts/list`, `accounts/board` and `accounts/:id`: one `AskProvider` with the `accounts` surface and `revenact_accounts_ask`, `OrganizationsFrame`'s `rail` slot holding `AskRail`, `bleed` on an account), `useAccountsContext`, `accountsNames.ts` (`useReportAccountsOptions`, `useReportAccountName`) and `testAccountsAsk` (`stubAccountsAsk`).
+    - Add `pages/accounts/ask/` to the "Ask Alfred" heading and a table row: `AccountsAskLayout` (the layout route above `accounts/list`, `accounts/board` and `accounts/:id`: one `AskProvider` with the `accounts` surface and `revenact_accounts_ask`, `OrganizationsFrame`'s `rail` slot holding `AskRail`, `bleed` on an account), `useAccountsContext`, `accountsNames.ts` (`useReportAccountsOptions`, `useReportAccountName`) and `testAccountsAsk` (`stubAccountsAsk`).
     - Add `features/accounts/askContext.ts` to the features list.
     - In the `AskProvider` row, add "Accounts' via `AccountsAskLayout`". Note that `refusalMessage` now takes the question's context.
     - In the route tree under `accounts/`, note the layout route.

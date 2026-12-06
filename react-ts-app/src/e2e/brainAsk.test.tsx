@@ -10,15 +10,15 @@ import { resetViewport } from '../test/viewport';
 // BrainAskLayout, the rail and its pill, the store and the router. Only fetch
 // is stubbed (stubBrainAsk), in the backend's shapes (brain ask spec §1.1:
 // context {surface:'brain', scope, tab}; the origin is that context).
-const rail = () => screen.getByRole('complementary', { name: 'Ask Revenact' });
-const composer = () => screen.getByPlaceholderText('Ask Revenact');
+const rail = () => screen.getByRole('complementary', { name: 'Ask Alfred' });
+const composer = () => screen.getByPlaceholderText('Ask Alfred');
 const where = () => screen.getByTestId('where').textContent;
 const MY_TEAM_CHANGED = { surface: 'brain', scope: 'team', tab: 'changed' };
 
 // The conversation as History lists it after the journey below.
 const ASKED = { id: 21, title: 'Why did these numbers move?', created_at: '', updated_at: '', origin: MY_TEAM_CHANGED };
 
-describe('Ask Revenact on the Brain, end to end (brain ask spec §2, §3)', () => {
+describe('Ask Alfred on the Brain, end to end (brain ask spec §2, §3)', () => {
   beforeEach(() => {
     Element.prototype.scrollIntoView = vi.fn();
   });

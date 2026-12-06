@@ -202,7 +202,7 @@ The Organizations, Accounts and Contacts lists gain a **Save as segment** action
 
 ### Not in this delivery
 
-- Ask Revenact on Segments.
+- Ask Alfred on Segments.
 - Segments as survey or campaign audiences (deliveries 2 and 5).
 - Scenario triggers on entry and exit (delivery 3).
 

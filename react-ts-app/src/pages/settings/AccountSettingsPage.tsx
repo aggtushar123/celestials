@@ -194,7 +194,7 @@ export function AccountSettingsPage() {
             Appearance
           </h2>
           <p className="text-[12px] text-[var(--rv-text-muted)] mt-0.5">
-            Choose how Revenact looks to you.
+            Choose how Alfred looks to you.
           </p>
         </div>
 

@@ -5,7 +5,7 @@ import { resetViewport } from '../../../test/viewport';
 import { renderPipelines } from '../testPages';
 import { stubPipelinesAsk } from './testPipelinesAsk';
 
-const log = () => screen.getByRole('log', { name: 'Ask Revenact messages' });
+const log = () => screen.getByRole('log', { name: 'Ask Alfred messages' });
 const where = () => screen.getByTestId('where');
 const history = () => within(screen.getByTestId('nav-actions')).getByRole('button', { name: 'History' });
 

@@ -1,5 +1,5 @@
 """The Ticket Overview's filter, shared by /tickets/stats/ and the dashboard's
-Ask Revenact digest."""
+Ask Alfred digest."""
 
 from django.test import TestCase
 from django.utils import timezone

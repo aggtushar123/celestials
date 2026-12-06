@@ -282,7 +282,7 @@ TOOLS = {
     "ask_copilot": {
         "run": ask_copilot,
         "description": (
-            "Ask the Revenact Copilot a question about the caller's own book. "
+            "Ask the Alfred Copilot a question about the caller's own book. "
             "Answers from their records, and names what it drew on."
         ),
         "schema": {

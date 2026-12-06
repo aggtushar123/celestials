@@ -95,7 +95,7 @@ class ComposeSerializer(serializers.Serializer):
 
 
 def label_payload(label):
-    """A user label as the API shows it: Revenact's id, never Gmail's. A label
+    """A user label as the API shows it: Alfred's id, never Gmail's. A label
     made here that Gmail has not created yet is `pending` (decision 21)."""
     has_color = label.color_background or label.color_text
     color = {"background": label.color_background, "text": label.color_text} if has_color else None
@@ -214,7 +214,7 @@ class MailMessageDetailSerializer(MailMessageSerializer):
         fields = MailMessageSerializer.Meta.fields + ["body", "html_body", "attachments", "shared"]
 
     def get_shared(self, message):
-        """Added to Revenact: its filed copy is shared on the customer (2026-10-17)."""
+        """Added to Alfred: its filed copy is shared on the customer (2026-10-17)."""
         return message.email_id is not None and message.email.shared_at is not None
 
     def get_attachments(self, message):

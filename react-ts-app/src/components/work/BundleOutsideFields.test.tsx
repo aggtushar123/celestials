@@ -50,7 +50,7 @@ describe('BundleOutsideFields', () => {
   it('a Slack reply: the channel from the server, and the message', async () => {
     stubBundles({ bundles: OUTSIDE_BUNDLES });
     const changes = renderStep(1);
-    expect(screen.getByText('Posts as Revenact')).toBeInTheDocument();
+    expect(screen.getByText('Posts as Alfred')).toBeInTheDocument();
     const channel = await screen.findByRole('combobox', { name: 'Channel' });
     await waitFor(() => expect(Array.from((channel as HTMLSelectElement).options).map((o) => o.textContent)).toEqual(['#support (This thread)', '#escalations (A new message)']));
     await userEvent.selectOptions(channel, '6');

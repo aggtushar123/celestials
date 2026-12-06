@@ -114,12 +114,17 @@ class HealthScoreField(serializers.Field):
 
 
 class HealthBreakdownField(serializers.Field):
-    """The five components behind `health_score`, as the popover renders them.
+    """The components behind `health_score`, as the popover renders them.
 
     Read-only. `points`/`weight` are strings for the same reason DRF renders
     DecimalField that way — these are exact tenths, not floats to be summed in
     JavaScript. `available` false means the component had nothing to measure
     and was left out of the score rather than scored zero.
+
+    The components are this tenant's own scorecard, so the rows are whatever
+    they configured, not a fixed five. `label` comes from the published version
+    where there is one, so renaming or retiring a catalogue entry never
+    rewrites what an old version said it measured.
     """
 
     def __init__(self, **kwargs):
@@ -136,9 +141,45 @@ class HealthBreakdownField(serializers.Field):
                 "points": str(component.points),
                 "ratio": component.ratio,
                 "available": component.available,
+                # True when the rubric's `when_missing` stood in for a reading
+                # rather than a reading existing — "no data, counted as zero"
+                # rather than a measurement of zero.
+                "imputed": component.imputed,
             }
             for component in instance.health_breakdown
         ]
+
+
+class HealthRubricField(serializers.Field):
+    """Which scorecard produced `health_score`, or null.
+
+    Null in two cases, and they mean different things:
+
+    * the tenant has no published scorecard, so the shipped defaults scored it
+      — every tenant until the seeding migration runs;
+    * the score is a human's (`health_score_override`), so no scorecard
+      produced it at all and naming one would be misleading.
+
+    The frontend shows this under the breakdown so "why is this 6.4" has an
+    answer that names something the reader can go and open.
+    """
+
+    def __init__(self, **kwargs):
+        kwargs["read_only"] = True
+        kwargs.setdefault("source", "*")
+        super().__init__(**kwargs)
+
+    def to_representation(self, instance):
+        if instance.health_score_override is not None:
+            return None
+        version = instance.resolved_rubric_version
+        if version is None:
+            return None
+        return {
+            "id": version.rubric_id,
+            "name": version.rubric.name,
+            "version": version.number,
+        }
 
 
 class HealthRecalculationMixin:
@@ -235,6 +276,7 @@ class CustomerSerializer(HealthRecalculationMixin, PulseWritesMixin, serializers
         "own signals plus everything logged on its accounts."
     )
     health_breakdown = HealthBreakdownField()
+    health_rubric = HealthRubricField()
     csat_breakdown = serializers.JSONField(read_only=True)
     ai_pulse_score = AIPulseScoreField(source="*", required=False)
     seat_utilization_percentage = serializers.FloatField(read_only=True)
@@ -289,6 +331,7 @@ class CustomerSerializer(HealthRecalculationMixin, PulseWritesMixin, serializers
             "health_score",
             "health_score_is_overridden",
             "health_breakdown",
+            "health_rubric",
             "health_category",
             "csat_breakdown",
             "pulse",
@@ -414,6 +457,9 @@ class HealthSnapshotSerializer(serializers.ModelSerializer):
     health_category = serializers.ChoiceField(
         choices=Customer.HealthCategory.choices, read_only=True
     )
+    rubric_version = serializers.IntegerField(
+        source="rubric_version.number", read_only=True, default=None
+    )
 
     class Meta:
         model = HealthSnapshot
@@ -423,6 +469,12 @@ class HealthSnapshotSerializer(serializers.ModelSerializer):
             "health_category",
             "csm_pulse_score",
             "ai_pulse_value",
+            # The version number alone, not the whole version: the trend chart
+            # only needs to know *where* the scorecard changed, so a step in
+            # the line is explained rather than investigated. Null for a row
+            # recorded before scorecards existed, which is not backfilled —
+            # nobody knows which one scored last March, because there were none.
+            "rubric_version",
         ]
 
 
@@ -644,6 +696,11 @@ class AccountSerializer(VisibleCustomersMixin, PulseWritesMixin, serializers.Mod
         choices=Customer.HealthCategory.choices, read_only=True
     )
     ai_pulse_score = AIPulseScoreField(source="*", required=False)
+    # Writing pins it, exactly as on an Organization: a client sending a score
+    # is disagreeing with the scorecard, and that is what the override records
+    # (health spec HR-9). The Add/Edit Account UI never sends one.
+    health_score = HealthScoreField(source="*", required=False)
+    health_score_is_overridden = serializers.BooleanField(read_only=True)
     owner = UserSerializer(read_only=True)
     owner_id = serializers.PrimaryKeyRelatedField(
         source="owner",
@@ -692,6 +749,7 @@ class AccountSerializer(VisibleCustomersMixin, PulseWritesMixin, serializers.Mod
             "updated_at",
             "lifecycle_stage",
             "health_score",
+            "health_score_is_overridden",
             "health_category",
             "pulse",
             "ai_pulse_score",
@@ -791,7 +849,12 @@ class AccountSerializer(VisibleCustomersMixin, PulseWritesMixin, serializers.Mod
             for customer in hidden_current:
                 merged.setdefault(customer.id, customer)
             validated_data["customers"] = list(merged.values())
-        return super().update(instance, validated_data)
+        instance = super().update(instance, validated_data)
+        # The override may have moved, or a field the scorecard reads. A no-op
+        # while the tenant has no published Account scorecard and nothing is
+        # pinned: the stored score stands (Account.recalculate_health).
+        instance.recalculate_health()
+        return instance
 
     def validate_customer_ids(self, customers):
         if not customers:
@@ -815,6 +878,25 @@ class AccountSerializer(VisibleCustomersMixin, PulseWritesMixin, serializers.Mod
                 "Every linked organization must be in your own organisation."
             )
         return customers
+
+
+class AccountDetailSerializer(AccountSerializer):
+    """One account, with what its score is made of and which scorecard made it.
+
+    Detail only. Resolving a scorecard costs a few queries per tenant, and the
+    nested Accounts list is unpaginated, so carrying these on every list row
+    would make that endpoint pay per row for a popover nobody has opened.
+
+    `health_breakdown` is `[]` and `health_rubric` null while the tenant has
+    not published an Account scorecard: nothing computed the stored score then,
+    so there is nothing to break down and no scorecard to name.
+    """
+
+    health_breakdown = HealthBreakdownField()
+    health_rubric = HealthRubricField()
+
+    class Meta(AccountSerializer.Meta):
+        fields = [*AccountSerializer.Meta.fields, "health_breakdown", "health_rubric"]
 
 
 class ActivitySerializer(serializers.ModelSerializer):
@@ -1147,7 +1229,7 @@ class TicketSerializer(serializers.ModelSerializer):
     `connector_name`/`connector_provider` are flattened rather than
     nested: a ticket card wants "Zendesk" as a label, not an object,
     and the full connector is available from /connectors/ for anything
-    that needs more. Both are null for a ticket raised in Revenact
+    that needs more. Both are null for a ticket raised in Alfred
     itself."""
 
     connector_name = serializers.CharField(source="connector.name", read_only=True, default=None)

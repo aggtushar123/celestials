@@ -46,7 +46,7 @@ class OrganizationsReplyReadabilityTests(ChartFixture):
             health_score=2, renewal_date=timezone.localdate() + timedelta(days=10)
         )
         self.conversation = Conversation.objects.create(
-            organisation=self.org, user=self.carl, title="Ask Revenact"
+            organisation=self.org, user=self.carl, title="Ask Alfred"
         )
 
     def ask(self, filters, *, author=None):

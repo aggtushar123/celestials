@@ -58,7 +58,18 @@ class CanManageIntegrations(HasCapability):
 
 class CanManageFxRates(HasCapability):
     capability = Capability.MANAGE_FX_RATES
-    message = "You don't have permission to manage exchange rates."
+
+
+class CanManageHealthRubric(HasCapability):
+    """Editing a tenant's health scorecards.
+
+    Reading them is open to every member, so the health views method-gate on
+    this the way OrganisationSettingsView does: a CSM has to be able to see why
+    a score is what it is without being able to change it.
+    """
+
+    capability = Capability.MANAGE_HEALTH_RUBRIC
+    message = "You don't have permission to change health scoring."
 
 
 class CanViewAllAccounts(HasCapability):
@@ -75,7 +86,7 @@ class CanViewAllAccounts(HasCapability):
 
 
 class IsPlatformStaff(BasePermission):
-    """Revenact's own staff, signed in with a second factor.
+    """Alfred's own staff, signed in with a second factor.
 
     Superusers belong to no tenant, which is what makes them the right people
     to administer all of them. But the account that can reach every

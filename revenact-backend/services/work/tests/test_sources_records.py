@@ -5,7 +5,13 @@ organisations and on accounts. Facts name only the record and counts."""
 from datetime import timedelta
 from decimal import Decimal
 
-from services.customers.models import Account, Customer, HealthSnapshot, Ticket
+from django.utils import timezone
+
+from services.accounts.models import Organisation
+from services.customers.models import Account, Activity, Customer, Ticket
+from services.health.models import DailyHealth
+from services.health.models import Signal as HealthSignal
+from services.work.models import DEFAULT_SOURCES
 from services.work.tests.recommend_fixtures import RecommendFixture
 
 
@@ -72,43 +78,124 @@ class RenewalDueTests(RecommendFixture):
 
 
 class HealthDropTests(RecommendFixture):
-    def snapshot(self, on, score, days_ago):
+    """`services.health.drops` through the source: each reason at its edge."""
+
+    def readings(self, on, score, days=(1, 2, 3)):
         key = "customer" if isinstance(on, Customer) else "account"
-        return HealthSnapshot.objects.create(
+        for days_ago in days:
+            DailyHealth.objects.create(
+                **{key: on},
+                day=self.today - timedelta(days=days_ago),
+                health_score=Decimal(score),
+            )
+
+    def flag(self, on, *flags, kind="ticket", days_ago=0):
+        key = "customer" if isinstance(on, Customer) else "account"
+        return HealthSignal.objects.create(
+            organisation=self.org,
             **{key: on},
-            captured_on=self.today - timedelta(days=days_ago),
-            health_score=Decimal(score),
+            source="webhook",
+            kind=kind,
+            record_model=kind,
+            record_id=HealthSignal.objects.count() + 1,
+            occurred_at=timezone.now() - timedelta(days=days_ago),
+            risk_flags=list(flags),
         )
 
     def test_a_fall_of_exactly_the_drop_is_a_signal(self):
-        self.snapshot(self.pizza, "8.5", 14)  # Pizza Hut is 8.0 now
-        [pizza] = self.signals("health_drop", drop=0.5, window_days=14)
-        self.assertEqual((pizza.customer, pizza.value), (self.pizza, 0.5))
+        self.readings(self.pizza, "9.5")  # Pizza Hut is 8.0 now
+        [pizza] = self.signals("health_drop", drop=1.5)
+        self.assertEqual((pizza.customer, pizza.value), (self.pizza, 1.5))
         self.assertEqual(pizza.title, "Find out why Pizza Hut's health fell")
-        then = self.today - timedelta(days=14)
-        self.assertEqual(pizza.facts, (f"Health fell 8.5 → 8.0 since {short(then)}",))
-        self.assertEqual(self.signals("health_drop", drop=0.6, window_days=14), [])
-        self.assertEqual(len(self.signals("health_drop", drop=0.4, window_days=14)), 1)
+        self.assertEqual(pizza.facts, ("Health fell from 9.5 to 8.0, against its 14-day median",))
+        self.assertEqual(self.signals("health_drop", drop=1.6), [])
+        self.assertEqual(len(self.signals("health_drop", drop=1.4)), 1)
 
-    def test_the_reading_compared_is_the_latest_on_or_before_the_window(self):
-        self.snapshot(self.pizza, "9.5", 40)
-        self.snapshot(self.pizza, "8.2", 20)
-        self.snapshot(self.pizza, "9.9", 5)  # inside the window: not compared
-        [pizza] = self.signals("health_drop", drop=0.1, window_days=14)
-        self.assertAlmostEqual(pizza.value, 0.2)
-        # A longer window reaches back past the 20-day reading to the 40-day one.
-        [older] = self.signals("health_drop", drop=0.1, window_days=21)
-        self.assertAlmostEqual(older.value, 1.5)
+    def test_a_lower_category_is_a_signal_whatever_the_size(self):
+        Customer.objects.filter(pk=self.pizza.pk).update(health_score=Decimal("6.9"))
+        self.readings(self.pizza, "7.2")
+        [pizza] = self.signals("health_drop", drop=5)
+        self.assertEqual(
+            pizza.facts,
+            ("Health fell from Good (7.2) to Average (6.9), against its 14-day median",),
+        )
+        self.assertAlmostEqual(pizza.value, 0.3)
+
+    def test_the_median_is_of_the_window_and_needs_three_readings(self):
+        self.readings(self.pizza, "9.9", days=(1, 2))  # two: no median yet
+        self.assertEqual(self.signals("health_drop"), [])
+        self.readings(self.pizza, "9.9", days=(15, 16, 17))  # outside 14 days
+        self.assertEqual(self.signals("health_drop"), [])
+        self.assertEqual(len(self.signals("health_drop", window_days=17)), 1)
+
+    def test_one_bad_day_in_the_window_does_not_move_the_median(self):
+        self.readings(self.pizza, "8.0", days=(1, 2, 3, 4))
+        self.readings(self.pizza, "9.9", days=(5,))
+        self.assertEqual(self.signals("health_drop", drop=0.1), [])
 
     def test_no_earlier_reading_or_a_rise_is_no_signal(self):
-        self.snapshot(self.dough, "1.0", 30)  # Dough Co is 2.0 now: it rose
+        self.readings(self.dough, "1.0")  # Dough Co is 2.0 now: it rose
         self.assertEqual(self.signals("health_drop"), [])
 
     def test_an_account_falls_on_its_own(self):
         Account.objects.filter(pk=self.emea.pk).update(health_score=Decimal("4.0"))
-        self.snapshot(self.emea, "6.0", 15)
+        self.readings(self.emea, "6.0")
         [emea] = self.signals("health_drop")
         self.assertEqual((emea.account, emea.customer, emea.value), (self.emea, self.pizza, 2.0))
+
+    def test_a_risk_event_is_a_signal_on_its_own(self):
+        flagged = self.flag(self.pizza, "p1_ticket")
+        [pizza] = self.signals("health_drop")
+        self.assertEqual(pizza.title, "Pizza Hut needs attention")
+        self.assertEqual(pizza.facts, ("A critical ticket is open",))
+        self.assertEqual((pizza.value, pizza.fresh_at), (0.0, flagged.occurred_at))
+
+    def test_what_the_classifier_read_is_named_by_its_kind_never_its_words(self):
+        self.flag(self.pizza, "negative", "cancellation_intent", kind="email")
+        self.flag(self.pizza, "champion_left", kind="call")
+        self.readings(self.pizza, "9.9")
+        [pizza] = self.signals("health_drop")
+        self.assertEqual(
+            pizza.facts,
+            (
+                "Cancellation language in an email",
+                "Their champion may be leaving, from a call",
+                "Health fell from 9.9 to 8.0, against its 14-day median",
+            ),
+        )
+        self.assertEqual(pizza.title, "Pizza Hut needs attention")
+
+    def test_a_negative_tone_alone_or_an_old_event_is_no_signal(self):
+        self.flag(self.pizza, "negative", kind="email")
+        self.flag(self.dough, "p1_ticket", days_ago=8)
+        self.assertEqual(self.signals("health_drop"), [])
+
+    def test_going_quiet_is_a_signal_for_a_week(self):
+        def last_contact(days_ago):
+            Activity.objects.filter(customer=self.dough).delete()
+            Activity.objects.create(
+                customer=self.dough, type="other", occurred_at=self.today - timedelta(days=days_ago)
+            )
+            return [s.facts for s in self.signals("health_drop", quiet_days=30)]
+
+        self.assertEqual(last_contact(29), [])
+        self.assertEqual(last_contact(30), [("Gone quiet: no contact in 30 days",)])
+        self.assertEqual(last_contact(36), [("Gone quiet: no contact in 36 days",)])
+        self.assertEqual(last_contact(37), [])
+
+    def test_a_scoped_book_reads_only_its_records(self):
+        from services.work.sources import SOURCES, load_book
+
+        self.flag(self.pizza, "p1_ticket")
+        self.flag(self.dough, "p1_ticket")
+        book = load_book(
+            Organisation.objects.get(pk=self.org.pk),
+            today=self.today,
+            now=timezone.now(),
+            only={"customers": {self.dough.pk}, "accounts": set()},
+        )
+        [dough] = SOURCES["health_drop"](book, DEFAULT_SOURCES["health_drop"])
+        self.assertEqual(dough.customer, self.dough)
 
 
 class UrgentTicketsTests(RecommendFixture):

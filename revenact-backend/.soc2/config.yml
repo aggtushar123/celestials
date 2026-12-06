@@ -5,8 +5,8 @@
 # (Security + Confidentiality) are in scope now; organisational policies are
 # deferred until closer to an audit window.
 
-company: "Revenact"
-system_name: "Revenact (API, web app, single-VM Azure deployment)"
+company: "Alfred"
+system_name: "Alfred (API, web app, single-VM Azure deployment)"
 owner: "@aggtushar123"
 
 tsc:
@@ -72,6 +72,9 @@ public_routes:
   - "GET /api/v1/health/"
   - "POST /api/v1/auth/signup/"
   - "POST /api/v1/auth/login/"
+  # One-click demo seats; 404 unless DEMO_LOGIN_EMAILS is set (services/accounts/demo_login.py).
+  - "GET /api/v1/auth/demo-accounts/"
+  - "POST /api/v1/auth/demo-login/"
   - "POST /api/v1/auth/token/refresh/"
   - "POST /api/v1/auth/password-reset/"
   - "POST /api/v1/auth/password-reset/confirm/"

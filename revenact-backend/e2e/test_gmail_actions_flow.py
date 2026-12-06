@@ -163,14 +163,14 @@ class GmailActionsFlowTests(LiveServerTestCase):
         self.assertEqual(len(fetches), 1)
 
         # 5. Carl, her manager: mail is owner-only (2026-10-17), so neither her
-        # conversation nor its filed PDF, until she adds it to Revenact.
+        # conversation nor its filed PDF, until she adds it to Alfred.
         status, _ = http_get(self.api(f"/mail/messages/{anchor}/thread/"), token=tokens["carl"])
         self.assertEqual(status, 404)
         status, files = http_get(self.api(f"/customers/{pizza.pk}/files/"), token=tokens["carl"])
         self.assertEqual([item for item in files if item["source"] == "email"], [])
         self.assertEqual(download(url, tokens["carl"])[0], 404)
 
-        # 6. Dana adds the conversation to Revenact: whoever opens Pizza Hut
+        # 6. Dana adds the conversation to Alfred: whoever opens Pizza Hut
         # (Carl, and Priya too) now reads the filed PDF, and the download is audited.
         status, shared = http_post(
             self.api(f"/mail/messages/{anchor}/share/"), {}, token=tokens["dana"]

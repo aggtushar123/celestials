@@ -49,6 +49,10 @@ CHANGE = {
     "mail.compose": "draft email",
     "mail.send_draft": "email",
     "report.sales": "sales report",
+    "report.portfolio": "portfolio deck",
+    "message.choose": "choice",
+    "report.onepager": "one pager",
+    "record.summary": "summary",
 }
 
 

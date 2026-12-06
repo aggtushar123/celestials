@@ -2,7 +2,7 @@
 APIs are fakes (in memory) and so is the model. Nothing leaves the process.
 
 Journey (Slack bundles, owner 2026-10-17): Alice connects Slack and Jira
-and lets agents act in both. In #support, Carl clicks "Send to Revenact" on
+and lets agents act in both. In #support, Carl clicks "Send to Alfred" on
 Ann's message about Pizza Hut: Slack's signed request makes his private
 card at once. On the next minute's tick the agent proposes a bundle for it:
 a Jira issue, his reply in the message's thread, and a survey of Pizza Hut's
@@ -133,7 +133,7 @@ class SlackBundleFlowTests(Round2World, LiveServerTestCase):
             self.assertEqual(status, 200, body)
         carl = self.login("carl@acme.io")
 
-        # Carl sends Ann's message to Revenact: the card at once, its bundle pending.
+        # Carl sends Ann's message to Alfred: the card at once, its bundle pending.
         ts = self.slack.say("C0SUPPORT", "U0ANN", "Carl, our SSO is down since 9am.")
         with patch(
             "services.copilot.anthropic_client.get_completion", return_value=json.dumps(TRIAGE)
@@ -160,21 +160,44 @@ class SlackBundleFlowTests(Round2World, LiveServerTestCase):
 
         status, detail = http_get(self.api(f"/agents/bundles/{bundle.pk}/"), carl)
         self.assertEqual(status, 200, detail)
+        # Slack message choices (2026-10-19): "What should I do?" first, then the
+        # task track and the diagnose track.
         self.assertEqual(
-            [s["kind"] for s in detail["steps"]], ["jira.create", "slack.reply", "survey.record"]
+            [s["kind"] for s in detail["steps"]],
+            [
+                "message.choose",
+                "jira.create",
+                "slack.reply",
+                "survey.record",
+                "record.diagnose",
+            ],
         )
+        self.assertEqual(detail["steps"][0]["preview"]["choose"]["primary"], "task")
         self.assertEqual(
             (detail["source"]["kind"], detail["source"]["sender"]), ("slack_message", "Ann Lee")
         )
 
-        # Carl runs it: the issue in SUP, his reply with its key, the survey waiting.
-        rows = [{"id": s["id"], "selected": True} for s in detail["steps"]]
-        status, body = http_post(
-            self.api(f"/agents/bundles/{bundle.pk}/run/"), {"steps": rows}, token=carl
+        # Carl chooses to do what was asked, then says Yes to each step: the issue
+        # in SUP, his reply with its key, the survey waiting.
+        def answer(step, fields=None):
+            status, body = http_post(
+                self.api(f"/agents/bundles/{bundle.pk}/steps/{step['id']}/run/"),
+                {"fields": fields or {}},
+                token=carl,
+            )
+            self.assertEqual(status, 200, body)
+            return body["bundle"]
+
+        answer(detail["steps"][0], {"choice": "task"})
+        for step in detail["steps"][1:4]:
+            done = answer(step)
+        by_kind = {s["kind"]: s for s in done["steps"]}
+        self.assertEqual(
+            [s["status"] for s in done["steps"]],
+            ["applied", "applied", "applied", "applied", "skipped"],
         )
-        self.assertEqual(status, 200, body)
-        steps = body["bundle"]["steps"]
-        self.assertEqual([s["status"] for s in steps], ["applied", "applied", "applied"], steps)
+        self.assertEqual(done["status"], "done")
+        steps = [by_kind["jira.create"], by_kind["slack.reply"], by_kind["survey.record"]]
         key = steps[0]["outputs"]["ticket_key"]
         self.assertTrue(key.startswith("SUP-"))
         [reply] = [c for c in self.slack.calls if c[0] == "chat.postMessage"]
@@ -203,7 +226,7 @@ class SlackBundleFlowTests(Round2World, LiveServerTestCase):
         self.assertEqual([m.to for m in mail.outbox], [["ann@pizzahut.com"]])
         self.assertEqual(mail.outbox[0].subject, "How did we do with the SSO fix?")
         status, detail = http_get(self.api(f"/agents/bundles/{bundle.pk}/"), carl)
+        survey = next(s for s in detail["steps"] if s["kind"] == "survey.record")
         self.assertEqual(
-            detail["steps"][2]["preview"]["record_survey"]["wait"],
-            {"status": "sent", "label": "Sent"},
+            survey["preview"]["record_survey"]["wait"], {"status": "sent", "label": "Sent"}
         )

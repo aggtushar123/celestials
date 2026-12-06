@@ -16,7 +16,7 @@ import {
   twoWayText,
 } from '../../features/mail/mailText';
 import { useMailboxPolling } from '../../features/mail/useMailboxPolling';
-import { GMAIL } from '../../features/connectors/connectionsText';
+import { GMAIL, OUTLOOK } from '../../features/connectors/connectionsText';
 import { fetchCalendarStatus, type CalendarStatus } from '../../features/calendar/calendarApi';
 import { formatDate } from '../../features/customers/formatters';
 import { Figured } from '../brain/Figured';
@@ -24,12 +24,32 @@ import { ConfirmDialog } from '../organizations/ConfirmDialog';
 import { MailboxSignature } from './MailboxSignature';
 import { AgentConsent } from './AgentConsent';
 import { ConnectionRow } from './ConnectionRow';
-import { PROVIDER_LOGOS } from './providerLogos';
+import { OUTLOOK_LOGO, PROVIDER_LOGOS } from './providerLogos';
 import { BUTTON, FORM_ALERT, FORM_OK, INPUT, PRIMARY, QUIET, SettingsNote, TYPE } from '../ui';
 
 const GMAIL_HOSTS = { imap_host: 'imap.gmail.com', imap_port: 993, smtp_host: 'smtp.gmail.com', smtp_port: 587 };
 const APP_PASSWORDS_URL = 'https://myaccount.google.com/apppasswords';
 const FACT = 'grid gap-1 py-2 sm:grid-cols-[minmax(0,10rem)_1fr] sm:items-baseline';
+/** Which card's sign-in the browser left for, so its outcome shows on that card. */
+const SIGN_IN_KEY = 'alfred.mailbox.signin';
+
+type Variant = 'gmail' | 'outlook';
+
+function rememberSignIn(variant: Variant) {
+  try {
+    sessionStorage.setItem(SIGN_IN_KEY, variant);
+  } catch {
+    // Storage off: the outcome shows on the Gmail card.
+  }
+}
+
+function signInVariant(): Variant {
+  try {
+    return sessionStorage.getItem(SIGN_IN_KEY) === 'outlook' ? 'outlook' : 'gmail';
+  } catch {
+    return 'gmail';
+  }
+}
 
 const OTHER_FIELDS = [
   { key: 'imap_host', label: 'IMAP host', placeholder: 'imap.company.com' },
@@ -46,14 +66,19 @@ function statusOf(c: MailboxConnection): { text: string; danger: boolean } {
 }
 
 /**
- * "Your accounts › Gmail" (spec 2026-10-16 §3, Gmail). An app password over
+ * "Your accounts › Gmail" (spec 2026-10-16 §3, Gmail), and with
+ * `variant="outlook"` "Your accounts › Outlook": Microsoft 365 sign-in. A
+ * person has one mailbox, so each card shows it when it is theirs and
+ * otherwise says to disconnect it first; the Gmail card fetches and polls.
+ * An app password over
  * IMAP/SMTP is the main path; when the workspace is cleared for two-way
  * Gmail (portal switch and a verified domain) Google sign-in is offered
  * first and the app password moves to the menu. A Google mailbox keeps its
  * two-way facts (import, push, pauses) under the row. Only the person reads
- * the mail, until they add a conversation to Revenact.
+ * the mail, until they add a conversation to Alfred.
  */
-export function GmailAccountRow() {
+export function GmailAccountRow({ variant = 'gmail' }: { variant?: Variant } = {}) {
+  const outlookCard = variant === 'outlook';
   const dispatch = useAppDispatch();
   const { connection, disconnected, providers, loaded, saving, error, syncQueued } = useAppSelector((s) => s.mail);
   const [form, setForm] = useState<null | 'gmail' | 'other'>(null);
@@ -63,11 +88,11 @@ export function GmailAccountRow() {
   const startingRef = useRef(false);
   const [calendar, setCalendar] = useState<CalendarStatus | null>(null);
   const { search } = useLocation();
-  useMailboxPolling({ whileImporting: true });
+  useMailboxPolling({ whileImporting: true, enabled: !outlookCard });
 
   useEffect(() => {
-    dispatch(fetchMailbox());
-  }, [dispatch]);
+    if (!outlookCard) dispatch(fetchMailbox());
+  }, [dispatch, outlookCard]);
 
   // Calendar rides the Google connection (Calendar delivery 2). No answer
   // (a backend without Calendar) means no Calendar line at all.
@@ -87,14 +112,16 @@ export function GmailAccountRow() {
   const outcome = query.get('mailbox');
   const googleOption = providers.find((p) => p.key === 'google' && p.uses_oauth);
   const google = googleOption && !googleOption.gate ? googleOption : null;
+  const outlookOption = providers.find((p) => p.key === 'microsoft' && p.uses_oauth);
   const imapAvailable = providers.some((p) => p.key === 'imap');
 
-  async function signInWithGoogle() {
+  async function signIn(provider: 'google' | 'microsoft') {
     // One OAuth start at a time: each answer sets the cookie the callback checks.
     if (startingRef.current) return;
     startingRef.current = true;
     setStarting(true);
-    const result = await dispatch(startOAuth('google'));
+    rememberSignIn(provider === 'microsoft' ? 'outlook' : 'gmail');
+    const result = await dispatch(startOAuth(provider));
     if (startOAuth.fulfilled.match(result)) {
       window.location.assign(result.payload.authorize_url);
       return;
@@ -102,6 +129,8 @@ export function GmailAccountRow() {
     startingRef.current = false;
     setStarting(false);
   }
+
+  const signInWithGoogle = () => signIn('google');
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -122,8 +151,15 @@ export function GmailAccountRow() {
     await dispatch(fetchMailbox());
   }
 
-  const row = { id: 'gmail', logo: PROVIDER_LOGOS.gmail, name: GMAIL.NAME, desc: GMAIL.DESC };
+  const row = outlookCard
+    ? { id: 'outlook', logo: OUTLOOK_LOGO, name: OUTLOOK.NAME, desc: OUTLOOK.DESC }
+    : { id: 'gmail', logo: PROVIDER_LOGOS.gmail, name: GMAIL.NAME, desc: GMAIL.DESC };
   if (!loaded) return <ConnectionRow {...row} state="Loading…" />;
+
+  const isOutlookMailbox = connection?.provider === 'microsoft';
+  // A sign-in's outcome shows on the card it was started from; a connected
+  // mailbox's on its own card.
+  const ownCard: Variant = connection ? (isOutlookMailbox ? 'outlook' : 'gmail') : signInVariant();
 
   const failure =
     outcome === 'refused'
@@ -132,7 +168,7 @@ export function GmailAccountRow() {
         ? `Could not connect: ${query.get('detail') || 'the provider refused.'}`
         : null;
   const notices =
-    outcome === 'connected' || failure || error ? (
+    ownCard === variant && (outcome === 'connected' || failure || error) ? (
       <>
         {outcome === 'connected' ? (
           <p className={FORM_OK}>
@@ -151,6 +187,17 @@ export function GmailAccountRow() {
         ) : null}
       </>
     ) : null;
+
+  if (connection && isOutlookMailbox !== outlookCard) {
+    // One mailbox per person: the other card holds it.
+    return (
+      <ConnectionRow {...row} state={OUTLOOK.NOT_CONNECTED}>
+        <p className={TYPE.meta}>
+          {outlookCard ? OUTLOOK.ONE_AT_A_TIME(connection.address) : OUTLOOK.GMAIL_ONE_AT_A_TIME(connection.address)}
+        </p>
+      </ConnectionRow>
+    );
+  }
 
   if (connection) {
     const status = statusOf(connection);
@@ -179,6 +226,7 @@ export function GmailAccountRow() {
         }
         menu={[
           ...(isGoogle && !banner ? [{ key: 'reconnect', label: GMAIL.RECONNECT, onSelect: () => void signInWithGoogle() }] : []),
+          ...(isOutlookMailbox && outlookOption ? [{ key: 'reconnect', label: OUTLOOK.RECONNECT, onSelect: () => void signIn('microsoft') }] : []),
           { key: 'disconnect', label: GMAIL.DISCONNECT, onSelect: () => setConfirming(true), danger: true },
         ]}
       >
@@ -225,7 +273,7 @@ export function GmailAccountRow() {
                         `Connected · ${calendar.last_synced_at ? `synced ${formatDate(calendar.last_synced_at.slice(0, 10))}` : 'not synced yet'}`
                       ) : (
                         <>
-                          <span>Not added: meetings won't show in Revenact.</span>
+                          <span>Not added: meetings won't show in Alfred.</span>
                           <button type="button" onClick={() => void signInWithGoogle()} aria-disabled={starting || undefined} className={BUTTON}>
                             Add Calendar
                           </button>
@@ -257,6 +305,24 @@ export function GmailAccountRow() {
             onClose={() => setConfirming(false)}
           />
         ) : null}
+      </ConnectionRow>
+    );
+  }
+
+  if (outlookCard) {
+    return (
+      <ConnectionRow
+        {...row}
+        state={OUTLOOK.NOT_CONNECTED}
+        action={
+          outlookOption ? (
+            <button type="button" onClick={() => void signIn('microsoft')} aria-disabled={starting || undefined} className={PRIMARY}>
+              {OUTLOOK.CONNECT}
+            </button>
+          ) : null
+        }
+      >
+        {notices ? <div className="flex flex-col gap-3">{notices}</div> : null}
       </ConnectionRow>
     );
   }

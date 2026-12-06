@@ -93,7 +93,7 @@ export function BundleOutsideFields({ bundle, step, fields, errors, onField }: {
   const id = (key: string) => `${base}-${key}`;
   const project = typeof fields.project === 'string' ? fields.project : '';
   const isCreate = step.kind === 'jira.create';
-  const projects = usePickList({ bundleId: bundle.id, stepId: step.id, list: 'jira_projects', enabled: isCreate && can('project') });
+  const projects = usePickList({ bundleId: bundle.id, stepId: step.id, list: 'jira_projects', enabled: isCreate && can('project') && !step.preview.jira?.needs_project });
   const types = usePickList({ bundleId: bundle.id, stepId: step.id, list: 'jira_issue_types', project, enabled: isCreate && can('issue_type') && Boolean(project) });
   // Priorities depend on the project and issue type (a linked person's Jira
   // may differ per scheme): asked again whenever either changes. A name-only
@@ -220,7 +220,7 @@ export function BundleOutsideFields({ bundle, step, fields, errors, onField }: {
           </button>
         </div>
       ) : null}
-      {can('project') ? (
+      {can('project') && !step.preview.jira?.needs_project ? (
         <PickSelect id={id('project')} label={OUTSIDE.PROJECT} list="jira_projects" state={projects.state} retry={projects.retry} value={project ? { id: project, name: project } : null} onChange={(v) => {
             if (!v) return;
             const type = pick(fields.issue_type ?? null);

@@ -74,7 +74,7 @@ class RequestEvidence(models.Model):
                 fields=["kind", "record_id"], name="one_filing_per_interaction"
             ),
             models.CheckConstraint(
-                check=(
+                condition=(
                     models.Q(customer__isnull=False, account__isnull=True)
                     | models.Q(customer__isnull=True, account__isnull=False)
                 ),

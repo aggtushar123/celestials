@@ -1,7 +1,8 @@
 import { useMemo } from 'react';
 
-import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts';
+import { BarChart, Bar, XAxis, YAxis, Tooltip, ReferenceLine, ResponsiveContainer } from 'recharts';
 import type { HealthDataRow } from '../mockData';
+import { VERSION_MARKER_LABEL, versionChangeMonths } from '../../../../../features/health/versionMarkers';
 import { buildFlow } from '../movement';
 import { STATIC_SERIES } from '../../../../../components/shared/chartAnimation';
 import { CURSOR_FILL, HEALTH_COLORS, HEALTH_LEGEND, TOOLTIP_STYLE } from '../../../shared/chartPalette';
@@ -30,9 +31,11 @@ const STACK = ['Poor', 'Average', 'Good'] as const;
  * here and completely different there.
  */
 export function HealthChangeOverTimeStacked({ data }: { data: HealthDataRow[] }) {
-  const chartData = useMemo(
-    () =>
-      buildFlow(data).months.map((m) => ({
+  const { chartData, markers } = useMemo(() => {
+    const months = buildFlow(data).months;
+    const changed = versionChangeMonths(data, months.map((m) => m.label));
+    return {
+      chartData: months.map((m) => ({
         name: monthTick(m.short, m.label),
         full: m.label,
         Good: m.counts.Good,
@@ -40,8 +43,11 @@ export function HealthChangeOverTimeStacked({ data }: { data: HealthDataRow[] })
         Poor: m.counts.Poor,
         total: m.total,
       })),
-    [data],
-  );
+      // Matched by label, then carried as the axis value the chart draws on,
+      // so a marker lands on the month it belongs to and not on an index.
+      markers: months.filter((m) => changed.has(m.label)).map((m) => monthTick(m.short, m.label)),
+    };
+  }, [data]);
 
   return (
     <div className="w-full p-4 flex flex-col gap-2">
@@ -80,6 +86,27 @@ export function HealthChangeOverTimeStacked({ data }: { data: HealthDataRow[] })
                   The stacked split is what changes, read off the Y axis. */}
               {STACK.map((status) => (
                 <Bar {...STATIC_SERIES} key={status} dataKey={status} stackId="health" fill={HEALTH_COLORS[status]} />
+              ))}
+
+              {/* Where a scorecard was republished (HR-7): a step in the line
+                  is explained at a glance rather than investigated. Drawn
+                  after the bars so it sits over them, and only where two
+                  months both carry a version — a gap is an absence, not a
+                  change. See features/health/versionMarkers.ts for why the
+                  label is not a version number. */}
+              {markers.map((month) => (
+                <ReferenceLine
+                  key={month}
+                  x={month}
+                  stroke="var(--color-ink-faint)"
+                  strokeDasharray="3 3"
+                  label={{
+                    value: VERSION_MARKER_LABEL,
+                    position: 'top',
+                    fontSize: 10,
+                    fill: 'var(--color-ink-muted)',
+                  }}
+                />
               ))}
             </BarChart>
           </ResponsiveContainer>

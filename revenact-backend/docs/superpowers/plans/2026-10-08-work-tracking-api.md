@@ -96,22 +96,22 @@ when its assignee is deactivated):
 - Cannot: `A task assigned to Carl CSM on an organisation you can't open is overdue.` /
   `... on an account you can't open is overdue.`
 
-`actor` is `null` for both (Revenact). The existing `task_assigned` and
+`actor` is `null` for both (Alfred). The existing `task_assigned` and
 `recommendations_waiting` are unchanged, except that "told already today" for
 `recommendations_waiting` is now today in the workspace's timezone.
 
 ## Task events: `nudged` and `escalated` get written
 
 Delivery 1 already defines both kinds; delivery 3 is the first to write them. `actor` is
-`null` (Revenact).
+`null` (Alfred).
 
 ```json
 {"id": 41, "kind": "nudged", "actor": null, "data": {"days_overdue": 2, "to": {"id": 3, "name": "Carl CSM"}}, "body": "", "created_at": "..."}
 {"id": 42, "kind": "escalated", "actor": null, "data": {"working_days_overdue": 2, "to": {"id": 2, "name": "Mona Manager"}}, "body": "", "created_at": "..."}
 ```
 
-Trail sentences: `Revenact reminded Carl CSM: 2 days overdue.` and
-`Revenact told Mona Manager: 2 working days overdue.` (one day: `1 day overdue`,
+Trail sentences: `Alfred reminded Carl CSM: 2 days overdue.` and
+`Alfred told Mona Manager: 2 working days overdue.` (one day: `1 day overdue`,
 `1 working day overdue`).
 
 An escalation happens once. Reassigning the task, changing its due date or re-opening a

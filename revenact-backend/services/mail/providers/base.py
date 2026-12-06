@@ -190,12 +190,15 @@ def _checked(url, allowed_hosts=None):
         raise ProviderError(f"refusing to call {parts.hostname or url!r}: host not allowed")
 
 
-def _open(request, url, timeout):
-    """One round-trip; the JSON answer, or ProviderError with the body's message."""
+def _open(request, url, timeout, *, raw_bytes=False):
+    """One round-trip; the JSON answer (or the raw bytes), or ProviderError
+    with the body's message."""
     try:
         # https only, host allow-listed by _checked (semgrep: dynamic-urllib-use)
         with urllib.request.urlopen(request, timeout=timeout) as response:  # nosemgrep
             raw = response.read()
+            if raw_bytes:
+                return raw
             return json.loads(raw) if raw else {}
     except urllib.error.HTTPError as exc:
         try:
@@ -239,6 +242,14 @@ def http_json(method, url, *, headers=None, data=None, form=None, timeout=30, al
     return _open(request, url, timeout)
 
 
+def http_bytes(url, *, headers=None, timeout=60):
+    """One GET whose answer is a file, not JSON (an attachment's bytes).
+    Same host allow-list and errors as http_json."""
+    _checked(url)
+    request = urllib.request.Request(url, method="GET", headers=dict(headers or {}))
+    return _open(request, url, timeout, raw_bytes=True)
+
+
 def http_upload(method, url, *, headers=None, metadata=None, payload=b"", timeout=30):
     """One Gmail upload (`uploadType=multipart`, D3 decision 19): `metadata`
     as the JSON part, `payload` (a whole RFC 822 message) as the media part.
@@ -246,7 +257,7 @@ def http_upload(method, url, *, headers=None, metadata=None, payload=b"", timeou
     connection once the body went out is raised as it is: for a send, the
     caller treats it as possibly sent."""
     _checked(url)
-    boundary = f"revenact{secrets.token_hex(16)}"
+    boundary = f"alfred{secrets.token_hex(16)}"
     body = b"".join(
         [
             f"--{boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n".encode(),

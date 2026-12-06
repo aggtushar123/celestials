@@ -47,7 +47,7 @@ describe('SlackChannelsPanel (frontend Decisions 2 to 4)', () => {
   it('says when events are not set up', async () => {
     stubSlackChannels({ eventsAt: null });
     renderPanel();
-    expect(await screen.findByText('Events: not set up. Revenact checks one channel at each sync until they are.')).toBeInTheDocument();
+    expect(await screen.findByText('Events: not set up. Alfred checks one channel at each sync until they are.')).toBeInTheDocument();
   });
 
   it('stops syncing a channel and says so', async () => {
@@ -121,8 +121,8 @@ describe('SlackChannelsPanel (frontend Decisions 2 to 4)', () => {
   it('says when it cannot join yet, and offers to approve the app again', async () => {
     stubSlackChannels({ canJoin: false });
     const { onReconnect } = renderPanel();
-    expect(await screen.findByText(/Slack hasn't let Revenact join channels yet/)).toBeInTheDocument();
-    expect(within(rowOf('globex-escalations')).getByText(/Revenact isn't in it/)).toBeInTheDocument();
+    expect(await screen.findByText(/Slack hasn't let Alfred join channels yet/)).toBeInTheDocument();
+    expect(within(rowOf('globex-escalations')).getByText(/Alfred isn't in it/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Approve again' }));
     expect(onReconnect).toHaveBeenCalled();
   });

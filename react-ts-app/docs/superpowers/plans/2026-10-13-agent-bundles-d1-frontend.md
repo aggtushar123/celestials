@@ -340,7 +340,7 @@ In `src/features/agents/agentTypes.ts`:
 ```ts
   /** Can't be undone once it ran (agent bundles D1 §2). */
   irreversible: boolean;
-  /** Acts outside Revenact; always Ask (D21). */
+  /** Acts outside Alfred; always Ask (D21). */
   outside: boolean;
   /** The grid shows Ask, disabled (an outside kind). */
   locked: boolean;
@@ -908,7 +908,7 @@ const OUTPUTS: Record<string, (id: number) => Record<string, string | number>> =
   'survey.send': (id) => ({ survey_id: id, survey_url: `/surveys/${id}` }),
 };
 
-const ran = (b: Bundle) => (b.run_by ? b.run_by.name : 'Revenact');
+const ran = (b: Bundle) => (b.run_by ? b.run_by.name : 'Alfred');
 
 function refusal409(b: Bundle) {
   const at = b.run_finished_at ?? b.updated_at;

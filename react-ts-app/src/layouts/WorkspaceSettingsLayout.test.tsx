@@ -76,7 +76,7 @@ const linksIn = (group: string) =>
 const ALL_ITEMS = [
   'Account', 'Personalization', 'Your skills & tasks', 'About',
   'General', 'People & teams', 'Connections', 'Plan & billing',
-  'Attributes', 'Defaults', 'Products', 'Imports',
+  'Attributes', 'Defaults', 'Products', 'Health scoring', 'Imports',
   'Work', 'Agents', 'AI',
   'Webhooks & API access',
 ];
@@ -90,7 +90,7 @@ describe('WorkspaceSettingsLayout from md (settings production spec §4.1)', () 
     const nav = screen.getByRole('navigation', { name: 'Workspace settings' });
     expect(within(nav).getByText('Settings')).toBeInTheDocument();
     expect(linksIn('Workspace')).toEqual(['General', 'People & teams', 'Connections', 'Plan & billing']);
-    expect(linksIn('Data')).toEqual(['Attributes', 'Defaults', 'Products', 'Imports']);
+    expect(linksIn('Data')).toEqual(['Attributes', 'Defaults', 'Products', 'Health scoring', 'Imports']);
     expect(linksIn('Automation')).toEqual(['Work', 'Agents', 'AI']);
     expect(linksIn('Developers')).toEqual(['Webhooks & API access']);
     expect(screen.getByTestId('where')).toHaveTextContent('/settings/general');

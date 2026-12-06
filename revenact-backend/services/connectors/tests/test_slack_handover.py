@@ -1,4 +1,4 @@
-"""Slack handover (owner, 2026-10-18): "Send to Revenact" on a message that
+"""Slack handover (owner, 2026-10-18): "Send to Alfred" on a message that
 tags colleagues hands it to each tagged member who could read it in Slack:
 a to-do from the clicker, and their own copy of the message (its card
 hidden, its bundle theirs alone). The clicker keeps a copy that says whom
@@ -9,6 +9,7 @@ from unittest.mock import patch
 from urllib.parse import urlencode
 
 from django.test import override_settings
+from django.utils import timezone
 from rest_framework.test import APIClient
 
 from core.models import AuditEvent
@@ -18,7 +19,7 @@ from services.connectors import slack_handover, slack_interactivity
 from services.connectors.tests.slack_fake import use_slack
 from services.connectors.tests.test_slack_interactivity import HOOK, SIGNING, URL, action, sign
 from services.connectors.tests.test_slack_link_views import slack_link_for
-from services.customers.models import Task
+from services.customers.models import Task, Ticket
 from services.customers.scoping import can_open
 from services.notifications.models import Notification
 from services.work.models import SlackSuggestion
@@ -117,7 +118,7 @@ class SlackHandoverTests(SlackBundleFixture):
         self.assertEqual(mine.handed_to, [{"id": self.mona.pk, "name": "Mona Manager"}])
         self.assertEqual((mine.bundle_state, mine.handed_from, mine.task), ("none", None, None))
         self.assertEqual(
-            self.replies, [(HOOK, "Sent to Mona Manager's Work in Revenact. Kept in your Work.")]
+            self.replies, [(HOOK, "Sent to Mona Manager's Work in Alfred. Kept in your Work.")]
         )
         event = AuditEvent.objects.get(action="slack.handed_over")
         self.assertEqual(event.actor, self.csm)
@@ -202,7 +203,7 @@ class SlackHandoverTests(SlackBundleFixture):
         )
         self.assertEqual(
             self.replies[-1][1],
-            "Sent to Mona Manager and Dana CSM's Work in Revenact. Kept in your Work.",
+            "Sent to Mona Manager and Dana CSM's Work in Alfred. Kept in your Work.",
         )
 
     # --- not handed over -----------------------------------------------------
@@ -247,7 +248,7 @@ class SlackHandoverTests(SlackBundleFixture):
             [
                 (
                     HOOK,
-                    "Sent to Mona Manager's Work in Revenact. Kept in your Work. "
+                    "Sent to Mona Manager's Work in Alfred. Kept in your Work. "
                     "Not sent to Dana CSM: they aren't in this channel.",
                 )
             ],
@@ -274,3 +275,54 @@ class SlackHandoverTests(SlackBundleFixture):
         self.assertEqual(slack_handover.title_of("<@U0MONA>", "", lambda _: ""), "A Slack message")
         self.assertEqual(len(slack_handover.title_of("x" * 300, "", lambda _: "")), 120)
         self.assertEqual(slack_handover.title_of(ASK, "Do it", lambda _: ""), "Do it")
+
+    # --- the title from a named ticket (guided diagnose demo D1, GD-2) -----
+    def handed(self, member, text, title="Look at Pizza Hut"):
+        values = {
+            "channel": "C0SUPPORT",
+            "message_ts": f"1760400000.{member.pk:06d}",
+            "customer": self.pizza,
+            "account": None,
+            "summary": text[:255],
+            "text": text,
+            "sender_name": "Carl CSM",
+            "sender_slack_id": "U0CARL",
+            "team_id": "T0ACME",
+            "permalink": "",
+            "suggested_kind": "",
+            "jira_summary": text[:120],
+            "jira_description": text,
+            "reply_draft": "Thanks Carl, looking.",
+            "reply_with_issue": "Thanks Carl, logged as {issue}.",
+        }
+        return slack_handover.hand_to(
+            member, person=self.csm, record=self.pizza, title=title, values=values
+        )
+
+    def test_a_named_ticket_titles_the_colleagues_to_do(self):
+        Ticket.objects.create(
+            customer=self.pizza,
+            ticket_number="PH-4101",
+            title="SSO logins loop after the reset",
+            assignee_name="Support",
+            priority="high",
+            opened_at=timezone.localdate(),
+        )
+        task = self.handed(self.mona, "@Mona the SSO loop is back (PH-4101), please diagnose")
+        self.assertEqual(task.title, "Pizza Hut: SSO logins loop after the reset (PH-4101)")
+
+    def test_a_colleague_who_cannot_open_the_record_keeps_the_plain_title(self):
+        Ticket.objects.create(
+            customer=self.pizza,
+            ticket_number="PH-4101",
+            title="SSO logins loop after the reset",
+            assignee_name="Support",
+            priority="high",
+            opened_at=timezone.localdate(),
+        )
+        task = self.handed(self.other, "@Dana the SSO loop is back (PH-4101)")
+        self.assertEqual(task.title, "Look at Pizza Hut")
+
+    def test_no_known_key_keeps_the_models_title(self):
+        task = self.handed(self.mona, "@Mona look at XX-1 please")
+        self.assertEqual(task.title, "Look at Pizza Hut")

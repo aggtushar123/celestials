@@ -141,7 +141,7 @@ New fields, all with defaults so existing kinds are unchanged unless named:
 | Field | Default | Meaning |
 |---|---|---|
 | `irreversible` | `False` | can't be undone once it ran (§3) |
-| `outside` | `False` | acts outside Revenact; every outside kind is irreversible and always Ask (D21) |
+| `outside` | `False` | acts outside Alfred; every outside kind is irreversible and always Ask (D21) |
 | `editable` | `()` | the payload keys a person may change in the panel (D11) |
 | `edit` | `None` | `(action, fields, runner) -> payload`: checks `fields` (only `editable` keys) and returns the new payload; raises `FieldErrors({key: [sentence]})` |
 | `outputs` | `()` | the `outputs` keys a run of this kind fills (§6.2) |
@@ -394,7 +394,7 @@ Just before a step runs, each placeholder is replaced by the producing step's `o
 the step fails with `"Needs step N, which didn't run."` without calling its kind; Retry works
 once step N has applied. Filled values are what the step stores and History shows.
 
-## 7. New Revenact steps
+## 7. New Alfred steps
 
 Both are the Ops agent's, workspace-level, `max_level` Ask, `builder=True`, `irreversible=True`
 (D17). Their payload's `segment` is a `segment.create` definition (the agent's catalogue).
@@ -494,7 +494,7 @@ Each carries `"bundle": <Bundle>` as the reader sees it now.
 | Status found | `code` | `detail` |
 |---|---|---|
 | `running` | `BUNDLE_RUNNING` | `"<name> is running this."` |
-| `done` / `partly_done` | `BUNDLE_RAN` | `"<name> ran this at 10:42."` (today), `"<name> ran this on 12 Oct at 10:42."` (another day); "Revenact" for an Auto bundle |
+| `done` / `partly_done` | `BUNDLE_RAN` | `"<name> ran this at 10:42."` (today), `"<name> ran this on 12 Oct at 10:42."` (another day); "Alfred" for an Auto bundle |
 | `rejected` | `BUNDLE_REJECTED` | `"<name> rejected this."` |
 | `expired` (or read-time) | `BUNDLE_EXPIRED` | `"This bundle expired: <reason>."` with today's `REASONS` sentence (`it waited 14 days`, …) |
 | `superseded` | `BUNDLE_SUPERSEDED` | `"A newer bundle replaced this one."` |

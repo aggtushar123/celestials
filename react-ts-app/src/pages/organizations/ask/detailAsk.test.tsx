@@ -9,13 +9,13 @@ import { stubOrganizationPageAsk } from './testOrganizationsAsk';
 // Integration tier: the real organisation page under OrganizationsAskLayout,
 // the real rail and pill, store and router; fetch answers the page and the
 // Copilot with contract-shaped bodies (backend delivery 3).
-const rail = () => screen.queryByRole('complementary', { name: 'Ask Revenact' });
-const composer = () => screen.getByPlaceholderText('Ask Revenact');
+const rail = () => screen.queryByRole('complementary', { name: 'Ask Alfred' });
+const composer = () => screen.getByPlaceholderText('Ask Alfred');
 const heading = () => screen.findByRole('heading', { level: 1, name: 'Pizza Hut' });
 const column = () => document.querySelector('[data-part="column"]') as HTMLElement;
 const page = { surface: 'organizations', view: 'detail', organization: 7 };
 
-describe('Ask Revenact on the organisation page', () => {
+describe('Ask Alfred on the organisation page', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
     resetViewport();
@@ -43,7 +43,7 @@ describe('Ask Revenact on the organisation page', () => {
     expect(rail()).toHaveClass('w-[320px]');
     expect(frame).toContainElement(rail());
     expect(column().parentElement!.contains(rail())).toBe(false);
-    expect(within(rail()!).getByRole('region', { name: 'Ask Revenact conversation' })).toHaveClass('rv-card-glass');
+    expect(within(rail()!).getByRole('region', { name: 'Ask Alfred conversation' })).toHaveClass('rv-card-glass');
     // Glass is the rail's alone: the page's surfaces stay solid.
     expect(document.querySelectorAll('.rv-card-glass')).toHaveLength(1);
     await userEvent.click(screen.getByRole('button', { name: 'Hide Copilot' }));
@@ -74,7 +74,7 @@ describe('Ask Revenact on the organisation page', () => {
     await userEvent.type(composer(), 'What changed this month?{enter}');
     await screen.findByText('Answer to: What changed this month?');
     expect(postedBodies(copilot)[0]).toEqual({ content: 'What changed this month?', context: { ...page, account: 31, focus: null } });
-    const log = screen.getByRole('log', { name: 'Ask Revenact messages' });
+    const log = screen.getByRole('log', { name: 'Ask Alfred messages' });
     expect(within(log).getByText('Pizza Hut · EMEA (server)')).toBeInTheDocument();
   });
 
@@ -86,7 +86,7 @@ describe('Ask Revenact on the organisation page', () => {
     await screen.findByText('Answer to: Who renews first?');
     await userEvent.click(screen.getByRole('link', { name: 'Pizza Hut' }));
     await heading();
-    const log = screen.getByRole('log', { name: 'Ask Revenact messages' });
+    const log = screen.getByRole('log', { name: 'Ask Alfred messages' });
     expect(within(log).getByText('Answer to: Who renews first?')).toBeInTheDocument();
     await userEvent.type(composer(), 'And here?{enter}');
     expect(await within(log).findByText('Answer to: And here?')).toBeInTheDocument();
@@ -95,7 +95,7 @@ describe('Ask Revenact on the organisation page', () => {
     expect(postedBodies(copilot)[1].context).toEqual({ ...page, account: null, focus: null });
     fireEvent.click(screen.getByRole('button', { name: 'Browser back' }));
     await screen.findByRole('link', { name: 'Pizza Hut' });
-    expect(within(screen.getByRole('log', { name: 'Ask Revenact messages' })).getByText('Answer to: And here?')).toBeInTheDocument();
+    expect(within(screen.getByRole('log', { name: 'Ask Alfred messages' })).getByText('Answer to: And here?')).toBeInTheDocument();
   });
 
   it('wraps the tiles to the page column, so they reflow beside the rail', async () => {
@@ -112,13 +112,13 @@ describe('Ask Revenact on the organisation page', () => {
     stubOrganizationPageAsk();
     renderOrganizationPage('/organizations/7?account=31', { ask: true, width: 375 });
     await heading();
-    expect(screen.queryByRole('dialog', { name: 'Ask Revenact' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('dialog', { name: 'Ask Alfred' })).not.toBeInTheDocument();
     expect(column().parentElement).toHaveClass('px-4', 'sm:px-0');
     await userEvent.click(screen.getByRole('button', { name: 'Show Copilot' }));
-    const sheet = await screen.findByRole('dialog', { name: 'Ask Revenact' });
+    const sheet = await screen.findByRole('dialog', { name: 'Ask Alfred' });
     expect(within(sheet).getByText('Pizza Hut · EMEA')).toBeInTheDocument();
-    await userEvent.click(within(sheet).getByRole('button', { name: 'Close Ask Revenact' }));
-    expect(screen.queryByRole('dialog', { name: 'Ask Revenact' })).not.toBeInTheDocument();
+    await userEvent.click(within(sheet).getByRole('button', { name: 'Close Ask Alfred' }));
+    expect(screen.queryByRole('dialog', { name: 'Ask Alfred' })).not.toBeInTheDocument();
   });
 
   it('never links to the old Copilot page', async () => {

@@ -293,6 +293,14 @@ class AgentAction(models.Model):
         MAIL_SEND_DRAFT = "mail.send_draft", "Send it"
         # Sales review report (2026-10-18): tomorrow's sales review meeting.
         REPORT_SALES = "report.sales", "Prepare the sales report"
+        # Portfolio review deck (2026-10-18): a customer portfolio review meeting.
+        REPORT_PORTFOLIO = "report.portfolio", "Create the portfolio deck"
+        # Slack message choices (2026-10-19): the first step of a Slack message bundle.
+        MESSAGE_CHOOSE = "message.choose", "What should I do?"
+        # Meeting one pager (2026-10-19): the customer one pager for a meeting.
+        REPORT_ONEPAGER = "report.onepager", "Prepare the one pager"
+        # Summary step (2026-12-06): a summary a colleague asked for in Slack.
+        RECORD_SUMMARY = "record.summary", "Write the summary"
 
     class Status(models.TextChoices):
         PROPOSED = "proposed", "Proposed"

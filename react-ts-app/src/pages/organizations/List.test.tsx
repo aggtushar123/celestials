@@ -70,7 +70,7 @@ describe('Organizations list (portfolio)', () => {
     expect(portfolioQueries(spy)[0].get('ids')).toBe('7,2');
     await userEvent.click(chip);
     expect(where().searchParams.has('ids')).toBe(false);
-    expect(screen.getByRole('searchbox', { name: 'Search by name or Revenact ID' })).toHaveFocus();
+    expect(screen.getByRole('searchbox', { name: 'Search by name or Alfred ID' })).toHaveFocus();
   });
 
   it('filters from a tile, shows N of M, and clears the selection when filters change', async () => {
@@ -148,7 +148,7 @@ describe('Organizations list (portfolio)', () => {
     renderList('/organizations/list?health=average');
     await userEvent.click(await screen.findByRole('button', { name: 'Remove filter: Health: Average' }));
     expect(where().searchParams.has('health')).toBe(false);
-    expect(screen.getByRole('searchbox', { name: 'Search by name or Revenact ID' })).toHaveFocus();
+    expect(screen.getByRole('searchbox', { name: 'Search by name or Alfred ID' })).toHaveFocus();
   });
 
   it('opens a row inline on desktop without a sheet', async () => {

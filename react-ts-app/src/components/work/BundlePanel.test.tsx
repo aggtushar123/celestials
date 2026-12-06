@@ -574,7 +574,7 @@ describe('outside steps (agent bundles D3)', () => {
     const panel = await openPanel(B_BLOCKED);
     const step = within(panel).getByTestId('step-421');
     expect(within(step).getByRole('checkbox')).toBeDisabled();
-    expect(within(step).getByText('Ask an admin to allow Revenact to post in Slack.')).toBeInTheDocument();
+    expect(within(step).getByText('Ask an admin to allow Alfred to post in Slack.')).toBeInTheDocument();
     expect(within(step).getByRole('link', { name: 'Open Connections' })).toHaveAttribute('href', '/settings/connections');
     expect(within(panel).getByRole('button', { name: 'Reject bundle' })).toBeEnabled();
   });
@@ -643,7 +643,7 @@ describe('outside steps (agent bundles D3)', () => {
   });
 
   it('a private unsynced channel for a reader without manage_integrations: the sentence and the excerpt, no read-only text, Reject stays', async () => {
-    const sentence = "Only an admin can post in #leads-private, a private channel Revenact doesn't read.";
+    const sentence = "Only an admin can post in #leads-private, a private channel Alfred doesn't read.";
     const base = B_LIVE.steps[0];
     const locked = bundle({
       ...B_LIVE,
@@ -658,7 +658,7 @@ describe('outside steps (agent bundles D3)', () => {
           disabled_reason: sentence,
           disabled_link: null,
           fields: { connector_id: 5, channel_choice: '5:C0PRIVATE', text: 'We are on it.' },
-          preview: { slack: { channel: '#leads-private', in_thread: false, as: 'Revenact', excerpt: 'We are on it.', synced: false } },
+          preview: { slack: { channel: '#leads-private', in_thread: false, as: 'Alfred', excerpt: 'We are on it.', synced: false } },
         }),
       ],
     });

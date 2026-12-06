@@ -1,4 +1,4 @@
-"""A Gmail draft edited in Revenact keeps its signature whole (agent bundles
+"""A Gmail draft edited in Alfred keeps its signature whole (agent bundles
 round 2 D1 contract R2D1-16): the block the editor reduced to text is put
 back from the mailbox's Gmail signature. Gmail is a fake."""
 

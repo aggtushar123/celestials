@@ -1,5 +1,5 @@
 """Slack messages sent to Work (Connections spec §3): the suggested group
-interleaves them with Revenact's recommendations, names a record only while
+interleaves them with Alfred's recommendations, names a record only while
 the owner may open it, filters by kind, and the 30-day retention deletes them."""
 
 from datetime import timedelta

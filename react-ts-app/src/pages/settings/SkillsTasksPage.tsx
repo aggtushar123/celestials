@@ -122,7 +122,7 @@ export const SkillsTasksPage: React.FC = () => {
           <div className="max-w-md">
             <h2 className="text-[14px] font-medium text-[var(--rv-text)]">No skills yet</h2>
             <p className="text-[11.5px] text-[var(--rv-text-muted)] mt-1 leading-relaxed">
-              Create one by asking Revenact in chat, or add one here.
+              Create one by asking Alfred in chat, or add one here.
             </p>
             <div className="mt-4">
               <button
@@ -335,7 +335,7 @@ export const SkillsTasksPage: React.FC = () => {
                 <label className="block text-[11px] font-medium text-[var(--rv-text-muted)] mb-1">Instructions & Scope</label>
                 <textarea
                   rows={3}
-                  placeholder="Tell Revenact exactly how to process data and what action or summary to produce..."
+                  placeholder="Tell Alfred exactly how to process data and what action or summary to produce..."
                   value={instructions}
                   onChange={(e) => setInstructions(e.target.value)}
                   className="rv-input text-[12px] w-full resize-none"

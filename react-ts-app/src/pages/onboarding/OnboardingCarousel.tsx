@@ -36,7 +36,7 @@ import {
 import { useAppDispatch, useAppSelector } from '../../hooks';
 import { setTheme } from '../../features/settings/settingsSlice';
 import { setTourCompleted } from '../../features/auth/authSlice';
-import { RevenactMark } from '../../components/shared/RevenactMark';
+import { AlfredMark } from '../../components/shared/AlfredMark';
 import { SOURCES, sourceIcon } from './sourceCatalog';
 import './OnboardingCarousel.css';
 
@@ -228,7 +228,7 @@ export function OnboardingCarousel() {
           <span>Back</span>
         </button>
 
-        <RevenactMark withWordmark size="sm" className="onboarding-brand" />
+        <AlfredMark withWordmark size="sm" className="onboarding-brand" />
 
         <nav className="onboarding-dots" aria-label="Tour steps">
           {Array.from({ length: TOTAL_STEPS }, (_, index) => index + 1).map((dot) => (
@@ -257,7 +257,7 @@ export function OnboardingCarousel() {
           <>
             <div className="onboarding-header-block">
               <h1 className="onboarding-title">
-                {user?.name ? `Welcome, ${user.name.split(' ')[0]}.` : 'Welcome to Revenact.'}
+                {user?.name ? `Welcome, ${user.name.split(' ')[0]}.` : 'Welcome to Alfred.'}
               </h1>
               <p className="onboarding-subtitle">
                 Three things to set up. After that your portfolio arrives already triaged.
@@ -323,9 +323,9 @@ export function OnboardingCarousel() {
         {step === 2 && !showConnected && (
           <>
             <div className="onboarding-header-block">
-              <h1 className="onboarding-title">Choose what Revenact should read.</h1>
+              <h1 className="onboarding-title">Choose what Alfred should read.</h1>
               <p className="onboarding-subtitle">
-                Pick at least one. Your mail stays visible to you only, until you add a conversation to Revenact.
+                Pick at least one. Your mail stays visible to you only, until you add a conversation to Alfred.
               </p>
             </div>
 
@@ -592,7 +592,7 @@ export function OnboardingCarousel() {
         {step === 7 && (
           <>
             <div className="onboarding-header-block">
-              <h1 className="onboarding-title">How Revenact decides what matters.</h1>
+              <h1 className="onboarding-title">How Alfred decides what matters.</h1>
               <p className="onboarding-subtitle">
                 Three mechanisms, all of which you can inspect and correct.
               </p>
@@ -780,7 +780,7 @@ function AppPreview({ queue, density, onClear, banner, emptyLabel }: AppPreviewP
 
       <div className="app-window-body">
         <div className="app-window-sidebar" aria-hidden="true">
-          <RevenactMark size="sm" className="mb-2" />
+          <AlfredMark size="sm" className="mb-2" />
           <span className="app-sidebar-icon active">
             <MessageSquare className="w-4 h-4" />
           </span>

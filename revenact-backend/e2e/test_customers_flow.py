@@ -55,7 +55,7 @@ class CustomersFlowTests(LiveServerTestCase):
         self.assertEqual(body["health_category"], "good")
         customer_id = body["id"]
 
-        # 3b. The frontend's search box (name / Revenact ID) works over
+        # 3b. The frontend's search box (name / Alfred ID) works over
         #     the real endpoint, not just in the ORM-level unit tests.
         status, body = http_get(self.customers_api("?search=globex"), token=admin_access)
         self.assertEqual(status, 200)

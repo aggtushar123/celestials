@@ -3,6 +3,7 @@ spec §1.4): one row for every list (`task_row`) and the panel's whole task
 with its trail (`task_detail`). Only ever built for tasks the reader already
 reads (`task_access.openable_tasks`)."""
 
+from django.db.models import Q
 from rest_framework import serializers
 
 from .models import Customer
@@ -75,4 +76,33 @@ def task_detail(task, reader):
         else {"id": initiative.pk, "title": initiative.title},
         "editable": editable_fields(reader, task),
         "events": [event_payload(e) for e in task.events.select_related("actor")],
+        "agent_item": agent_item(task, reader),
+    }
+
+
+def agent_item(task, reader):
+    """The reader's own waiting item made from the Slack message this to-do
+    came from (a tag, owner 2026-10-19), with the question it asks now, so the
+    to-do points to it; else None. Only ever the reader's own (`routed_user`)."""
+    from services.agents import guided
+    from services.agents.models import AgentBundle
+
+    bundle = (
+        AgentBundle.objects.filter(
+            # Made from its Slack message, or asked for on the task itself (TA-1).
+            Q(slack_suggestion__task=task) | Q(task=task),
+            routed_user=reader,
+            status=AgentBundle.Status.WAITING,
+        )
+        .order_by("-pk")
+        .first()
+    )
+    if bundle is None:
+        return None
+    steps = list(bundle.steps.order_by("position"))
+    asked = next((step for step in steps if step.pk == guided.next_step(steps)), None)
+    return {
+        "bundle_id": bundle.pk,
+        "title": bundle.title,
+        "question": guided.question(asked, bundle.record, reader) if asked else "",
     }

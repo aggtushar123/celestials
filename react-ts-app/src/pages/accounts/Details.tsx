@@ -66,7 +66,7 @@ export function AccountDetails() {
  *  navigation state, no mock). The name row and tiles come from the Accounts
  *  list's own row; the record adds the owner, the account pulse and the
  *  edit form; seven tabs whose choice, like the story's filters, lives in
- *  the URL. Ask Revenact sits beside it (`AccountsAskLayout`), and each
+ *  the URL. Ask Alfred sits beside it (`AccountsAskLayout`), and each
  *  story item's "Ask about this" narrows one question to that item. */
 function AccountPage({ accountId }: { accountId: number }) {
   const isSm = useMediaQuery(SM);
@@ -75,6 +75,7 @@ function AccountPage({ accountId }: { accountId: number }) {
   const idBase = useId();
   const me = useAppSelector((state) => state.auth.user);
   const canAssign = useCapability('view_all_accounts');
+  const canEditRubric = useCapability('manage_health_rubric');
 
   const { version, storyVersion, callsVersion, reloadHeader, reloadStory, onAdded } = useDetailVersions();
   const account = useAccount(accountId, version);
@@ -83,7 +84,7 @@ function AccountPage({ accountId }: { accountId: number }) {
   const name = row?.name ?? '';
   const scope = useMemo<DetailScope>(() => ({ kind: 'account', id: accountId, name }), [accountId, name]);
 
-  // Ask Revenact (spec §3): the chip names this account from its own row
+  // Ask Alfred (spec §3): the chip names this account from its own row
   // until the server's label comes back; "This account" until it lands.
   useReportAccountName(accountId, name);
 
@@ -154,6 +155,7 @@ function AccountPage({ accountId }: { accountId: number }) {
                 account={record}
                 accountError={account.accountError}
                 onJump={jumpTo}
+                canEditRubric={canEditRubric}
               />
             </section>
           ) : (

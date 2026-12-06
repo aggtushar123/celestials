@@ -2,9 +2,9 @@
 
 The owner asked on 2026-10-06 for workspace Settings (`/settings`) to be
 re-thought as a senior product manager would. The aim is not to tidy tabs but
-to shape Settings into the place where an admin governs what Revenact finds,
+to shape Settings into the place where an admin governs what Alfred finds,
 who does the work and what the agents may do. That is the direction of the web
-"Today" flow and the later Revenact Mobile app.
+"Today" flow and the later Alfred Mobile app.
 
 Round 1 is the new frame. It removes the dead tabs, gathers workspace pages
 that live elsewhere today, and fixes the broken controls. The **Work**

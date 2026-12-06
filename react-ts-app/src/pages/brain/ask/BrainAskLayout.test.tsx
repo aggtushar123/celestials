@@ -10,8 +10,8 @@ import { stubBrainAsk } from './testBrainAsk';
 
 // Integration tier: the real Brain pages under BrainAskLayout, the real
 // store and router; only fetch is stubbed (stubBrainAsk).
-const rail = () => screen.getByRole('complementary', { name: 'Ask Revenact' });
-const composer = () => screen.getByPlaceholderText('Ask Revenact');
+const rail = () => screen.getByRole('complementary', { name: 'Ask Alfred' });
+const composer = () => screen.getByPlaceholderText('Ask Alfred');
 const where = () => screen.getByTestId('where').textContent;
 const asked = (spy: Parameters<typeof postedBodies>[0]) => postedBodies(spy).map((body) => [body.content, body.context]);
 const settled = () => waitFor(() => expect(within(rail()).queryByText(ASK_AFTER_SCOPE)).toBeNull());

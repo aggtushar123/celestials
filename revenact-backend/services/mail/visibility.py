@@ -1,6 +1,6 @@
 """Who may read an email (owner decision 1, 2026-10-17: mail is owner-only).
 
-Its mailbox owner, and nobody else, unless the owner added it to Revenact
+Its mailbox owner, and nobody else, unless the owner added it to Alfred
 (`shared_at`): then anyone who can open its customer or account. The
 management chain no longer reads a report's mail. Emails logged by hand,
 seeded or sent by a campaign (no owner, never synced) stay visible as they
@@ -36,7 +36,7 @@ def _logged_q(prefix=""):
 
 
 def shareable_emails_q(prefix=""):
-    """Mail whose content may shape what other people see: added to Revenact,
+    """Mail whose content may shape what other people see: added to Alfred,
     or logged with no mailbox."""
     # SOC2:AUTH-02 private mail never feeds an output others read
     return _logged_q(prefix) | Q(**{f"{prefix}shared_at__isnull": False})

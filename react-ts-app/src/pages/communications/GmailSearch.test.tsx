@@ -55,9 +55,9 @@ describe('Search, and Search older mail in Gmail (two-way Gmail D3)', () => {
     const rows = await within(results).findAllByRole('listitem');
     expect(rows).toHaveLength(3);
     expect(results).toHaveTextContent('About 3 in Gmail');
-    expect(rows[0]).toHaveTextContent('In Revenact');
+    expect(rows[0]).toHaveTextContent('In Alfred');
     expect(rows[2]).toHaveTextContent('2024 renewal');
-    expect(rows[2]).not.toHaveTextContent('In Revenact');
+    expect(rows[2]).not.toHaveTextContent('In Alfred');
     expect(calls(spy, 'GET', '/mail/gmail/search/')).toEqual(['/mail/gmail/search/?q=renewal']);
     await userEvent.click(within(rows[2]).getByRole('button'));
     const conversation = await within(mailbox).findByRole('region', { name: 'Conversation' });
@@ -89,7 +89,7 @@ describe('Search, and Search older mail in Gmail (two-way Gmail D3)', () => {
     const paused = await searchFor('renewal');
     const row = within(paused).getByRole('button', { name: 'Search older mail in Gmail' });
     expect(row).toBeDisabled();
-    expect(row).toHaveAttribute('title', "Sync is paused: your workspace isn't enabled for Gmail. Ask Revenact support.");
+    expect(row).toHaveAttribute('title', "Sync is paused: your workspace isn't enabled for Gmail. Ask Alfred support.");
   });
 
   it('Outlook has no Gmail row', async () => {

@@ -4,7 +4,7 @@
 
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { Building2, LayoutGrid, ShieldCheck, UserCircle, LogOut } from 'lucide-react';
-import { RevenactMark } from '../components/shared/RevenactMark';
+import { AlfredMark } from '../components/shared/AlfredMark';
 import { useAppDispatch, useAppSelector } from '../hooks';
 import { logout } from '../features/auth/authSlice';
 
@@ -23,7 +23,7 @@ export function PlatformLayout() {
     <div className="min-h-screen rv-canvas text-ink">
       <header className="sticky top-0 z-20 border-b border-line bg-[var(--rv-header-bg)]">
         <div className="max-w-6xl mx-auto px-4 h-14 flex items-center gap-4">
-          <RevenactMark withWordmark size="sm" />
+          <AlfredMark withWordmark size="sm" />
           <span className="text-[11px] font-bold tracking-[0.12em] text-ink-faint uppercase">Platform</span>
           <nav className="flex items-center gap-1 ml-4" aria-label="Platform sections">
             {NAV.map(({ to, label, icon: Icon, end }) => (

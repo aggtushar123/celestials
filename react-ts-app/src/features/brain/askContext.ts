@@ -1,4 +1,4 @@
-// Ask Revenact on the Brain (brain ask spec 2026-10-06 §2): which of the four
+// Ask Alfred on the Brain (brain ask spec 2026-10-06 §2): which of the four
 // questions a path shows, the context a question carries, its chip, and the
 // page a History pick reopens. Kept free of React so the rules are
 // unit-tested on their own.

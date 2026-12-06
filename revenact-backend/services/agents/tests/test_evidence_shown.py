@@ -11,7 +11,7 @@ from services.agents.bundle_payloads import step_payload
 from services.agents.policy import policy_for
 from services.agents.prompt import ThreadAnswer
 from services.agents.tests.bundle_fixtures import BUNDLES
-from services.agents.tests.intake_fixtures import IntakeFixture
+from services.agents.tests.intake_fixtures import IntakeFixture, diagnosis_off
 
 ACTIONS = "/api/v1/agents/actions/"
 
@@ -49,6 +49,10 @@ class ShownLineTests(SimpleTestCase):
 
 
 class ShownOverTheApiTests(IntakeFixture):
+    def setUp(self):
+        super().setUp()
+        diagnosis_off(self.org)
+
     def place(self, ctx, route, thread, *items):
         return intake_bundles.place(
             self.org,

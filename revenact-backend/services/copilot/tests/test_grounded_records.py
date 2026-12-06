@@ -93,7 +93,7 @@ class RecordFixture(TestCase):
             function=User.Function.LEADERSHIP,
         )
         self.conversation = Conversation.objects.create(
-            organisation=self.org, user=self.admin, title="Ask Revenact"
+            organisation=self.org, user=self.admin, title="Ask Alfred"
         )
 
     def ask(self, records, *, account=None, context=None, author=None):

@@ -4,7 +4,7 @@ description: Multi-tenant auth flow - signup, login, logout, own-profile editing
 
 # Auth Flow
 
-Revenact is shared across Organisations. Each Organisation is a tenant with
+Alfred is shared across Organisations. Each Organisation is a tenant with
 exactly one admin (created at signup) and any number of Customer Success
 Managers the admin adds afterward. Everyone logs in with the same endpoint,
 regardless of role.

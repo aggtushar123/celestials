@@ -96,7 +96,7 @@ def send_webhook(webhook, event, payload):
         headers={
             "Content-Type": "application/json",
             "X-Revenact-Signature": signature,
-            "User-Agent": "Revenact-Webhooks/1.0",
+            "User-Agent": "Alfred-Webhooks/1.0",
         },
         method="POST",
     )

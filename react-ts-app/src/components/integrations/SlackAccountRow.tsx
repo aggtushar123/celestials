@@ -8,7 +8,7 @@ import { PROVIDER_LOGOS } from './providerLogos';
 import { DANGER, FORM_ALERT, PRIMARY } from '../ui';
 
 /** "Your accounts › Slack" (spec 2026-10-16 §3, Slack): the person's own
- *  Slack link, so replies they send from Revenact post as them and their
+ *  Slack link, so replies they send from Alfred post as them and their
  *  channel messages are attributed to them. It asks Slack for no DM access.
  *  An older backend without the endpoint shows the row as not available. */
 export function SlackAccountRow() {

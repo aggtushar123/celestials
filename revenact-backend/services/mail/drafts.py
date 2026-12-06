@@ -1,4 +1,4 @@
-"""A person's Gmail drafts, Revenact's side (D3 contract §1-§3).
+"""A person's Gmail drafts, Alfred's side (D3 contract §1-§3).
 
 A `MailDraft` is one Gmail draft, owner-only. Its `message` is the Drafts
 folder's row: a placeholder (`pending-draft:<id>`) until Gmail has made the
@@ -306,7 +306,11 @@ def enqueue(draft, *, now):
     nothing more; a pending update is made due again under a new action id;
     otherwise an update when Gmail has the draft or a create is in flight
     (plan gap 4), else a create. Sets gmail_state (unsaved) and wakes the
-    mailbox on commit."""
+    mailbox on commit. An Outlook (or IMAP) draft lives in Alfred only: its
+    provider holds no copy, so nothing is queued and it stays `local`."""
+    if not draft.connection.is_google:
+        draft.gmail_state = State.LOCAL
+        return
     rows = list(
         MailOutbox.objects.select_for_update()
         .filter(draft=draft, status__in=LIVE_ROWS)
@@ -902,7 +906,7 @@ def link_agent_draft(reply, *, now):
     """Decision 3: an applied email draft is also a Gmail draft when its
     source is in its owner's own two-way, live, unpaused Google mailbox; its
     HTML is the text in paragraphs plus the signature, its record fixed.
-    Otherwise it stays Revenact-only for life. Returns the MailDraft or None."""
+    Otherwise it stays Alfred-only for life. Returns the MailDraft or None."""
     if reply.channel != ReplyDraft.Channel.EMAIL or reply.email_id is None:
         return None
     # SOC2:AUTH-02 only the owner's own copy of the source, in their own mailbox

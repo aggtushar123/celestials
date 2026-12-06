@@ -1,5 +1,5 @@
 """End-to-end tier: real server, real HTTP, real test DB. A CSM asks Ask
-Revenact from the Accounts Board and from one account's page about a note;
+Alfred from the Accounts Board and from one account's page about a note;
 the history tags each conversation with where it was asked. The admin,
 mentioned, reads the question but not the reply that quoted the CSM's own
 note. A peer who cannot open the account cannot ask about it, and an item

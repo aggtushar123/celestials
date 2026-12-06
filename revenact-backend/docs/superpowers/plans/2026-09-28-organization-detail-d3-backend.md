@@ -1,4 +1,4 @@
-# Ask Revenact on the organisation page, backend (delivery 3) Implementation Plan
+# Ask Alfred on the organisation page, backend (delivery 3) Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
@@ -8,7 +8,7 @@
 
 **Tech Stack:** Django 5, DRF, PostgreSQL, `TestCase`/`SimpleTestCase`/`APIClient`, `LiveServerTestCase` for e2e. The model call is always stubbed in tests. `rank_by_similarity` is stubbed in unit and integration tests.
 
-**Spec:** `react-ts-app/docs/superpowers/specs/2026-09-26-organization-detail-design.md`. §3 "Ask Revenact on the page (delivery 3)" is binding, with §4 item 3 ("Backend: `view: "detail"`, account scope, and story grounding"). §2 defines the story (`GET /organizations/{id}/story/`) and its twice-filter, which the grounding reuses. §5 asks for "Ask detail scope and its privacy (delivery 3)". The surface this extends is backend #66 (`services/copilot/ask.py`, `organizations_context.py`, `organizations_grounding.py`), with the shared-reply snapshots of migrations 0013–0017 and the strict company rule of #68.
+**Spec:** `react-ts-app/docs/superpowers/specs/2026-09-26-organization-detail-design.md`. §3 "Ask Alfred on the page (delivery 3)" is binding, with §4 item 3 ("Backend: `view: "detail"`, account scope, and story grounding"). §2 defines the story (`GET /organizations/{id}/story/`) and its twice-filter, which the grounding reuses. §5 asks for "Ask detail scope and its privacy (delivery 3)". The surface this extends is backend #66 (`services/copilot/ask.py`, `organizations_context.py`, `organizations_grounding.py`), with the shared-reply snapshots of migrations 0013–0017 and the strict company rule of #68.
 
 ## Global Constraints
 
@@ -41,7 +41,7 @@
 | 7 | "the portfolio digest for this one organisation" | The #66 digest is built for a list (tiles, sections, top lists). The page's header reads `GET /organizations/portfolio/?ids={id}&include_churned=1` (spec §2). | `load_portfolio(user, parse_params({"ids": id, "include_churned": "1"}))` gives one `Entry`. The digest prints its lifecycle, owner (`owner_name`, organisation-only), health and trend, ARR in the organisation's currency, renewal, NPS, Triage risk and factors, pulses, last touch and signal. It does not print list tiles. |
 | 8 | "recent story items (last 30 days, capped)" | `build_story` pages newest first across every source, with counts and attention over the whole filtered set. | `build_story(user, scope, parse_story_params({"limit": "25", "account": …}))`: the first page (25 items, `STORY_ITEMS`), kept when dated within 30 days (`STORY_DAYS`). The same call gives `attention` and `counts.by_group`, which the digest prints as all-time totals. |
 | 9 | Snapshots "wherever the detail grounding counts them" | #66 stores `tickets` for the list because row signals count urgent tickets. It stores an empty `pipeline`. | `pipeline` is empty: the story and row count no opportunities or risks. `tickets` is `ticket_snapshot(support_tickets(asker, [org]), story ticket base under the chip)`: the row's urgent-ticket signal (every account) and the story's ticket counts and attention (the chip's). `records` also carries an account reference for every account the digest covered: all scope accounts, or only the chip's. The attention counts (overdue tasks, tickets) cover those accounts, so a reader must be able to open each one. |
-| 10 | "fenced like the Dashboard's" | `dashboard_system_prompt` renames every `dashboard_data` token inside the digest and strips fence tags. The Organizations surface has one `system_prompt(tone, summary)` with no context. | The detail digest goes through the same `organizations_system_prompt`. **Decision:** `ORGANIZATIONS_PERSONA` is broadened to describe both screens rather than changing `Surface.system_prompt`'s signature. The existing persona assertions ("Ask Revenact, the assistant on the Revenact Organizations page", "Answer only from that data") still hold. |
+| 10 | "fenced like the Dashboard's" | `dashboard_system_prompt` renames every `dashboard_data` token inside the digest and strips fence tags. The Organizations surface has one `system_prompt(tone, summary)` with no context. | The detail digest goes through the same `organizations_system_prompt`. **Decision:** `ORGANIZATIONS_PERSONA` is broadened to describe both screens rather than changing `Surface.system_prompt`'s signature. The existing persona assertions ("Ask Alfred, the assistant on the Alfred Organizations page", "Answer only from that data") still hold. |
 | 11 | "A pinned query count" | The story endpoint pins a constant count. The org chart is memoised on the user instance (#68). | A test measures `build_detail_grounding` with a fresh asker each time, at two book sizes, and pins **42** queries at both: scope (5), portfolio (4), story page, counts and attention (21), retrieval (8), account row (0 without a chip), ticket snapshot (2) and the org-chart reads. If the number moves, find out why before changing it. |
 | 12 | Metering | `organizations` is already a purpose with a `Skill`. | No new purpose. The `organizations` `Skill` gains a `reads` line for the page. `test_every_ask_surface_is_metered_under_a_described_purpose` is unchanged. |
 | 13 | Audit | Asks write no `AuditEvent`, and `ModelCall` is their record. | `docs/audit-events.md` is not affected. |
@@ -532,7 +532,7 @@ class RecordReadabilityTests(TestCase):
             function=User.Function.LEADERSHIP,
         )
         self.conversation = Conversation.objects.create(
-            organisation=self.org, user=self.admin, title="Ask Revenact"
+            organisation=self.org, user=self.admin, title="Ask Alfred"
         )
 
     def ask(self, records, *, account=None, context=None, author=None):
@@ -1488,7 +1488,7 @@ class DetailSharedReplyTests(DetailFixture):
         self.viewer, self.seen, self.hidden = blind_to_one_account(self.globex)
         self.colleague = self.globex.owner
         self.conversation = Conversation.objects.create(
-            organisation=self.org, user=self.admin, title="Ask Revenact"
+            organisation=self.org, user=self.admin, title="Ask Alfred"
         )
 
     def ask(self, account=None, question="What is going on?", *, author=None):
@@ -1889,7 +1889,7 @@ from .organizations_context import VIEWS, filter_labels, params_of
 Replace:
 
 ```text
-    "You are Ask Revenact, the assistant on the Revenact Organizations page. Below is "
+    "You are Ask Alfred, the assistant on the Alfred Organizations page. Below is "
     "the list on the asker's screen, recomputed for them under the filters named at the "
     "top: its summary tiles, its sections, its riskiest accounts and its renewals due, "
     "and the records behind the companies they asked about. Answer only from that data. "
@@ -1898,7 +1898,7 @@ Replace:
 with:
 
 ```text
-    "You are Ask Revenact, the assistant on the Revenact Organizations page. Below is "
+    "You are Ask Alfred, the assistant on the Alfred Organizations page. Below is "
     "what is on the asker's screen, recomputed for them. On the list or the board, that "
     "is the list under the filters named at the top: its summary tiles, its sections, its "
     "riskiest accounts and its renewals due, and the records behind the companies they "
@@ -1926,7 +1926,7 @@ with:
 - [ ] **Step 5: Run the tests to verify they pass**
 
 Run: `venv/bin/python manage.py test services.copilot.tests.test_organization_detail_grounding services.copilot.tests.test_organizations_grounding --noinput`
-Expected: PASS. The list's persona test still finds "Ask Revenact, the assistant on the Revenact Organizations page" and "Answer only from that data". `DetailQueryCountTests` reads 42 queries at both sizes. If it reads another number, print `captured.captured_queries` and find the cause, for example a per-item query or a second `resolve_scope`, before touching the pin.
+Expected: PASS. The list's persona test still finds "Ask Alfred, the assistant on the Alfred Organizations page" and "Answer only from that data". `DetailQueryCountTests` reads 42 queries at both sizes. If it reads another number, print `captured.captured_queries` and find the cause, for example a per-item query or a second `resolve_scope`, before touching the pin.
 
 - [ ] **Step 6: Lint and commit**
 
@@ -2077,7 +2077,7 @@ Create `e2e/test_organization_detail_ask_flow.py`:
 
 ```python
 """End-to-end tier: real server, real HTTP, real test DB. A CSM asks Ask
-Revenact on his organisation's page, narrowed to an account and about one
+Alfred on his organisation's page, narrowed to an account and about one
 story item, mentioning the admin; the history tags the conversation with the
 page. The admin, mentioned, sees everything but not the CSM's own note, so the
 reply that quoted it is withheld from her. A peer cannot ask about the page at
@@ -2342,16 +2342,16 @@ In `docs/data-classification.md`, insert these two rows immediately above the ro
 | `copilot.Message.grounded_records` | internal | — | references (`type`, `id`, `company_type`, `company_id`) to the records an organisation page reply quoted or counted without citing them: its story items, its focus and the accounts it covered. A mentioned-only reader is checked against each as against a cited source. Never titles or bodies |
 ```
 
-In `docs/product/01-prd.md`, insert this row immediately below the row that begins `| Ask Revenact on Organizations |`:
+In `docs/product/01-prd.md`, insert this row immediately below the row that begins `| Ask Alfred on Organizations |`:
 
 ```text
-| Ask Revenact on the organisation page | Built (backend) | Asked on one organisation's page, optionally narrowed to an account or about one story item. The server re-checks both ids and the item for the asker, and answers from the organisation's row, what needs attention and the last 30 days of its story, plus the records behind the question. History is tagged "Pizza Hut" or "Pizza Hut · EMEA". A shared reply is checked against every story record it quoted |
+| Ask Alfred on the organisation page | Built (backend) | Asked on one organisation's page, optionally narrowed to an account or about one story item. The server re-checks both ids and the item for the asker, and answers from the organisation's row, what needs attention and the last 30 days of its story, plus the records behind the question. History is tagged "Pizza Hut" or "Pizza Hut · EMEA". A shared reply is checked against every story record it quoted |
 ```
 
 and this line immediately below `| 2026-09-26 | Organisation page Story (backend): \`GET /organizations/<id>/story/\` |`:
 
 ```text
-| 2026-09-28 | Ask Revenact on the organisation page (backend) |
+| 2026-09-28 | Ask Alfred on the organisation page (backend) |
 ```
 
 In `docs/product/05-backend-schema.md`, in the `Message` row, replace:

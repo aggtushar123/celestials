@@ -1,33 +1,26 @@
 """The sales review report (2026-10-18,
-docs/superpowers/specs/2026-10-18-sales-review-report-design.md): the daily
-check that finds tomorrow's "sales review" meetings and makes one guided
-bundle for each organiser, the question it asks, and the report itself, read
-from the Pipelines book as the person it is for, with a short written summary.
+docs/superpowers/specs/2026-10-18-sales-review-report-design.md): the prep a
+"sales review" meeting gets (`meeting_prep`, which finds the meetings and
+makes one guided bundle for each organiser), the question it asks, and the
+report itself, read from the Pipelines book as the person it is for, with a
+short written summary."""
 
-The check runs on the per-minute `deliver_pending` tick and is idempotent:
-each meeting (its calendar event and start) is acted on once, whichever
-attendees' calendars hold it."""
-
-import hashlib
 import json
 import logging
 import re
-import uuid
 from datetime import datetime, time, timedelta
 from decimal import Decimal
 
-from django.db import IntegrityError, transaction
 from django.utils import timezone
 
-from core import audit
 from services.metrics.models import AgentAction
+
+from . import meeting_prep
 
 logger = logging.getLogger(__name__)
 K = AgentAction.Kind
 #: The phrase a meeting's title holds, case-insensitively.
 PHRASE = "sales review"
-#: How far ahead the check reads (tomorrow, in any timezone).
-AHEAD = timedelta(hours=48)
 #: The report's window, back and forward, in days.
 DAYS = 30
 #: Rows per list on the one-page report (totals count them all).
@@ -39,46 +32,7 @@ STEP_TITLE = "Prepare the sales report"
 _FENCE = re.compile(r"^```(?:json)?\s*|\s*```$")
 
 
-# --- the daily check -------------------------------------------------------
-
-
-def meeting_key(meeting):
-    """One meeting, whoever's calendar holds it: its event and its start."""
-    event = meeting.ical_uid or meeting.google_event_id
-    return hashlib.sha256(f"{event}|{meeting.starts_at.isoformat()}".encode()).hexdigest()
-
-
-def target_for(key):
-    return f"sales_report:{key}"
-
-
-def _organiser(meeting, working):
-    """The workspace member who organised `meeting`, active for work, or None."""
-    from services.accounts.models import User
-
-    email = (meeting.organizer_email or meeting.owner.email or "").strip()
-    if not email:
-        return None
-    # SOC2:AUTH-02 only a member of the meeting's own workspace, active for work
-    user = (
-        User.objects.filter(organisation_id=meeting.organisation_id, email__iexact=email)
-        .order_by("pk")
-        .first()
-    )
-    if user is None or user.pk not in working:
-        return None
-    return user
-
-
-def _agent_on(organisation):
-    """Whether the workspace lets the Sales agent propose the report."""
-    from .kinds import NEVER
-    from .policy import level, policy_for, profiles_for
-
-    agent = AgentAction.Agent.SALES
-    if not organisation.ai_agent_enabled or not profiles_for(organisation)[agent].enabled:
-        return False
-    return level(policy_for(organisation), agent, K.REPORT_SALES) != NEVER
+# --- the meeting check -----------------------------------------------------
 
 
 def _local(moment, zone):
@@ -91,139 +45,35 @@ def _clock(moment, zone):
 
 def reason_for(title, starts_at, zone):
     return (
-        f"{title} is tomorrow at {_clock(starts_at, zone)}. The report covers the last "
-        f"{DAYS} days of the pipeline you can see and what closes in the next {DAYS}."
+        f"{title} is {meeting_prep.day_word(starts_at, zone)} at {_clock(starts_at, zone)}. "
+        f"The report covers the last {DAYS} days of the pipeline you can see and what "
+        f"closes in the next {DAYS}."
     )
+
+
+PREP = meeting_prep.Prep(
+    phrase=PHRASE,
+    kind=K.REPORT_SALES,
+    agent=AgentAction.Agent.SALES,
+    step_title=STEP_TITLE,
+    target="sales_report",
+    reason=reason_for,
+    payload={"days": DAYS},
+)
+meeting_key = meeting_prep.meeting_key
+
+
+def target_for(key):
+    return meeting_prep.target_for(PREP, key)
 
 
 def make_bundle(meeting, organiser, key, zone):
-    """The meeting's guided bundle for `organiser`: one `report.sales` step,
-    high priority, theirs alone. None when one was made meanwhile."""
-    from .models import AgentBundle
-
-    organisation = meeting.organisation
-    title = (meeting.title or "Sales review")[:200]
-    reason = reason_for(title, meeting.starts_at, zone)
-    payload = {
-        "meeting_key": key,
-        "meeting_id": meeting.pk,
-        "title": title,
-        "starts_at": meeting.starts_at.isoformat(),
-        "ends_at": meeting.ends_at.isoformat(),
-        "days": DAYS,
-    }
-    try:
-        with transaction.atomic():
-            bundle = AgentBundle.objects.create(
-                organisation=organisation,
-                agent=AgentAction.Agent.SALES,
-                title=f"{STEP_TITLE} for {title}"[:255],
-                reason=reason,
-                source=AgentBundle.Source.MEETING,
-                routed_to=AgentBundle.RoutedTo.PERSON,
-                routed_user=organiser,
-                priority=AgentBundle.Priority.HIGH,
-            )
-            action = AgentAction(
-                organisation=organisation,
-                agent=AgentAction.Agent.SALES,
-                batch=uuid.uuid4().hex,
-                kind=K.REPORT_SALES,
-                target=target_for(key),
-                title=STEP_TITLE,
-                rationale=reason,
-                evidence=[],
-                payload=payload,
-                bundle=bundle,
-                position=1,
-            )
-            action.before = None
-            action.save()
-            audit.record(  # SOC2:LOG-01 ids and counts only: never the meeting's title
-                "agent_bundle.made",
-                actor=None,
-                organisation=organisation,
-                target=bundle,
-                target_repr=str(bundle),
-                metadata={
-                    "by_run": True,
-                    "source": AgentBundle.Source.MEETING,
-                    "added": 1,
-                    "dropped": 0,
-                    "kinds": [K.REPORT_SALES],
-                    "meeting": meeting.pk,
-                },
-            )
-    except IntegrityError:
-        # The one-open rule: another tick made it first.
-        return None
-    return bundle
+    return meeting_prep.make_bundle(meeting, organiser, key, zone, PREP)
 
 
 def check_meetings(*, now=None, organisation=None):
-    """The daily check (run every minute, idempotent): each meeting whose
-    title holds PHRASE and that starts tomorrow in its workspace's timezone
-    gets one guided bundle for its organiser, told at once. `organisation`
-    narrows it to one workspace (the demo seed). Returns counts."""
-    from services.calendar.models import Meeting
-    from services.work.clock import zone_for
-    from services.work.standing import working_ids
-
-    from . import guided
-
-    now = now or timezone.now()
-    counts = {"made": 0, "skipped": 0, "already": 0}
-    rows = (
-        Meeting.objects.filter(
-            all_day=False,
-            title__icontains=PHRASE,
-            starts_at__gt=now,
-            starts_at__lt=now + AHEAD,
-        )
-        .select_related("organisation", "owner")
-        .order_by("starts_at", "id")
-    )
-    if organisation is not None:
-        rows = rows.filter(organisation=organisation)
-    zones, working, on, seen, made = {}, {}, {}, set(), []
-    for meeting in rows:
-        organisation = meeting.organisation
-        org_id = organisation.pk
-        if org_id not in zones:
-            zones[org_id] = zone_for(organisation)
-        zone = zones[org_id]
-        tomorrow = _local(now, zone).date() + timedelta(days=1)
-        if _local(meeting.starts_at, zone).date() != tomorrow:
-            continue
-        key = meeting_key(meeting)
-        if (org_id, key) in seen:
-            continue
-        seen.add((org_id, key))
-        if AgentAction.objects.filter(
-            organisation_id=org_id, kind=K.REPORT_SALES, target=target_for(key)
-        ).exists():
-            counts["already"] += 1
-            continue
-        if org_id not in on:
-            on[org_id] = _agent_on(organisation)
-        if not on[org_id]:
-            counts["skipped"] += 1
-            continue
-        if org_id not in working:
-            working[org_id] = working_ids(organisation)
-        organiser = _organiser(meeting, working[org_id])
-        if organiser is None:
-            counts["skipped"] += 1
-            continue
-        bundle = make_bundle(meeting, organiser, key, zone)
-        if bundle is None:
-            counts["already"] += 1
-            continue
-        made.append(bundle.pk)
-        counts["made"] += 1
-    if made:
-        guided.tell_priority(made)
-    return counts
+    """Every meeting prep's check (`meeting_prep.check_meetings`)."""
+    return meeting_prep.check_meetings(now=now, organisation=organisation)
 
 
 # --- the question ----------------------------------------------------------
@@ -258,7 +108,10 @@ def question(step, now=None):
         said = "tomorrow"
     else:
         said = f"on {_local(starts, zone):%a %d %b}"
-    return f"You have {title} {said} at {_clock(starts, zone)}. Should I prepare the sales report?"
+    from . import meeting_prep
+
+    first = meeting_prep.opening(payload, title, said, _clock(starts, zone))
+    return f"{first} Should I prepare the sales report?"
 
 
 # --- the report ------------------------------------------------------------

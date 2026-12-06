@@ -122,7 +122,7 @@ import type { ReactNode } from 'react';
 /** Every Brain route's body (brain UI spec 2026-10-06 §1.4): one full-width
  *  column under the transparent Brain bar that owns its scroll, a 16px
  *  gutter, no centred column and no max width, as OrganizationsFrame lays
- *  out the Organizations list. `rail` is kept for Ask Revenact on the Brain
+ *  out the Organizations list. `rail` is kept for Ask Alfred on the Brain
  *  (the next delivery): it sits beside the column, outside its scroll. */
 export function BrainFrame({ rail = null, children }: { rail?: ReactNode; children: ReactNode }) {
   return (
@@ -2759,7 +2759,7 @@ Anomalies. The Knowledge graph lights no tab. The tabs carry `?scope=` only;
 below `sm` the row scrolls sideways and never wraps. The scope switch sits in
 the bar's actions slot (`BrainControls`), and inline at the top of the page
 below `sm`. The body is `BrainFrame`: full width, `px-4 pb-6`, no centred
-column, with a `rail` slot kept for Ask Revenact. No Brain page draws a DM
+column, with a `rail` slot kept for Ask Alfred. No Brain page draws a DM
 Serif Display title. Section headings use the tile label style (11px,
 uppercase, `text-ink-muted`), body text is 13px, figures are DM Mono, and
 tile figures are 22px. Each of the four questions opens with a row of tiles

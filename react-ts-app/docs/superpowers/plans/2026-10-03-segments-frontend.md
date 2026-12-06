@@ -61,7 +61,7 @@ That PR merges and deploys **before** this frontend.
   - "**Changes tab:** a day-by-day history of entries and exits, with the reason."
   - "**For a shared viewer:** "12 more members you can't open"."
 - **Save as segment (spec §3):** "The Organizations, Accounts and Contacts lists gain a **Save as segment** action beside Filters. It turns the current URL filters into a new segment's rules and opens the builder."
-- **Not in this delivery (spec §3):** Ask Revenact on Segments; Segments as survey or campaign audiences; scenario triggers on entry and exit.
+- **Not in this delivery (spec §3):** Ask Alfred on Segments; Segments as survey or campaign audiences; scenario triggers on entry and exit.
 - **Testing (spec §5, frontend):**
   - "Unit tests for the rule rows and the sentence rendering."
   - "Integration tests through the real store and router, with fetch stubbed in contract shapes."

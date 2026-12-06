@@ -1,5 +1,5 @@
 """POST /api/v1/connectors/slack/interactivity/ (Connections spec §3, Send
-to Revenact): Slack's interactivity request URL. Public by necessity: who
+to Alfred): Slack's interactivity request URL. Public by necessity: who
 is calling is proved by Slack's request signature alone, checked against
 the raw body before anything in it is read."""
 

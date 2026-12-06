@@ -239,7 +239,7 @@ export const WORK_SETTINGS: WorkSettings = {
   recommend_to: 'manager',
   sources: {
     renewal_due: { enabled: true, days: 30 },
-    health_drop: { enabled: true, drop: 0.5, window_days: 14 },
+    health_drop: { enabled: true, drop: 0.5, window_days: 14, quiet_days: 30 },
     urgent_tickets: { enabled: true, min: 1 },
     anomaly: { enabled: true },
   },

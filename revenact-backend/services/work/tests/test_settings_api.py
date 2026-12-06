@@ -43,7 +43,7 @@ class WorkSettingsApiTests(RecommendFixture):
                 "recommend_to": "owner",
                 "sources": {
                     "renewal_due": {"days": 45},
-                    "health_drop": {"enabled": False, "drop": 1.5},
+                    "health_drop": {"enabled": False, "drop": 2.5, "quiet_days": 45},
                 },
                 "dismiss_cooldown_days": 0,
                 "can_edit": False,
@@ -53,7 +53,10 @@ class WorkSettingsApiTests(RecommendFixture):
         self.assertEqual(response.status_code, 200, response.data)
         sources = response.data["sources"]
         self.assertEqual(sources["renewal_due"], {"enabled": True, "days": 45})
-        self.assertEqual(sources["health_drop"], {"enabled": False, "drop": 1.5, "window_days": 14})
+        self.assertEqual(
+            sources["health_drop"],
+            {"enabled": False, "drop": 2.5, "window_days": 14, "quiet_days": 45},
+        )
         self.assertEqual(sources["anomaly"], {"enabled": True})
         self.assertEqual(
             (response.data["recommend_to"], response.data["dismiss_cooldown_days"]), ("owner", 0)

@@ -167,7 +167,7 @@ class PrivacyTests(ReadingFixture):
                 # Mail is owner-only (2026-10-17): not even the filed copy...
                 url = f"/api/v1/customers/{self.pizza.id}/emails/"
                 self.assertEqual(self.client.get(url).data, [])
-        # ...until Dana adds it to Revenact. Then they read the filed copy, and
+        # ...until Dana adds it to Alfred. Then they read the filed copy, and
         # nothing more of her mailbox.
         Email.objects.filter(pk=self.filed.pk).update(shared_at=timezone.now())
         for viewer in (self.carl, self.alice):

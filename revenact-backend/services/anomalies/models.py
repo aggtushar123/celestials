@@ -95,7 +95,7 @@ class AnomalyEvidence(models.Model):
                 fields=["kind", "record_id"], name="one_anomaly_filing_per_interaction"
             ),
             models.CheckConstraint(
-                check=(
+                condition=(
                     models.Q(customer__isnull=False, account__isnull=True)
                     | models.Q(customer__isnull=True, account__isnull=False)
                 ),

@@ -134,6 +134,10 @@ export const KIND_LABEL: Record<ActionKind, string> = {
   'mail.compose': 'Write an email',
   'mail.send_draft': 'Send it',
   'report.sales': 'Prepare the sales report',
+  'report.portfolio': 'Create the portfolio deck',
+  'message.choose': 'What should I do?',
+  'report.onepager': 'Prepare the one pager',
+  'record.summary': 'Write the summary',
   'initiative.create': 'Start an initiative',
 };
 
@@ -169,6 +173,10 @@ export const SHORT_KIND_LABEL: Record<ActionKind, string> = {
   'mail.compose': 'Email',
   'mail.send_draft': 'Send',
   'report.sales': 'Sales report',
+  'report.portfolio': 'Portfolio deck',
+  'message.choose': 'Choice',
+  'report.onepager': 'One pager',
+  'record.summary': 'Summary',
   'initiative.create': 'Initiative',
 };
 
@@ -246,6 +254,8 @@ export function previewText(action: AgentAction): string {
     return p.send.subject ? `${head}: ${p.send.subject}` : head;
   }
   if (action.kind === 'report.sales' && p.sales_report) return `Prepare the sales report for ${p.sales_report.meeting.title}, last 30 days`;
+  if (action.kind === 'report.onepager' && p.one_pager) return `Prepare the one pager on ${p.one_pager.record} for ${p.one_pager.meeting.title}`;
+  if (action.kind === 'report.portfolio' && p.portfolio_deck) return `Create the portfolio deck for ${p.portfolio_deck.meeting.title}`;
   if (action.kind === 'scenario.run' && p.scenario_run) return `Run ${p.scenario_run.scenario.name} on ${p.scenario_run.record}`;
   if (action.kind === 'canvas.create' && p.canvas) return `Map a record's people: ${p.canvas.name}, ${p.canvas.people === 1 ? '1 person' : `${p.canvas.people} people`}`;
   if (action.kind === 'plan.template' && p.template) {

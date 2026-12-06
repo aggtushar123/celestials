@@ -75,6 +75,12 @@ class PolicyTests(AgentsFixture):
                 ("mail.send_draft", "ask", ("cs", "sales")),
                 # Sales review report (2026-10-18): made only by the daily check.
                 ("report.sales", "ask", ("sales",)),
+                ("report.portfolio", "ask", ("cs",)),
+                # Slack message choices (2026-10-19): made only by the Slack proposer.
+                ("message.choose", "ask", ("cs", "sales")),
+                # Meeting one pager (2026-10-19): made only by the meeting check.
+                ("report.onepager", "ask", ("cs", "sales")),
+                ("record.summary", "ask", ("cs", "sales")),
             ],
         )
 

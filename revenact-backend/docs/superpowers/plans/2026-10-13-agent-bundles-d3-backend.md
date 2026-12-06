@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Bundles act outside Revenact when a person presses Run: `mail.send_reply` sends a reply from the runner's own mailbox, `slack.reply` posts in the source thread (or a connected channel), `jira.create` opens an issue and `jira.assign` assigns one; each tool is "Read only" or "Can act" per connection (Slack consent, Jira permission check), every outside step carries an idempotency key and every Retry looks for an earlier write before writing again, every call is audited, a failed step tells its runner, and the agents may propose the new kinds under the twice-filter.
+**Goal:** Bundles act outside Alfred when a person presses Run: `mail.send_reply` sends a reply from the runner's own mailbox, `slack.reply` posts in the source thread (or a connected channel), `jira.create` opens an issue and `jira.assign` assigns one; each tool is "Read only" or "Can act" per connection (Slack consent, Jira permission check), every outside step carries an idempotency key and every Retry looks for an earlier write before writing again, every call is audited, a failed step tells its runner, and the agents may propose the new kinds under the twice-filter.
 
 **Architecture:** One small facade, `services/agents/outside/tools.py`, stands between the kinds and the vendors (`services/mail/agent_send.py` for Gmail and Outlook, the Slack and Jira connector providers); tests swap it for in-memory fakes. Each new kind lives in `services/agents/actions/` like every other and does its checks, its reads, then its one write last, inside D1's per-step transaction (`bundle_run.run_step`). `outside/keys.py` makes the key and the look-back window, `outside/gates.py` decides whether a tool may be used (the step's disabled state, the run's refusal, the pick lists' 409), `outside/trail.py` writes `agent_outside.call`, `outside/sentences.py` turns vendor refusals into the contract's sentences, `outside/options.py` serves the live pick lists. Connectors gain `granted_scopes` and the `agents_can_act` switch (`services/connectors/agent_access.py`) and their OAuth becomes browser-bound (`core/oauth_browser.py`).
 
@@ -22,7 +22,7 @@
 - **Nothing real is ever sent.** Every test that runs an outside step goes through the fakes in `services/agents/tests/outside_fakes.py` (installed by `OutsideFixture`); every test of a real tool class patches its transport with a fake client (`FakeGmail`, `FakeGraph`, `FakeSlackApi`, `FakeJiraApi`). No test opens a socket to Google, Microsoft, Slack or Atlassian, and none calls a model (`get_completion` is always patched).
 - **Postgres 16:** no visibility rule may be a join made unique with `DISTINCT`; use `id IN (subquery)`. Every new read in a page (step payloads, History, the options route) is covered by a DISTINCT-free assertion (Task 18). Query counts are pinned in tests.
 - Every visibility filter and gate carries a `# SOC2:AUTH-02 ...` comment in the house style; every audited write `# SOC2:LOG-01`; the browser binding `# SOC2:AUTH-01`; the idempotency key `# SOC2:API-08`; tokens stay in `Connector.credentials` / `MailboxConnection.credentials` (Fernet, `# SOC2:DATA-02` already there): no new secret store.
-- **Twice-filter (spec §4.4, contract §8):** unchanged on the way in; on the way out, text that leaves Revenact passes `internal_mentions` (D3-19); a person's Run is the only thing that writes outside.
+- **Twice-filter (spec §4.4, contract §8):** unchanged on the way in; on the way out, text that leaves Alfred passes `internal_mentions` (D3-19); a person's Run is the only thing that writes outside.
 - **Outside steps are always Ask** (D1 D21, `Kind.outside=True`); the nightly pass, the intake and any Auto path never call a tool.
 - User-facing sentences are exactly the contract's (§2, §5, §6, §7). Reused sentences keep their existing constants (`edits.NO_REPLY`, `edits.LONG_REPLY`, `surveys.NOT_THE_RUNNER`, `draft_send.ADD_SOMEONE`).
 - No new dependency. New migrations: `metrics.0017_agent_action_outside_kinds`, `connectors.0004_connector_agent_access`, `notifications.0015_agent_step_failed`.
@@ -41,7 +41,7 @@
 | `services/connectors/providers/base.py` | modify | `http_call` (headers), `NoAnswer`, `ProviderError.status/code/body` |
 | `services/connectors/providers/slack.py` | modify | scopes, team, bot name, `via`; `post_message`, `find_message`, `message_url`; bots never become tickets |
 | `services/connectors/providers/jira.py` | modify | `account_name`; permissions, lists, `create_issue`, `find_issue`, `issue_assignee`, `assign_issue`, `user_by_email`, `adf`, `issue_url`, `LABEL_PREFIX`; labels synced |
-| `services/connectors/sync.py` | modify | an issue Revenact made never touches a thread (D3-26) |
+| `services/connectors/sync.py` | modify | an issue Alfred made never touches a thread (D3-26) |
 | `services/mail/mime.py`, `providers/google.py`, `providers/microsoft.py`, `sync.py` | modify | extra headers; cc, html and headers on send; `MicrosoftProvider.find_sent` |
 | `services/mail/agent_send.py` | create | `blocked`, `send`, `find`, `SentReply`, the mail sentences |
 | `services/agents/outside/__init__.py`, `keys.py`, `tools.py`, `sentences.py`, `trail.py`, `gates.py`, `options.py`, `offered.py` | create | the facade and its rules |
@@ -437,7 +437,7 @@ Expected: ERROR: `Connector() got unexpected keyword arguments: 'granted_scopes'
 In `services/connectors/models.py`, after `last_sync_note`:
 
 ```python
-    #: What the tool says Revenact may do (agent bundles D3 §1.1): Slack's bot
+    #: What the tool says Alfred may do (agent bundles D3 §1.1): Slack's bot
     #: scopes, Jira's project permissions found by the last check.
     granted_scopes = models.JSONField(default=list, blank=True)
     #: "Allow agents to act" (D3-9): an admin's switch; Can act also needs the grant.
@@ -1538,7 +1538,7 @@ In `fetch_tickets`, the skip line becomes:
 ```python
                 if raw.get("subtype") or (raw.get("thread_ts") and raw["thread_ts"] != ts):
                     continue
-                # D3-26: a bot's post (Revenact's own, say) is never a ticket.
+                # D3-26: a bot's post (Alfred's own, say) is never a ticket.
                 if raw.get("bot_id") or not raw.get("user") or not raw.get("text"):
                     continue
 ```
@@ -1848,7 +1848,7 @@ class JiraActionTests(SimpleTestCase):
                 "project": {"key": "SUP"},
                 "issuetype": {"id": "10002"},
                 "summary": "Login loop after reset",
-                "description": adf("Since Monday.", "Created by Carl CSM from Revenact."),
+                "description": adf("Since Monday.", "Created by Carl CSM from Alfred."),
                 "labels": [f"{LABEL_PREFIX}b12-s41"],
             },
         )
@@ -1887,7 +1887,7 @@ class JiraActionTests(SimpleTestCase):
 
     def test_adf_paragraphs_line_breaks_and_the_footer(self):
         self.assertEqual(
-            adf("First line\nsecond line\n\nNew paragraph", "Created by Carl CSM from Revenact."),
+            adf("First line\nsecond line\n\nNew paragraph", "Created by Carl CSM from Alfred."),
             {
                 "type": "doc",
                 "version": 1,
@@ -1903,13 +1903,13 @@ class JiraActionTests(SimpleTestCase):
                     {"type": "paragraph", "content": [{"type": "text", "text": "New paragraph"}]},
                     {
                         "type": "paragraph",
-                        "content": [{"type": "text", "text": "Created by Carl CSM from Revenact."}],
+                        "content": [{"type": "text", "text": "Created by Carl CSM from Alfred."}],
                     },
                 ],
             },
         )
 
-    def test_an_issue_revenact_made_is_marked(self):
+    def test_an_issue_alfred_made_is_marked(self):
         made = self.jira._ticket(
             "acme.atlassian.net",
             {"key": "SUP-7", "fields": {"summary": "S", "labels": ["revenact-b1-s2"]}},
@@ -1924,7 +1924,7 @@ class JiraActionTests(SimpleTestCase):
 Add to `services/connectors/tests/test_tickets.py`, class `SyncTests` (its `Fixture` holds the CS Zendesk connector `self.zendesk`, Pizza Hut matched by `sam@pizzahut.com`, and `remote()` builds a `RemoteTicket`), the D3-26 test:
 
 ```python
-    def test_an_issue_revenact_made_wakes_no_agent(self):
+    def test_an_issue_alfred_made_wakes_no_agent(self):
         from services.agents.models import SignalThread
 
         FakeProvider.queued = [remote(extra={"made_here": True})]
@@ -2093,7 +2093,7 @@ def assign_issue(self, config, creds, issue, account_id):
     )
 ```
 
-In `_ticket`, after reading `f`, mark Revenact's own issues and pass it on:
+In `_ticket`, after reading `f`, mark Alfred's own issues and pass it on:
 
 ```python
         labels = f.get("labels") or []
@@ -3203,7 +3203,7 @@ class SentenceTests(SimpleTestCase):
             "not_in_channel": "Slack refused the post: the app isn't in #support.",
             "channel_not_found": "Slack can't find #support any more.",
             "is_archived": "Slack refused the post: #support is archived.",
-            "missing_scope": "Allow Revenact to post in Slack, then Retry.",
+            "missing_scope": "Allow Alfred to post in Slack, then Retry.",
             "token_revoked": "Your Slack connection expired. Reconnect it, then Retry.",
             "ratelimited": "Slack is busy. Retry in a minute.",
             "msg_too_long": "Slack refused the post: the message is too long.",
@@ -3467,7 +3467,7 @@ Expected: ERROR: `No module named 'services.agents.outside'`.
 Create `services/agents/outside/__init__.py`:
 
 ```python
-"""Agent steps that act outside Revenact (agent bundles delivery 3)."""
+"""Agent steps that act outside Alfred (agent bundles delivery 3)."""
 ```
 
 Create `services/agents/outside/keys.py`:
@@ -3529,7 +3529,7 @@ Jira's own first sentence about a field."""
 from services.mail.agent_send import UNCONFIRMED as MAIL_UNCONFIRMED  # noqa: F401 - one home per sentence
 
 SLACK_EXPIRED = "Your Slack connection expired. Reconnect it, then Retry."
-SLACK_ALLOW_RETRY = "Allow Revenact to post in Slack, then Retry."
+SLACK_ALLOW_RETRY = "Allow Alfred to post in Slack, then Retry."
 SLACK_BUSY = "Slack is busy. Retry in a minute."
 SLACK_OTHER = "Slack refused the post. Retry it."
 SLACK_UNREACHABLE = "Couldn't reach Slack. Retry it."
@@ -3626,7 +3626,7 @@ from .keys import key_for
 
 
 def call(step, actor, *, tool, op, outcome, where="", returned=""):
-    audit.record(  # SOC2:LOG-01 an agent step's call to a tool outside Revenact
+    audit.record(  # SOC2:LOG-01 an agent step's call to a tool outside Alfred
         "agent_outside.call",
         actor=actor,
         organisation=step.organisation,
@@ -4454,10 +4454,10 @@ class GateTests(OutsideFixture):
         carl = self.step_of(bundle, self.csm)
         self.assertEqual(
             (carl["can_run"], carl["disabled_reason"], carl["disabled_link"]),
-            (False, "Ask an admin to allow Revenact to post in Slack.", "/settings/connections"),
+            (False, "Ask an admin to allow Alfred to post in Slack.", "/settings/connections"),
         )
         alice = self.step_of(bundle, self.admin)
-        self.assertEqual(alice["disabled_reason"], "Allow Revenact to post in Slack.")
+        self.assertEqual(alice["disabled_reason"], "Allow Alfred to post in Slack.")
 
     def test_a_blocked_step_still_lets_its_owner_reject(self):
         connector = self.slack_connector(can_act=False)
@@ -4587,8 +4587,8 @@ K = AgentAction.Kind
 LINK = "/settings/connections"
 SLACK_GONE = "The Slack connection this posts through is gone."
 SLACK_RECONNECT = "Reconnect Slack to post this."
-SLACK_ALLOW = "Allow Revenact to post in Slack."
-SLACK_ASK = "Ask an admin to allow Revenact to post in Slack."
+SLACK_ALLOW = "Allow Alfred to post in Slack."
+SLACK_ASK = "Ask an admin to allow Alfred to post in Slack."
 JIRA_GONE = "The Jira connection this uses is gone."
 JIRA_RECONNECT = "Reconnect Jira to do this."
 JIRA_ALLOW = "Allow agents to act in Jira."
@@ -5496,7 +5496,7 @@ class SlackReplyTests(OutsideFixture):
             bad.json(),
             {
                 "steps": {
-                    str(self.step.pk): {"connector_id": ["Choose a Slack channel Revenact reads."]}
+                    str(self.step.pk): {"connector_id": ["Choose a Slack channel Alfred reads."]}
                 }
             },
         )
@@ -5517,7 +5517,7 @@ class SlackReplyTests(OutsideFixture):
         self.step.refresh_from_db()
         self.assertEqual(
             (self.step.status, self.step.error),
-            ("failed", "Ask an admin to allow Revenact to post in Slack."),
+            ("failed", "Ask an admin to allow Alfred to post in Slack."),
         )
         self.assertEqual(self.slack.posts, [])
 
@@ -5561,7 +5561,7 @@ Create `services/agents/actions/slack_replies.py`:
 ```python
 """slack.reply (agent bundles D3 contract §2.2): a reply in the customer's
 Slack thread, posted with the connector's bot token when a person presses
-Run (D3-4). A person may move it to another Slack channel Revenact reads,
+Run (D3-4). A person may move it to another Slack channel Alfred reads,
 where it is a new top-level message. The key travels in the message's
 metadata; every Retry looks first (D3-11). Can't be undone."""
 
@@ -5583,7 +5583,7 @@ TEXT_LIMIT = 3000
 EXCERPT = 280
 NO_TEXT = "Write the message."
 LONG_TEXT = "Keep the message under 3000 characters."
-NOT_A_CHANNEL = "Choose a Slack channel Revenact reads."
+NOT_A_CHANNEL = "Choose a Slack channel Alfred reads."
 POSTED = "This Slack message has been posted."
 
 
@@ -5792,7 +5792,7 @@ Expected: PASS.
 ```bash
 venv/bin/ruff check . && venv/bin/ruff format --check .
 git add services/agents/actions/slack_replies.py services/agents/registry.py services/agents/tests/test_slack_reply_kind.py
-git commit -m "feat(agents): slack.reply posts in the thread, or a channel Revenact reads
+git commit -m "feat(agents): slack.reply posts in the thread, or a channel Alfred reads
 
 Co-Authored-By: Claude Opus 5.5 (1M context) <noreply@anthropic.com>"
 ```
@@ -5910,7 +5910,7 @@ class JiraCreateTests(OutsideFixture):
             fields["description"]["content"][-1],
             {
                 "type": "paragraph",
-                "content": [{"type": "text", "text": "Created by Carl CSM from Revenact."}],
+                "content": [{"type": "text", "text": "Created by Carl CSM from Alfred."}],
             },
         )
         self.assertEqual(
@@ -6239,9 +6239,7 @@ def _fields(tool, connector, payload, project, actor, label):
         "issuetype": {"id": type_id},
         "summary": payload["summary"],
         # D3-5: Jira readers see who ran it.
-        "description": adf(
-            payload.get("description", ""), f"Created by {actor.name} from Revenact."
-        ),
+        "description": adf(payload.get("description", ""), f"Created by {actor.name} from Alfred."),
         "labels": [label],
     }
     priority = payload.get("priority") or {}
@@ -6726,7 +6724,7 @@ class StepOptionsTests(OutsideFixture):
         people = self.get(self.assign, "jira_assignees", query="erin").json()["options"]
         self.assertEqual([p["id"] for p in people], ["acc-erin"])
 
-    def test_slack_channels_are_the_ones_revenact_reads(self):
+    def test_slack_channels_are_the_ones_alfred_reads(self):
         self.slack_connector(channel="C0ESCALATE", name="escalations")
         self.slack_connector(department="engineering", channel="C0ENG", name="eng")
         rows = self.get(self.reply, "slack_channels").json()["options"]
@@ -6783,8 +6781,8 @@ Create `services/agents/outside/options.py`:
 ```python
 """The live pick lists (agent bundles D3 contract §5.2, D3-8): Jira's
 projects, issue types, priorities and assignable people, read through
-Revenact for a person who may run the step; Slack's channels are the Slack
-connectors Revenact reads (D3-4)."""
+Alfred for a person who may run the step; Slack's channels are the Slack
+connectors Alfred reads (D3-4)."""
 
 from services.connectors import agent_access
 from services.metrics.models import AgentAction
@@ -7537,7 +7535,7 @@ OUTSIDE_RULES = {
     "conversation's own Jira issue.",
 }
 OUTSIDE_COMMON = (
-    "Text that leaves Revenact (a reply, a Slack message, a Jira issue) is written from the "
+    "Text that leaves Alfred (a reply, a Slack message, a Jira issue) is written from the "
     "conversation or the record's lines alone: never a task, a note, a plan, another record or "
     "a figure from the record's block, and never {{step N.key}} in a reply.",
     "Answer a conversation with at most one of draft.reply, mail.send_reply and slack.reply.",
@@ -7570,10 +7568,10 @@ In `services/agents/run.py`, `_consider`, replace the block from `if draft:` thr
         else:
             # A message bundle's step may name its own source (D2-12); nothing else.
             channel = ctx.thread_channel if threaded else None
-        # SOC2:AUTH-02 text that leaves Revenact (a draft reply, a sent reply, a Slack
+        # SOC2:AUTH-02 text that leaves Alfred (a draft reply, a sent reply, a Slack
         # message, a Jira issue) names no task, note, plan or other source (D3-19)
         if evidence_.internal_mentions(ctx, ref, texts, channel):
-            raise Invalid("text that leaves Revenact names something internal")
+            raise Invalid("text that leaves Alfred names something internal")
     # SOC2:AUTH-02 and no other action names its record's mail or tickets
     # (a message bundle's steps may: D2-12)
     elif not threaded and evidence_.source_mentions(ctx, ref, texts):
@@ -7913,7 +7911,7 @@ class AgentOutsideFlowTests(LiveServerTestCase):
                 (
                     "slack.reply",
                     False,
-                    "Ask an admin to allow Revenact to post in Slack.",
+                    "Ask an admin to allow Alfred to post in Slack.",
                     "/settings/connections",
                 ),
                 (
@@ -8083,7 +8081,7 @@ Under "Agent bundles" add "Delivery 3: outside actions (contract `docs/superpowe
 
 - [ ] **Step 4: The canonical product docs**
 
-- `docs/product/01-prd.md`: a row "Agent bundles, delivery 3: outside actions (backend) | Built | A bundle's steps may send an email reply from the runner's own mailbox, reply in Slack (the thread, or a channel Revenact reads), open a Jira issue and assign one; each tool is Read only or Can act per connection (Slack consent or token, Jira permission check), outside steps are always Ask and can't be undone, every Retry looks for an earlier write first, every call is audited, a failed step tells its runner; the agents propose them under the twice-filter", and a dated line in the log ("2026-10-13 | Agent bundles delivery 3 (backend): outside actions").
+- `docs/product/01-prd.md`: a row "Agent bundles, delivery 3: outside actions (backend) | Built | A bundle's steps may send an email reply from the runner's own mailbox, reply in Slack (the thread, or a channel Alfred reads), open a Jira issue and assign one; each tool is Read only or Can act per connection (Slack consent or token, Jira permission check), outside steps are always Ask and can't be undone, every Retry looks for an earlier write first, every call is audited, a failed step tells its runner; the agents propose them under the twice-filter", and a dated line in the log ("2026-10-13 | Agent bundles delivery 3 (backend): outside actions").
 - `docs/product/02-trd.md`: under Agents, "Agent bundles D3 (2026-10-13): `services/agents/outside/` (`tools.py` the facade over `services/mail/agent_send.py` and the Slack/Jira providers; `keys.py` the key and look-back; `gates.py` the tool gate; `trail.py` `agent_outside.call`; `sentences.py`; `options.py` the pick lists; `offered.py`), the kinds `actions/mail_replies.py`, `slack_replies.py`, `jira_issues.py`, `failure_notice.py`; connectors gain `agent_access.py` and browser-bound OAuth (`core/oauth_browser.py`). One outside write per step, last in its transaction; a Retry looks first; nothing outside on Auto, a nightly pass or the intake."
 - `docs/product/05-backend-schema.md`: `Connector` gains `granted_scopes`, `agents_can_act`, `agents_allowed_by`, `agents_allowed_at` (and the config keys); `AgentAction` kinds gain the four (23 in all); `Notification.kind` gains `agent_step_failed`; the D3 migrations (`metrics.0017`, `connectors.0004`, `notifications.0015`).
 - `docs/product/06-implementation-plan.md`: "Agent bundles, delivery 3 (2026-10-13, backend): outside actions (mail reply, Slack reply, Jira create and assign), tool permissions, idempotency and lookup, audit, the failed-step notice; the connectors' OAuth flaw fixed. Next: the frontend D3 PR; then round 2 (Zendesk/Freshdesk replies and status, Jira comments, per-person Jira, the fast lane) and storing unmatched items (D3-25)."
@@ -8101,12 +8099,12 @@ description: How an agent bundle's outside step (email reply, Slack reply, Jira 
 
 ## Overview
 
-A bundle's outside step writes to a tool outside Revenact only when a person presses Run (always Ask). Each tool is Read only or Can act per connection; each step carries an idempotency key, makes its one write last in its own transaction, and every Retry looks for an earlier write first.
+A bundle's outside step writes to a tool outside Alfred only when a person presses Run (always Ask). Each tool is Read only or Can act per connection; each step carries an idempotency key, makes its one write last in its own transaction, and every Retry looks for an earlier write first.
 
 ## The flow
 
 1. An admin allows a tool: `POST /api/v1/connectors/<id>/agents/` (`services/connectors/views.py:ConnectorAgentsView`). Slack: the token's scopes are read (`SlackProvider.granted_scopes`); with `chat:write` the switch turns on; else Slack sign-in asks for it (`start_oauth(..., purpose="agents")`, the callback's `agents_consented`), or the admin pastes a token that holds it. Jira: `JiraProvider.my_permissions` must hold `CREATE_ISSUES` and `ASSIGN_ISSUES`. Audited `connector.agent_access`.
-2. The agents propose outside steps (`services/agents/outside/offered.py` decides which; `evidence._thread` and `evidence._jira` fill the context; `prompt.outside_rules`), checked on the way out (`run._consider`: `internal_mentions` for text that leaves Revenact).
+2. The agents propose outside steps (`services/agents/outside/offered.py` decides which; `evidence._thread` and `evidence._jira` fill the context; `prompt.outside_rules`), checked on the way out (`run._consider`: `internal_mentions` for text that leaves Alfred).
 3. The panel shows each step's tool gate (`services/agents/outside/gates.py:blocked`): a disabled reason and a link to Settings › Connections; Jira pick lists come from `GET .../steps/<id>/options/<list>/` (`outside_views.py`, `outside/options.py`).
 4. Run (`bundle_run.run_step`, per step, own transaction): rights, placeholders (never into customer text), staleness; the kind's `apply` checks the gate, on a Retry looks first (`tools.current().<tool>.find` with `keys.key_for` since `keys.since`), does its reads, then its one write (`tools.current().<tool>.send|post|create|assign`), audits `agent_outside.call` (`outside/trail.py`), and returns its result (`outputs`: `ticket_key`, `ticket_url`, `slack_ts`, `slack_url`, `email_id`).
 5. A refusal fails the step with a plain sentence (`outside/sentences.py`, `services/mail/agent_send.py`); no answer fails it "couldn't confirm"; both keep `attempted_at`/`attempted_by`, so the Retry looks back far enough.
@@ -8164,7 +8162,7 @@ Report the branch head, the test count, the measured ceilings, every "Changes du
 
 **Spec coverage** (spec §11 D3 row, §6.6 to §6.9, §7.3, §7.4, §8.3, §9; the brief):
 - `mail.send_reply` from the runner's mailbox, in the thread, with their signature, reusing Gmail D3's path: Task 8 (`agent_send` over `send_email`, `mime`, `answering_headers`, `send_as.signature_block`), Task 11 (the kind). Outlook: Task 8 (Graph `sendMail` + `find_sent`).
-- `slack.reply` as the Revenact app, in the thread or a chosen channel, needs `chat:write`: Task 5 (provider), Task 7 (consent), Task 12 (kind), Task 15 (`slack_channels`).
+- `slack.reply` as the Alfred app, in the thread or a chosen channel, needs `chat:write`: Task 5 (provider), Task 7 (consent), Task 12 (kind), Task 15 (`slack_channels`).
 - `jira.create` with live pick lists, as the runner where possible: Task 6 (provider), Task 13 (kind), Task 15 (lists); D3-5 records why it is the connection's account.
 - `jira.assign` on the source ticket or a step's issue: Task 14.
 - Tool permissions per connection, "Allow agents to act" starting consent, disabled steps with a link: Tasks 2, 7, 10.

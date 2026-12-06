@@ -15,6 +15,16 @@ const GMAIL_SVG = (
   </svg>
 );
 
+/** Outlook has no connector of its own (it is a mailbox), so its mark sits outside PROVIDER_LOGOS. */
+export const OUTLOOK_LOGO = (
+  <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" aria-hidden="true">
+    <rect x="9" y="4" width="13" height="16" rx="1.5" fill="#0078D4"/>
+    <path d="M9 9L15.5 13L22 9" stroke="#FFFFFF" strokeWidth="1.4" fill="none"/>
+    <rect x="2" y="6.5" width="10" height="11" rx="1.5" fill="#0A64AD"/>
+    <ellipse cx="7" cy="12" rx="2.6" ry="3" stroke="#FFFFFF" strokeWidth="1.5" fill="none"/>
+  </svg>
+);
+
 const SALESFORCE_SVG = (
   <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" aria-hidden="true">
     <path d="M16.963 8.16C16.897 8.157 16.837 8.163 16.772 8.17C16.591 6.305 14.896 4.869 12.872 4.869C11.332 4.869 9.972 5.753 9.324 7.026C9.079 6.892 8.802 6.819 8.51 6.819C7.456 6.819 6.578 7.568 6.354 8.536C4.846 8.784 3.737 10.046 3.737 11.597C3.737 13.268 5.167 14.629 6.914 14.629H16.845C18.667 14.629 20.145 13.197 20.145 11.439C20.145 9.721 18.73 8.32 16.963 8.16Z" fill="#00A1E0"/>

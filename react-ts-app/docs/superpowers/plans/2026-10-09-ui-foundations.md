@@ -425,7 +425,7 @@ export const OVERLAY = 'rounded-xl border border-line bg-elevated shadow-lg';
  *  figure only, never the phrase or its trailing punctuation. */
 export const NUM = 'tabular-nums';
 
-/** Revenact IDs, API keys and prefixes, endpoints, webhook URLs, raw JSON.
+/** Alfred IDs, API keys and prefixes, endpoints, webhook URLs, raw JSON.
  *  Nothing else is set in DM Mono. */
 export const CODE = 'font-mono-brand';
 ```

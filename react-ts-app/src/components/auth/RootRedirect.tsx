@@ -14,7 +14,7 @@ export function RootRedirect() {
   const owesTour = user !== null && user.tour_completed_at === null;
   if (owesTour) return <Navigate to="/onboarding" replace />;
   // Work is the home page (owner, 2026-10-17): the daily brief of what
-  // Revenact prepared and what waits on the person is where a day starts.
+  // Alfred prepared and what waits on the person is where a day starts.
   // The Copilot and the dashboards are a click away in the sidebar.
   return <Navigate to="/work" replace />;
 }

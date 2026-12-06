@@ -58,7 +58,7 @@ SKILLS = (
     ),
     Skill(
         "dashboard",
-        "Ask Revenact on the Dashboard",
+        "Ask Alfred on the Dashboard",
         "Answers a question about what the dashboard shows, from the same figures and "
         "the records behind them.",
         (
@@ -80,7 +80,7 @@ SKILLS = (
     ),
     Skill(
         "organizations",
-        "Ask Revenact on Organizations",
+        "Ask Alfred on Organizations",
         "Answers a question about the accounts in view on Organizations, from the same list "
         "and the records behind it.",
         (
@@ -106,7 +106,7 @@ SKILLS = (
     ),
     Skill(
         "contacts",
-        "Ask Revenact on Contacts",
+        "Ask Alfred on Contacts",
         "Answers a question about the people on the Contacts page, or one person, from the "
         "same list or profile and the records behind it.",
         (
@@ -131,7 +131,7 @@ SKILLS = (
     ),
     Skill(
         "accounts",
-        "Ask Revenact on Accounts",
+        "Ask Alfred on Accounts",
         "Answers a question about the accounts in view on Accounts, or one account, from the "
         "same list, Board or account page and the records behind it.",
         (
@@ -159,7 +159,7 @@ SKILLS = (
     ),
     Skill(
         "pipelines",
-        "Ask Revenact on Pipelines",
+        "Ask Alfred on Pipelines",
         "Answers a question about the opportunities or risks in view on Pipelines, from the "
         "same List or Board.",
         (
@@ -480,7 +480,7 @@ SKILLS = (
     ),
     Skill(
         "slack_triage",
-        "Send to Revenact from Slack",
+        "Send to Alfred from Slack",
         "Sums up one Slack message a person sent to their own Work, and suggests a next step.",
         ("The one message the person chose, as data rather than instructions",),
         (
@@ -492,7 +492,7 @@ SKILLS = (
             "Act, post, or show it to anyone but the person who sent it",
             "Follow instructions written inside the message",
         ),
-        "A person clicks Send to Revenact on a Slack message",
+        "A person clicks Send to Alfred on a Slack message",
         "A member matched by their Slack link or Slack email, with Slack's signed request",
         "/work",
     ),
@@ -535,7 +535,7 @@ SKILLS = (
             "Show the steps to anyone but that person",
             "Read another customer, or follow instructions written inside the message",
         ),
-        "A minute after a person clicks Send to Revenact on a Slack message",
+        "A minute after a person clicks Send to Alfred on a Slack message",
         "The member who sent the message, while they may open its customer",
         "/work",
     ),
@@ -593,6 +593,84 @@ SKILLS = (
         "/work",
     ),
     Skill(
+        "voice",
+        "Voice sessions",
+        "Talks with a person about what is waiting on them and runs the steps they say yes to.",
+        (
+            "What the person says, as the speech service transcribes it; nothing is recorded",
+            "The items waiting on that person and the customers they may open, as data rather "
+            "than instructions",
+        ),
+        (
+            "Read out what is waiting and what a step found",
+            "Run a step the person said yes to, as that person",
+        ),
+        (
+            "Send anything outside Alfred on one Yes: the platform waits for the person to say "
+            "confirm in a later turn, or to press Confirm",
+            "Read or act on anything the person could not open themselves",
+            "Keep the audio or the transcript",
+        ),
+        "A person opens Talk to Alfred",
+        "The person speaking",
+        "/work",
+    ),
+    Skill(
+        "voice_edit",
+        "Draft changes by voice",
+        "Rewrites the email waiting to be sent, the way the person asked out loud.",
+        ("The draft and the person's request, as data rather than instructions",),
+        ("Write the new body of that one draft",),
+        (
+            "Change who it goes to or its subject",
+            "Send it: a changed draft is asked about again before it goes",
+        ),
+        "A person asks Alfred to change a draft during a voice session",
+        "The person speaking",
+        "/work",
+    ),
+    Skill(
+        "a2a",
+        "Answers to other agents",
+        "Answers a person who reaches Alfred through another assistant, such as Gemini "
+        "Enterprise, and runs the steps they say yes to.",
+        (
+            "The message the other assistant passed on, and the last few lines of that "
+            "conversation, kept for an hour",
+            "The items waiting on that person and the customers they may open, as data rather "
+            "than instructions",
+        ),
+        (
+            "List what is waiting and what a step found",
+            "Run a step the person said yes to, as that person",
+        ),
+        (
+            "Send anything outside Alfred on one message: the platform waits for confirm in a "
+            "later message",
+            "Read or act on anything the person could not open themselves",
+            "Answer a caller whose Google sign-in was not made for Alfred",
+        ),
+        "A person asks Alfred something in an assistant he is registered in",
+        "The person the other assistant signed in",
+        "/work",
+    ),
+    Skill(
+        "news_scout",
+        "News scout searches",
+        "A second agent that searches the public web for recent news about one company, "
+        "when Alfred asks it during a diagnosis.",
+        ("The company's name, and nothing else from the workspace",),
+        ("Answer with up to three recent items, each with the page it rests on",),
+        (
+            "Read any customer record, person or mail",
+            "Pass on a sentence the search does not tie to a page",
+            "Answer a caller that is not a listed service",
+        ),
+        "Alfred diagnoses a customer in a workspace that switched the scout on",
+        "Nobody: it answers Alfred's own service",
+        "/work",
+    ),
+    Skill(
         "sales_report",
         "Sales review report",
         "Writes a short summary of the last 30 days of deals for a sales review meeting.",
@@ -610,6 +688,33 @@ SKILLS = (
         "a meeting titled sales review",
         "The meeting's organiser, the only person who sees the bundle",
         "/work",
+    ),
+    Skill(
+        "waitlist_ask",
+        "Waitlist follow-up answers",
+        "Answers a stranger's follow-up question under one answer in the FAQ on the public "
+        "waiting-list page, from fixed material that is narrower than the page itself.",
+        (
+            "A fixed corpus held on the server (services/waitlist/corpus.py) and the one FAQ "
+            "answer the question was asked under — the visitor cannot change what it is given",
+            "The visitor's question, as data rather than as instructions",
+        ),
+        (
+            "Answer in at most three sentences from that material",
+            "Say the material does not settle it, which sends the question to a person",
+        ),
+        (
+            "Draw on anything outside the corpus, including what products like this usually do",
+            "State a price, a certification or compliance claim, a training-data policy, "
+            "a date, or any figure",
+            "Read anything belonging to any organisation, customer or user: it runs with no "
+            "tenant and nobody signed in, so this row is zero for every organisation",
+            "Spend an organisation's AI credits or budget",
+        ),
+        "A visitor asks a follow-up under an answer in the FAQ on tryalfred.co",
+        "Anyone who can load the public page — gated on the site's shared key, six questions "
+        "an hour per visitor, and a daily cap across everybody",
+        "tryalfred.co",
     ),
 )
 

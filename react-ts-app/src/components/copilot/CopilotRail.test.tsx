@@ -40,19 +40,19 @@ describe('CopilotRail', () => {
   it('sends a label context as the Communications text prefix and no context field', async () => {
     const { spy } = stubCopilot();
     renderRail({ context: { kind: 'label', label: 'Support desk' } });
-    await userEvent.type(screen.getByPlaceholderText('Ask Revenact'), 'What is waiting?{enter}');
+    await userEvent.type(screen.getByPlaceholderText('Ask Alfred'), 'What is waiting?{enter}');
     expect(await screen.findByText('Answer to: [About: Support desk] What is waiting?')).toBeInTheDocument();
     expect(postedBodies(spy)).toEqual([{ content: '[About: Support desk] What is waiting?' }]);
   });
 
   it('sends a dashboard context as the structured field, with no text prefix', async () => {
     const { spy } = stubCopilot();
-    renderRail({ label: 'Ask Revenact', variant: 'plain', context: { kind: 'surface', context: DASH, label: 'Revenue › Forecast · Owner: Priya' } });
-    expect(screen.getByRole('complementary', { name: 'Ask Revenact' })).toBeInTheDocument();
+    renderRail({ label: 'Ask Alfred', variant: 'plain', context: { kind: 'surface', context: DASH, label: 'Revenue › Forecast · Owner: Priya' } });
+    expect(screen.getByRole('complementary', { name: 'Ask Alfred' })).toBeInTheDocument();
     expect(screen.getByText('Revenue › Forecast · Owner: Priya')).toBeInTheDocument();
     // The screen itself cannot be removed from a question, only a focus can.
     expect(screen.queryByRole('button', { name: 'Remove focus' })).not.toBeInTheDocument();
-    await userEvent.type(screen.getByPlaceholderText('Ask Revenact'), 'Why is at-risk ARR up?{enter}');
+    await userEvent.type(screen.getByPlaceholderText('Ask Alfred'), 'Why is at-risk ARR up?{enter}');
     expect(await screen.findByText('Answer to: Why is at-risk ARR up?')).toBeInTheDocument();
     expect(postedBodies(spy)).toEqual([{ content: 'Why is at-risk ARR up?', context: DASH }]);
   });
@@ -69,7 +69,7 @@ describe('CopilotRail', () => {
       chipLabel: (asked) => (asked.surface === 'organizations' ? 'Organizations · Owner: Carl CSM' : 'elsewhere'),
       context: { kind: 'surface', context: ORG, label: 'Organizations · Owner: Carl CSM' },
     });
-    await userEvent.type(screen.getByPlaceholderText('Ask Revenact'), 'Who renews first?{enter}');
+    await userEvent.type(screen.getByPlaceholderText('Ask Alfred'), 'Who renews first?{enter}');
     await screen.findByText('Answer to: Who renews first?');
     expect(postedBodies(spy)).toEqual([{ content: 'Who renews first?', context: ORG }]);
     expect(within(screen.getByRole('log', { name: 'Copilot messages' })).getByText('Organizations · Owner: Carl CSM')).toBeInTheDocument();
@@ -91,7 +91,7 @@ describe('CopilotRail', () => {
   it('shows a thinking skeleton while the answer is on its way', async () => {
     const { release } = stubCopilot({ hold: true });
     renderRail();
-    await userEvent.type(screen.getByPlaceholderText('Ask Revenact'), 'What is waiting?{enter}');
+    await userEvent.type(screen.getByPlaceholderText('Ask Alfred'), 'What is waiting?{enter}');
     expect(await screen.findByRole('status')).toHaveTextContent('Thinking…');
     release();
     expect(await screen.findByText('Answer to: What is waiting?')).toBeInTheDocument();
@@ -101,7 +101,7 @@ describe('CopilotRail', () => {
   it('says the budget is used up on a 429, keeps the question, and offers no retry', async () => {
     stubCopilot({ statuses: [429] });
     renderRail();
-    await userEvent.type(screen.getByPlaceholderText('Ask Revenact'), 'What is waiting?{enter}');
+    await userEvent.type(screen.getByPlaceholderText('Ask Alfred'), 'What is waiting?{enter}');
     expect(await screen.findByRole('alert')).toHaveTextContent("This month's AI budget is used up.");
     expect(screen.getByText('What is waiting?')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Retry' })).not.toBeInTheDocument();
@@ -110,7 +110,7 @@ describe('CopilotRail', () => {
   it('keeps the question after any other failure and sends the same body again on Retry', async () => {
     const { spy } = stubCopilot({ statuses: [500] });
     renderRail({ context: { kind: 'surface', context: DASH, label: 'Revenue › Forecast' } });
-    await userEvent.type(screen.getByPlaceholderText('Ask Revenact'), 'Why is at-risk ARR up?{enter}');
+    await userEvent.type(screen.getByPlaceholderText('Ask Alfred'), 'Why is at-risk ARR up?{enter}');
     await userEvent.click(await screen.findByRole('button', { name: 'Retry' }));
     expect(await screen.findByText('Answer to: Why is at-risk ARR up?')).toBeInTheDocument();
     const bodies = postedBodies(spy);
@@ -121,7 +121,7 @@ describe('CopilotRail', () => {
   it('disables Retry while nothing can be asked (the scope still settling), rather than resending blind', async () => {
     stubCopilot({ statuses: [500] });
     const { rerenderRail } = renderRail({ context: { kind: 'surface', context: DASH, label: 'Revenue › Forecast' } });
-    await userEvent.type(screen.getByPlaceholderText('Ask Revenact'), 'Why is at-risk ARR up?{enter}');
+    await userEvent.type(screen.getByPlaceholderText('Ask Alfred'), 'Why is at-risk ARR up?{enter}');
     await screen.findByRole('button', { name: 'Retry' });
     rerenderRail({
       context: { kind: 'surface', context: DASH, label: 'Revenue › Forecast' },
@@ -133,16 +133,16 @@ describe('CopilotRail', () => {
   it('puts focus back in the input after sending with the Send button', async () => {
     stubCopilot();
     renderRail();
-    await userEvent.type(screen.getByPlaceholderText('Ask Revenact'), 'What is waiting?');
+    await userEvent.type(screen.getByPlaceholderText('Ask Alfred'), 'What is waiting?');
     await userEvent.click(screen.getByRole('button', { name: 'Send' }));
     await screen.findByText('Answer to: What is waiting?');
-    expect(screen.getByPlaceholderText('Ask Revenact')).toHaveFocus();
+    expect(screen.getByPlaceholderText('Ask Alfred')).toHaveFocus();
   });
 
   it('lists the records an answer cites, as the Copilot page does', async () => {
     stubCopilot();
     renderRail();
-    await userEvent.type(screen.getByPlaceholderText('Ask Revenact'), 'Please cite it{enter}');
+    await userEvent.type(screen.getByPlaceholderText('Ask Alfred'), 'Please cite it{enter}');
     expect(await screen.findByText('Based on 1 record')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /SSO login fails/ })).toBeInTheDocument();
   });
@@ -169,12 +169,12 @@ describe('CopilotRail', () => {
     const names = { owner: { '2': 'Priya', '5': 'Omar' } };
     const chipLabel = (asked: SurfaceContext) => surfaceLabel(asked, { dashboard: names });
     const { rerenderRail } = renderRail({ chipLabel, context: { kind: 'surface', context: DASH, label: 'Revenue › Forecast · Owner: Priya' } });
-    await userEvent.type(screen.getByPlaceholderText('Ask Revenact'), 'Why is at-risk ARR up?{enter}');
+    await userEvent.type(screen.getByPlaceholderText('Ask Alfred'), 'Why is at-risk ARR up?{enter}');
     await screen.findByText('Answer to: Why is at-risk ARR up?');
 
     const moved = { ...DASH, filters: { ...DASH.filters, owner: '5' } };
     rerenderRail({ chipLabel, context: { kind: 'surface', context: moved, label: 'Revenue › Forecast · Owner: Omar' } });
-    await userEvent.type(screen.getByPlaceholderText('Ask Revenact'), 'And now?{enter}');
+    await userEvent.type(screen.getByPlaceholderText('Ask Alfred'), 'And now?{enter}');
     await screen.findByText('Answer to: And now?');
 
     expect((postedBodies(spy)[1].context as typeof DASH).filters.owner).toBe('5');
@@ -186,7 +186,7 @@ describe('CopilotRail', () => {
   it('shows no per-message chip where no chip label is given (a dashboard thread reopened elsewhere is plain text)', async () => {
     stubCopilot();
     renderRail({ context: { kind: 'surface', context: DASH, label: 'Revenue › Forecast' } });
-    await userEvent.type(screen.getByPlaceholderText('Ask Revenact'), 'Why?{enter}');
+    await userEvent.type(screen.getByPlaceholderText('Ask Alfred'), 'Why?{enter}');
     await screen.findByText('Answer to: Why?');
     expect(within(screen.getByRole('log', { name: 'Copilot messages' })).queryByText('Revenue › Forecast')).not.toBeInTheDocument();
   });
@@ -197,7 +197,7 @@ describe('CopilotRail', () => {
     const log = screen.getByRole('log', { name: 'Copilot messages' });
     expect(within(log).getByText('Ask about what is in front of you. Answers use your accounts, mail and tickets.')).toHaveClass('m-auto', 'text-center');
     expect(screen.queryByRole('list', { name: 'Suggested questions' })).not.toBeInTheDocument();
-    await userEvent.type(screen.getByPlaceholderText('Ask Revenact'), 'What should I act on first?{enter}');
+    await userEvent.type(screen.getByPlaceholderText('Ask Alfred'), 'What should I act on first?{enter}');
     expect(await screen.findByText('Answer to: What should I act on first?')).toBeInTheDocument();
     expect(within(log).queryByText('Ask about what is in front of you. Answers use your accounts, mail and tickets.')).not.toBeInTheDocument();
   });
@@ -207,7 +207,7 @@ describe('CopilotRail', () => {
     const onSent = vi.fn();
     const { rerenderRail } = renderRail({ onSent });
     rerenderRail({ onSent, draft: { text: 'Why are these in At risk?', nonce: 1 } });
-    const input = screen.getByPlaceholderText('Ask Revenact');
+    const input = screen.getByPlaceholderText('Ask Alfred');
     expect(input).toHaveValue('Why are these in At risk?');
     expect(input).toHaveFocus();
     expect(postedBodies(spy)).toHaveLength(0);
@@ -219,7 +219,7 @@ describe('CopilotRail', () => {
   it('shows a 400 as the generic error with Retry, not the budget message', async () => {
     stubCopilot({ statuses: [400] });
     renderRail({ context: { kind: 'surface', context: DASH, label: 'Revenue › Forecast' } });
-    await userEvent.type(screen.getByPlaceholderText('Ask Revenact'), 'Why is at-risk ARR up?{enter}');
+    await userEvent.type(screen.getByPlaceholderText('Ask Alfred'), 'Why is at-risk ARR up?{enter}');
     const alert = await screen.findByRole('alert');
     expect(alert).not.toHaveTextContent("This month's AI budget is used up.");
     expect(screen.getByRole('button', { name: 'Retry' })).toBeInTheDocument();
@@ -234,7 +234,7 @@ describe('CopilotRail', () => {
     for (const [refuse, message] of cases) {
       const { spy } = stubCopilot({ refuse });
       const { unmount } = renderRail({ context: { kind: 'surface', context: page, label: 'Pizza Hut · EMEA' } });
-      await userEvent.type(screen.getByPlaceholderText('Ask Revenact'), 'What changed?{enter}');
+      await userEvent.type(screen.getByPlaceholderText('Ask Alfred'), 'What changed?{enter}');
       expect(await screen.findByRole('alert')).toHaveTextContent(message);
       expect(screen.queryByRole('button', { name: 'Retry' })).not.toBeInTheDocument();
       // The question stays, with its chip.
@@ -252,7 +252,7 @@ describe('CopilotRail', () => {
         <Harness context={null} />
       </MemoryRouter>,
     );
-    await userEvent.type(screen.getByPlaceholderText('Ask Revenact'), 'What is waiting?{enter}');
+    await userEvent.type(screen.getByPlaceholderText('Ask Alfred'), 'What is waiting?{enter}');
     await userEvent.click(screen.getByRole('button', { name: 'Elsewhere' }));
     release();
     await screen.findByText('Answer to: What is waiting?');
@@ -300,8 +300,8 @@ describe('CopilotRail', () => {
     // The centred empty line would contradict this one, so it is suppressed.
     expect(screen.queryByText('Ask about what is in front of you. Answers use your accounts, mail and tickets.')).not.toBeInTheDocument();
     // A screen-reader user typing anyway is told why nothing happens.
-    expect(screen.getByPlaceholderText('Ask Revenact')).toHaveAttribute('aria-describedby', line.id);
-    await userEvent.type(screen.getByPlaceholderText('Ask Revenact'), 'Hello?{enter}');
+    expect(screen.getByPlaceholderText('Ask Alfred')).toHaveAttribute('aria-describedby', line.id);
+    await userEvent.type(screen.getByPlaceholderText('Ask Alfred'), 'Hello?{enter}');
     expect(screen.getByRole('button', { name: 'Send' })).toBeDisabled();
     expect(postedBodies(spy)).toEqual([]);
   });

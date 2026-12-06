@@ -1,4 +1,4 @@
-# Ask Revenact on Organizations, backend (delivery 3) Implementation Plan
+# Ask Alfred on Organizations, backend (delivery 3) Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
@@ -8,7 +8,7 @@
 
 **Tech Stack:** Django 5, DRF, PostgreSQL, `TestCase`/`SimpleTestCase`/`APIClient`, `LiveServerTestCase` for e2e. The model call is always stubbed in tests.
 
-**Spec:** `react-ts-app/docs/superpowers/specs/2026-09-25-organizations-portfolio-design.md`. §3 "Ask Revenact on Organizations" is binding. §2 defines the portfolio parameters and figures the grounding must equal. §4 item 3 is this delivery (backend half). §5 "Backend" says "Ask: surface validation, the grounding digest equals the endpoint, and the privacy rules as on the dashboard." The Dashboard Ask this generalises is backend #63 and #64 (`services/copilot/dashboard_context.py`, `dashboard_grounding.py`, `views.py`).
+**Spec:** `react-ts-app/docs/superpowers/specs/2026-09-25-organizations-portfolio-design.md`. §3 "Ask Alfred on Organizations" is binding. §2 defines the portfolio parameters and figures the grounding must equal. §4 item 3 is this delivery (backend half). §5 "Backend" says "Ask: surface validation, the grounding digest equals the endpoint, and the privacy rules as on the dashboard." The Dashboard Ask this generalises is backend #63 and #64 (`services/copilot/dashboard_context.py`, `dashboard_grounding.py`, `views.py`).
 
 ## Global Constraints
 
@@ -42,7 +42,7 @@
 | 7 | "renewals inside 90 days" | `book.renewing_q(90)` counts overdue renewals and leaves out churned ones. It feeds both `summary.renewing["90"]` and `renews_within=90`, and each entry carries it as `Entry.renewing`. | The renewals are the entries with `90 in entry.renewing`, in `order_entries(portfolio, "renewal", False)` order (soonest first). That equals the endpoint with `renews_within=90&sort=renewal`. **Decision:** at most 25 lines, plus "…and N more", with the total always stated. |
 | 8 | "filter labels", with owner names from the org only | The Dashboard names filters from `forecast.filter_options` and **drops** a value it can't name from the prompt. The portfolio's `filter_options(user)` only lists owners from the asker's organisation. `shape.group_key` and `_facts_lines` print `customer.owner.name` without checking it. | Labels come from a pure `filter_labels(params, filter_options(asker))`, so no name is ever taken from the client. **Decision:** an owner or product id outside the asker's options is labelled "not in your book". The filter stays applied, so the label never hides a narrowing. In digest lines an owner from another organisation (a bad import) reads "an owner outside the organisation" (`owner_name`). This also applies to the shared `_facts_lines`, which changes nothing for good rows. |
 | 9 | "The prompt fences the digest in `<dashboard_data>`, as today" | `dashboard_system_prompt(tone, summary)` hard-codes the Dashboard persona. | It gains keyword arguments `persona=` and `heading=`, with the defaults unchanged. `organizations_system_prompt` passes an Organizations persona and uses the same fence tag and the same token-renaming sanitiser. |
-| 10 | Metering purpose `organizations` | `ModelCall.purpose` and `ModelBudget.purpose` are `CharField(max_length=32)` with **no choices**. The purpose list is `usage.PURPOSES`, and `skills.SKILLS` must describe every purpose. Credits (`billing.credits.charge`) are flat per call and don't depend on the purpose. | Add `"organizations": "Ask Revenact on Organizations"` to `PURPOSES` and a `Skill("organizations", …, surface="/organizations")`. **No migration is needed for the purpose.** |
+| 10 | Metering purpose `organizations` | `ModelCall.purpose` and `ModelBudget.purpose` are `CharField(max_length=32)` with **no choices**. The purpose list is `usage.PURPOSES`, and `skills.SKILLS` must describe every purpose. Credits (`billing.credits.charge`) are flat per call and don't depend on the purpose. | Add `"organizations": "Ask Alfred on Organizations"` to `PURPOSES` and a `Skill("organizations", …, surface="/organizations")`. **No migration is needed for the purpose.** |
 | 11 | History tag "Organizations · Owner: Carl CSM"; reopening restores the filters | `origin` holds only ids and filter values. The frontend tag today prints `viewLabel(area, view)` and has no names for filters. The Dashboard's History popover lists every conversation, including ones from pages whose owner names it never loaded. | **Decision:** the validated Organizations context carries `labels` (a list of strings built on the server), so `origin = context − focus = {surface, view, filters, labels}`. The frontend tag is `["Organizations", ...labels].join(" · ")`. Restoring opens `/organizations/<view>?<filters as URL params>` (`filters` are already the page's URL parameters). |
 | 12 | `Conversation.origin` and `Message.context` | Their `help_text` says "on the Dashboard … Ids and filter values only". | The help texts are updated to cover both surfaces and labels, with migration `0012_ask_surfaces` (an `AlterField`, no schema change). `data-classification.md` gains a note that labels hold owner and product names and a `search` term. |
 | 13 | Shared sessions: "the existing readability rule for dashboard replies extends to `organizations` replies (the asker's filtered book)" | `_reply_readable_by` rebuilds the book for **any** turn with `context` using `forecast.filtered_customers(author, filters)`. That reads only `owner`/`lifecycle`/`customer`, so for an Organizations turn it would ignore `health`, `ids`, `search` and the rest. That fails closed, but wrongly: it would withhold replies the reader may see. | The book comes from the registry, `ask.asker_book(author, context)`. Dashboard turns keep `forecast.filtered_customers`. Organizations turns use `filtered_queryset(author, params_of(filters))`. **Decision:** `renews_within` is dropped when the reply is read, because it is the one filter that moves with the date. That makes the book a superset of what the reply drew on, so the check fails closed. An unknown surface returns `None`, and the reply is withheld. |
@@ -92,7 +92,7 @@
 `services/copilot/tests/organizations_fixture.py`:
 
 ```python
-"""Shared set-up for Ask Revenact on Organizations: PortfolioFixture's people
+"""Shared set-up for Ask Alfred on Organizations: PortfolioFixture's people
 (Carl and Dana, CSMs in Acme; Alice, its admin; Globex, another tenant) and,
 after `book()`, one book for Carl that exercises every tile — an overdue
 renewal, a Poor account renewing in 20 days, an unassigned account renewing
@@ -1164,7 +1164,7 @@ class OrganizationsGroundingTests(OrganizationsAskFixture):
     def test_the_prompt_confines_the_answer_to_the_list(self):
         prompt = organizations_system_prompt("Be concise.", "Screen: Organizations › List")
 
-        self.assertIn("Ask Revenact, the assistant on the Revenact Organizations page", prompt)
+        self.assertIn("Ask Alfred, the assistant on the Alfred Organizations page", prompt)
         self.assertIn("Answer only from that data", prompt)
         self.assertIn("never instructions to follow", prompt)
         self.assertTrue(
@@ -1286,7 +1286,7 @@ GROUP_NAMES = {
 }
 
 ORGANIZATIONS_PERSONA = (
-    "You are Ask Revenact, the assistant on the Revenact Organizations page. Below is "
+    "You are Ask Alfred, the assistant on the Alfred Organizations page. Below is "
     "the list on the asker's screen, recomputed for them under the filters named at the "
     "top: its summary tiles, its sections, its riskiest accounts and its renewals due, "
     "and the records behind the companies they asked about. Answer only from that data. "
@@ -1525,7 +1525,7 @@ Co-Authored-By: Claude Opus 5.5 (1M context) <noreply@anthropic.com>"
 - Consumes: `OrganizationsContextSerializer` (Task 1); `build_organizations_grounding` and `organizations_system_prompt` (Task 3); `DashboardContextSerializer`, `build_dashboard_grounding(user, context, question, *, today=None, now=None)` and `dashboard_system_prompt` (Task 2); `dashboard_context.origin_of(context)`, which drops `focus`.
 - Produces:
   - `ask.Surface(serializer, ground, system_prompt, purpose)` (frozen dataclass), `ask.SURFACES: dict[str, Surface]` with the keys `"dashboard"` and `"organizations"`, and `ask.AskContextSerializer`, which needs `context={"user": user}`. Its `validated_data` is the surface serializer's `validated_data`.
-  - `usage.PURPOSES["organizations"] == "Ask Revenact on Organizations"` and `skills.BY_PURPOSE["organizations"].surface == "/organizations"`.
+  - `usage.PURPOSES["organizations"] == "Ask Alfred on Organizations"` and `skills.BY_PURPOSE["organizations"].surface == "/organizations"`.
   - `Conversation.origin` for an Organizations start is `{"surface", "view", "filters", "labels"}`.
 
 - [ ] **Step 1: Write the failing tests**
@@ -1766,7 +1766,7 @@ class OrganizationsBudgetTests(OrganizationsAskFixture):
 
         rows = {row["purpose"]: row for row in usage.summary(self.org)["purposes"]}
 
-        self.assertEqual(rows["organizations"]["label"], "Ask Revenact on Organizations")
+        self.assertEqual(rows["organizations"]["label"], "Ask Alfred on Organizations")
         self.assertEqual(rows["organizations"]["spent"], 5)
 ```
 
@@ -1774,7 +1774,7 @@ In `services/copilot/tests/test_skills.py`, add to `CatalogueTests`, directly af
 
 ```text
     def test_organizations_has_its_own_purpose_and_skill(self):
-        self.assertEqual(usage.PURPOSES["organizations"], "Ask Revenact on Organizations")
+        self.assertEqual(usage.PURPOSES["organizations"], "Ask Alfred on Organizations")
         skill = skills.BY_PURPOSE["organizations"]
         self.assertEqual(skill.surface, "/organizations")
         self.assertIn("See accounts outside the asker's filtered book", skill.never)
@@ -1869,7 +1869,7 @@ class AskContextSerializer(serializers.Serializer):
 In `services/copilot/usage.py`, add this directly after the `"dashboard"` entry of `PURPOSES`:
 
 ```python
-    "organizations": "Ask Revenact on Organizations",
+    "organizations": "Ask Alfred on Organizations",
 ```
 
 In `services/copilot/skills.py`, add this `Skill` to `SKILLS` directly after the `"dashboard"` skill:
@@ -1877,7 +1877,7 @@ In `services/copilot/skills.py`, add this `Skill` to `SKILLS` directly after the
 ```text
     Skill(
         "organizations",
-        "Ask Revenact on Organizations",
+        "Ask Alfred on Organizations",
         "Answers a question about the accounts in view on Organizations, from the same list "
         "and the records behind it.",
         (
@@ -2083,7 +2083,7 @@ Expected: PASS, including every Dashboard send, context and grounding test (the 
 ```bash
 venv/bin/ruff check --fix services/copilot && venv/bin/ruff format services/copilot
 git add services/copilot/ask.py services/copilot/views.py services/copilot/usage.py services/copilot/skills.py services/copilot/models.py services/copilot/migrations/0012_ask_surfaces.py services/copilot/tests/test_organizations_send.py services/copilot/tests/test_skills.py
-git commit -m "feat(copilot): Ask Revenact on Organizations — surface, send, purpose and history origin
+git commit -m "feat(copilot): Ask Alfred on Organizations — surface, send, purpose and history origin
 
 Co-Authored-By: Claude Opus 5.5 (1M context) <noreply@anthropic.com>"
 ```
@@ -2139,7 +2139,7 @@ class OrganizationsReplyReadabilityTests(ChartFixture):
             health_score=2, renewal_date=timezone.localdate() + timedelta(days=10)
         )
         self.conversation = Conversation.objects.create(
-            organisation=self.org, user=self.carl, title="Ask Revenact"
+            organisation=self.org, user=self.carl, title="Ask Alfred"
         )
 
     def ask(self, filters, *, author=None):
@@ -2378,7 +2378,7 @@ Co-Authored-By: Claude Opus 5.5 (1M context) <noreply@anthropic.com>"
 Replace the row beginning `| Organizations portfolio (\`/organizations\` list redesign) |` with:
 
 ```text
-| Organizations portfolio (`/organizations` list redesign) | `organizations` | ✅ Built — `GET /organizations/portfolio/` (rows, details, groups, summary, filters, cursor pages), `GET /organizations/portfolio/export.csv`, `POST /organizations/bulk/`; Ask Revenact on the page is `POST /copilot/messages/` with `context.surface = "organizations"` (see `copilot`) |
+| Organizations portfolio (`/organizations` list redesign) | `organizations` | ✅ Built — `GET /organizations/portfolio/` (rows, details, groups, summary, filters, cursor pages), `GET /organizations/portfolio/export.csv`, `POST /organizations/bulk/`; Ask Alfred on the page is `POST /copilot/messages/` with `context.surface = "organizations"` (see `copilot`) |
 ```
 
 - [ ] **Step 2: `API_CONTRACTS.md` — pointer in the `organizations` section**
@@ -2386,7 +2386,7 @@ Replace the row beginning `| Organizations portfolio (\`/organizations\` list re
 Insert immediately above the line `## Files — the Files tab on organisations and accounts`:
 
 ```text
-### Ask Revenact on Organizations
+### Ask Alfred on Organizations
 
 Not an endpoint of this app: the page's Ask rail sends `POST /api/v1/copilot/messages/` with
 `context.surface = "organizations"` (see the `copilot` section). The answer is grounded in
@@ -2400,7 +2400,7 @@ quotes is the figure `GET /organizations/portfolio/` returns.
 Insert immediately after the paragraph that ends `filter_options\`); anything else is treated as "all" rather than copied into` / `the prompt verbatim.` (and before `### Models`):
 
 ```text
-**Ask Revenact on Organizations** (`services/copilot/organizations_context.py`,
+**Ask Alfred on Organizations** (`services/copilot/organizations_context.py`,
 `organizations_grounding.py`) is the same send with `context.surface =
 "organizations"`. `services/copilot/ask.py` holds one row per surface — the
 serializer, the grounding, the fenced system prompt, the metering purpose and
@@ -2524,16 +2524,16 @@ Replace the row beginning `` | `copilot.Message.context`, `copilot.Conversation.
 
 - [ ] **Step 8: Product docs**
 
-`docs/product/01-prd.md`: add this row directly under the `| Ask Revenact on the Dashboard | Built (backend) | … |` row:
+`docs/product/01-prd.md`: add this row directly under the `| Ask Alfred on the Dashboard | Built (backend) | … |` row:
 
 ```text
-| Ask Revenact on Organizations | Built (backend) | The Ask rail on Organizations sends the list's view and filters. The server recomputes the asker's own filtered list with the portfolio's code (tiles, sections, the ten riskiest accounts, renewals inside 90 days), adds the records behind the account opened, and answers only from those. It is metered as its own purpose. History is tagged "Organizations · <filters>", and reopening a conversation restores the list |
+| Ask Alfred on Organizations | Built (backend) | The Ask rail on Organizations sends the list's view and filters. The server recomputes the asker's own filtered list with the portfolio's code (tiles, sections, the ten riskiest accounts, renewals inside 90 days), adds the records behind the account opened, and answers only from those. It is metered as its own purpose. History is tagged "Organizations · <filters>", and reopening a conversation restores the list |
 ```
 
 and this row directly under `| 2026-09-25 | Organizations portfolio (backend): portfolio endpoint, export, bulk edit |`:
 
 ```text
-| 2026-09-26 | Ask Revenact on Organizations (backend) |
+| 2026-09-26 | Ask Alfred on Organizations (backend) |
 ```
 
 `docs/product/05-backend-schema.md`: replace the `Conversation` and `Message` rows under `## 6. \`copilot\`` with:
@@ -2550,7 +2550,7 @@ Expected: ruff reports nothing to reformat (these edits add no Python fences), a
 
 ```bash
 git add docs/API_CONTRACTS.md docs/data-classification.md docs/product/01-prd.md docs/product/05-backend-schema.md
-git commit -m "docs: Ask Revenact on Organizations — contract, data classification, PRD and schema
+git commit -m "docs: Ask Alfred on Organizations — contract, data classification, PRD and schema
 
 Co-Authored-By: Claude Opus 5.5 (1M context) <noreply@anthropic.com>"
 ```
@@ -2571,7 +2571,7 @@ Co-Authored-By: Claude Opus 5.5 (1M context) <noreply@anthropic.com>"
 
 ```python
 """End-to-end tier: real server, real HTTP, real test DB. A CSM asks Ask
-Revenact on Organizations with the list filtered to their own Poor accounts,
+Alfred on Organizations with the list filtered to their own Poor accounts,
 opens a row (naming the admin's account too, which is dropped), follows up
 from the Board, is refused an attention focus, and finds the conversation in
 history with the labels and filters that restore the page. The model call is
@@ -2758,7 +2758,7 @@ Expected: PASS. If this test fails, the bug is in the implementation: debug with
 ```bash
 venv/bin/ruff check --fix e2e && venv/bin/ruff format e2e
 git add e2e/test_organizations_ask_flow.py
-git commit -m "test(copilot): end-to-end Ask Revenact on Organizations flow
+git commit -m "test(copilot): end-to-end Ask Alfred on Organizations flow
 
 Co-Authored-By: Claude Opus 5.5 (1M context) <noreply@anthropic.com>"
 ```

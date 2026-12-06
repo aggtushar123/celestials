@@ -36,6 +36,11 @@ export interface CustomerHealthApiRow {
     health_category: 'good' | 'average' | 'poor';
     csm_pulse_score: number | null;
     ai_pulse_value: number | null;
+    /** The scorecard version that produced this row's score. Optional and
+     *  nullable: an older backend omits it, and a row recorded before
+     *  scorecards were configurable has none (it is never backfilled —
+     *  nobody knows which scorecard scored last March). */
+    rubric_version?: number | null;
   }[];
 }
 
@@ -78,6 +83,10 @@ function toHistory(rows: CustomerHealthApiRow['history']): HealthHistoryEntry[] 
   return rows.map((entry) => ({
     month: toDisplayDate(entry.captured_on),
     status: STATUS_BY_CATEGORY[entry.health_category],
+    // `?? null` rather than left undefined: the marker logic asks one
+    // question of every month, and "absent" and "none" mean the same thing
+    // to it — no scorecard to compare against.
+    rubricVersion: entry.rubric_version ?? null,
   }));
 }
 

@@ -10,7 +10,7 @@ export interface SlackChannelRow {
   /** Without "#". */
   name: string;
   included: boolean;
-  /** The Revenact bot is in it. */
+  /** The Alfred bot is in it. */
   member: boolean;
   /** Slack Connect: people outside the company are in it. */
   shared: boolean;
@@ -53,13 +53,13 @@ export const CHANNELS = {
   FIND: 'Find a channel',
   FIND_PLACEHOLDER: 'Find a channel',
   NONE_FOUND: 'No channel has that name.',
-  CANT_JOIN: "Slack hasn't let Revenact join channels yet. Approve the app again so it can; until then it reads only the channels it is already in.",
+  CANT_JOIN: "Slack hasn't let Alfred join channels yet. Approve the app again so it can; until then it reads only the channels it is already in.",
   APPROVE: 'Approve again',
   CUSTOMER: 'Customer',
   DONE: 'Done',
   BUSY: 'Still saving this channel. Try again in a moment.',
   SAVE_FAILED: "Couldn't change the channel. Try again.",
-  EVENTS_OFF: 'Events: not set up. Revenact checks one channel at each sync until they are.',
+  EVENTS_OFF: 'Events: not set up. Alfred checks one channel at each sync until they are.',
   summary: (synced: number, total: number) => `Syncs ${synced} of ${total} public ${total === 1 ? 'channel' : 'channels'}. New ones are added on their own.`,
   syncLabel: (name: string) => `Sync #${name}`,
   customerLabel: (name: string) => `Choose the customer of #${name}`,
@@ -74,7 +74,7 @@ export function channelMeta(row: SlackChannelRow, canJoin: boolean): string[] {
   const parts: string[] = [];
   if (row.shared) parts.push('Shared with another company');
   if (!row.included) parts.push('Not synced');
-  else if (!row.member) parts.push(row.join_error === 'removed' ? 'Someone removed Revenact from it' : row.join_error ? "Slack wouldn't let Revenact join it" : canJoin ? 'Joins on the next sync' : "Revenact isn't in it");
+  else if (!row.member) parts.push(row.join_error === 'removed' ? 'Someone removed Alfred from it' : row.join_error ? "Slack wouldn't let Alfred join it" : canJoin ? 'Joins on the next sync' : "Alfred isn't in it");
   if (row.included && row.shared) parts.push('Replies there never carry Jira links');
   parts.push(row.conversations === 0 ? 'No conversations yet' : `${row.conversations} ${row.conversations === 1 ? 'conversation' : 'conversations'}`);
   parts.push(row.record ? `Files under ${row.record.name}` : 'Files under the customer each message names');

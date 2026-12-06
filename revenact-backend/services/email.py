@@ -28,10 +28,10 @@ def send_password_reset_email(user):
     reset_link = f"{settings.FRONTEND_URL}/reset-password?uid={uid}&token={token}"
 
     send_mail(
-        subject="Reset your Revenact password",
+        subject="Reset your Alfred password",
         message=(
             f"Hi {user.name},\n\n"
-            "Someone requested a password reset for your Revenact account. "
+            "Someone requested a password reset for your Alfred account. "
             "If this was you, click the link below to choose a new one "
             "(it expires in 1 hour):\n\n"
             f"{reset_link}\n\n"
@@ -122,10 +122,10 @@ def send_invitation_email(invitation):
     inviter = invitation.invited_by.name if invitation.invited_by else "An administrator"
     organisation = invitation.organisation.name
     send_mail(
-        subject=f"You have been invited to {organisation} on Revenact",
+        subject=f"You have been invited to {organisation} on Alfred",
         message=(
             f"Hi,\n\n"
-            f"{inviter} has invited you to join {organisation} on Revenact "
+            f"{inviter} has invited you to join {organisation} on Alfred "
             f"as {invitation.role.name}.\n\n"
             f"Sign in with this address ({invitation.email}) using Google or Microsoft "
             f"and you will be taken straight in:\n\n"

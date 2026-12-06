@@ -101,15 +101,34 @@ class MailTool:
         return None if found is None else Mailed(**asdict(found))
 
     def send_draft(self, connection, *, draft, actor):
-        """Send `actor`'s own Gmail draft through the draft send path (guided
-        agent: `mail.send_draft`). Its claim keeps a draft from going twice:
+        """Send `actor`'s own draft (guided agent: `mail.send_draft`): a Gmail
+        draft through the draft send path, an Outlook one (it lives in Alfred)
+        through Microsoft's send. Its claim keeps a draft from going twice:
         an unanswered send leaves it `sending` for its owner to check."""
         from types import SimpleNamespace
 
         from rest_framework.response import Response
 
-        from services.mail import draft_send
+        from services.mail import agent_send, draft_send, local_send
         from services.mail import drafts as mail_drafts
+
+        if not connection.is_google:
+            try:
+                email, message_id, provider_id = local_send.send(
+                    actor, mail_drafts.readable(actor, draft.pk), connection
+                )
+            except agent_send.Unconfirmed as exc:
+                raise Unconfirmed(exc.sentence) from None
+            except agent_send.Refused as exc:
+                raise Refused(exc.sentence) from None
+            return Mailed(
+                email_id=email.pk if email is not None else None,
+                message_id=message_id,
+                provider_id=provider_id,
+                threaded=False,
+                address=connection.address,
+                provider=connection.provider,
+            )
 
         # What the send path reads of a request: who sends, and no headers.
         request = SimpleNamespace(user=actor, META={})
@@ -128,6 +147,27 @@ class MailTool:
             email_id=email.pk if email is not None else None,
             message_id=sent.row.pk,
             provider_id=sent.row.provider_message_id,
+            threaded=False,
+            address=connection.address,
+            provider=connection.provider,
+        )
+
+    def settle_unconfirmed(self, connection, *, draft, actor):
+        """An Outlook draft left sending: Mailed when Sent mail holds it (by
+        its key), else None with the draft open again for a fresh send."""
+        from services.mail import agent_send, local_send
+
+        try:
+            found = local_send.settle_unconfirmed(actor, draft, connection)
+        except agent_send.Refused as exc:
+            raise Refused(exc.sentence) from None
+        if found is None:
+            return None
+        email, message_id, provider_id = found
+        return Mailed(
+            email_id=email.pk if email is not None else None,
+            message_id=message_id,
+            provider_id=provider_id,
             threaded=False,
             address=connection.address,
             provider=connection.provider,
@@ -204,6 +244,23 @@ class SlackTool:
         except ProviderError as exc:
             raise Refused(sentences.slack(exc, channel_name)) from None
         return Posted(ts=ts, url=message_url(channel, ts, thread_ts), channel=channel)
+
+    def who(self, connector, email):
+        """CH-10: the Slack user id of the person with `email` in the
+        connection's Slack workspace, asked through its bot; "" when Slack
+        knows nobody by it or can't say."""
+        from django.conf import settings
+
+        from services.connectors.providers.slack import SlackProvider
+
+        try:
+            return SlackProvider().user_by_email(
+                connector.get_credentials(),
+                email,
+                timeout=settings.AGENT_TOOL_TIMEOUT_SECONDS,
+            )
+        except (ProviderError, NoAnswer):
+            return ""
 
     def find(self, connector, *, channel, channel_name, key, thread_ts, since):
         from services.connectors.providers.slack import SlackProvider, message_url
@@ -362,10 +419,21 @@ class JiraTool:
         except ProviderError as exc:
             raise Refused(sentences.jira(exc, project=project, person=s.person)) from None
 
+    def creatable_projects(self, connector, *, keys="", seat=None):
+        """The seat's projects it may create issues in (Jira's `action=create`,
+        its first page), `keys` one exact key: `[{id, name, detail}]`. Raises
+        ListFailed."""
+        s = self._seat(connector, seat)
+        try:
+            rows, _more = self._jira().projects(s.config, s.creds, keys=keys, action="create")
+        except ProviderError as exc:
+            raise ListFailed(*sentences.list_failure(exc, person=s.person)) from None
+        return rows
+
     def can_create_projects(self, connector, *, seat=None):
         """Whether the seat may create a Jira project: a person's link needs
-        the project scope; the account needs Jira's Administer. True when
-        Jira can't say (its refusal then answers the create)."""
+        the project scope; the account needs Jira's Administer. None when
+        Jira can't say (offered; its refusal then answers the create)."""
         from .jira_projects import link_scoped
 
         s = self._seat(connector, seat)
@@ -374,7 +442,7 @@ class JiraTool:
         try:
             return self._jira().can_administer(s.config, s.creds)
         except ProviderError:
-            return True
+            return None
 
     def key_free(self, connector, *, key, seat=None):
         """Whether `key` is free for a new project; True when Jira can't say."""
@@ -394,6 +462,10 @@ class JiraTool:
         jira = self._jira()
         try:
             lead = str(jira.myself(s.config, s.creds).get("accountId") or "")
+        except ProviderError as exc:
+            # Nothing was asked of Jira yet: a plain refusal, never "unconfirmed".
+            raise Refused(sentences.jira(exc, project=key, person=s.person)) from None
+        try:
             return jira.create_project(s.config, s.creds, key=key, name=name, lead=lead)
         except NoAnswer:
             raise Unconfirmed(sentences.JIRA_PROJECT_UNCONFIRMED) from None

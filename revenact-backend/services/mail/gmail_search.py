@@ -3,7 +3,7 @@
 The person's own query runs live in their Gmail (messages.list, spam and
 trash left out, chats excluded), MAIL_GMAIL_SEARCH_PAGE_SIZE a page with one
 format=metadata read each: about 105 of Gmail's 250 quota units a second.
-Nothing is stored: a result Revenact already holds names its stored copy.
+Nothing is stored: a result Alfred already holds names its stored copy.
 Opening a result stores only that message, filed as the sync files it
 (older than 30 days: classified by the nightly pass). A read-only Google
 mailbox may search. The stored pause is read (the minute sweep keeps it,

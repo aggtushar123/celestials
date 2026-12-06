@@ -3,7 +3,7 @@
 OKF (github.com/GoogleCloudPlatform/open-knowledge-format) is markdown with
 YAML frontmatter in a directory tree: readable by people, loadable by an
 agent, diffable in git, and served by anything that reads files. This
-writes one bundle per workspace from what Revenact already holds:
+writes one bundle per workspace from what Alfred already holds:
 
 - `metrics/<key>.md` (type Metric): every headline number in the metric
   layer (services/metrics/registry.py) with its definition, unit, which way
@@ -162,7 +162,7 @@ class Bundle:
         self.files["log.md"] = (
             "# Bundle Update Log\n\n"
             f"## {self.now.date().isoformat()}\n"
-            f"* **Creation**: Exported from Revenact for {self.organisation.name} "
+            f"* **Creation**: Exported from Alfred for {self.organisation.name} "
             f"({len(metrics)} metrics, {len(customers)} customers).\n"
         )
         return {path: _relative_links(path, text) for path, text in self.files.items()}
@@ -226,7 +226,7 @@ class Bundle:
             front = {
                 "type": "Attested Computation",
                 "title": f"{metric.label} computation",
-                "description": f"The sanctioned way Revenact computes {metric.label}.",
+                "description": f"The sanctioned way Alfred computes {metric.label}.",
                 "tags": [f"source:{metric.source}"],
                 "status": "stable",
                 "runtime": "python",
@@ -241,7 +241,7 @@ class Bundle:
                     {
                         "id": "registry",
                         "resource": f"revenact:services/metrics/registry.py#{metric.key}",
-                        "title": "Revenact metric registry",
+                        "title": "Alfred metric registry",
                     },
                     {
                         "id": "rollup",
@@ -268,7 +268,7 @@ A rollup that reports nothing is unmeasured, not zero.
 
 Used by [{metric.label}](/metrics/{metric.key}.md).
 
-[^registry]: Revenact metric registry
+[^registry]: Alfred metric registry
 [^rollup]: The {metric.source} rollup the dashboards draw
 """,
             )
@@ -435,14 +435,14 @@ Used by [{metric.label}](/metrics/{metric.key}.md).
         self.files["references/executors/revenact-metrics.md"] = concept(
             {
                 "type": "Reference",
-                "title": "Running a Revenact metric computation",
+                "title": "Running an Alfred metric computation",
                 "description": "How a consumer obtains a metric's value and its receipt.",
                 "generated": stamp,
             },
             """
 # Run
 
-Ask Revenact for the metric: `GET /api/v1/metrics/` (the current figures) or
+Ask Alfred for the metric: `GET /api/v1/metrics/` (the current figures) or
 `GET /api/v1/metrics/<key>/history/` (each month-end figure), authenticated as
 someone who may see the whole organisation.
 
@@ -524,7 +524,7 @@ def build_bundle(organisation, user, now=None) -> dict[str, str]:
 def bundle_zip(organisation, user, now=None) -> tuple[str, bytes]:
     """(filename, zip bytes): the bundle under one top-level directory."""
     files = build_bundle(organisation, user, now)
-    root = f"revenact-{slug(organisation.name)}-okf"
+    root = f"alfred-{slug(organisation.name)}-okf"
     buffer = io.BytesIO()
     with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
         for path, text in sorted(files.items()):

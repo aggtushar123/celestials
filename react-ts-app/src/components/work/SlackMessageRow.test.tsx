@@ -5,7 +5,7 @@ import type { SlackMessageFeedItem } from '../../features/work/workTypes';
 import { renderPage } from '../../pages/work/testPages';
 import { FeedRow, type FeedRowProps } from './FeedRow';
 
-// Unit + integration tier: a Slack message the person sent to Revenact
+// Unit + integration tier: a Slack message the person sent to Alfred
 // (connections spec 2026-10-16 §3) shows its summary, sender, message,
 // suggested step and a link back to Slack, and Dismiss removes it.
 

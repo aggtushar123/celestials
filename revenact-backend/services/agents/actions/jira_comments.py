@@ -110,7 +110,7 @@ def apply(action, actor, **_):
         )
         if found is not None:
             return _done(found, attempt)
-    body = adf(payload["body"], f"Posted by {actor.name} from Revenact · {marker(action)}.")
+    body = adf(payload["body"], f"Posted by {actor.name} from Alfred · {marker(action)}.")
     try:
         made = tool.comment(connector, issue=issue, body=body, seat=seat)
     except tools.Unconfirmed as exc:

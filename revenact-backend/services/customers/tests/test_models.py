@@ -5,7 +5,7 @@ from decimal import Decimal
 
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import IntegrityError, transaction
-from django.test import TestCase
+from django.test import SimpleTestCase, TestCase
 
 from services.accounts.models import Organisation
 from services.connectors.models import Connector
@@ -27,6 +27,7 @@ from services.customers.models import (
     Ticket,
     capture_health_snapshot,
     csat_band,
+    health_category_for,
 )
 from services.customers.tests.canvas_fixtures import CanvasFixture
 from services.segments.tests.fixtures import person
@@ -60,6 +61,82 @@ class HealthCategoryTests(TestCase):
     def test_score_below_4_is_poor(self):
         self.assertEqual(self._customer(0.0).health_category, Customer.HealthCategory.POOR)
         self.assertEqual(self._customer(3.9).health_category, Customer.HealthCategory.POOR)
+
+
+class ConfiguredBandTests(SimpleTestCase):
+    """The cutoffs a rubric version carries (HR-6).
+
+    Moving where Good starts changes what every score in the book is *called*
+    without moving a single score, which is why a tenant configures it and why
+    each published version keeps its own copy. The class above pins the
+    defaults; this one pins what happens when they are supplied.
+    """
+
+    def category(self, score, **cutoffs):
+        return health_category_for(Decimal(str(score)), **cutoffs)
+
+    def test_exactly_good_min_is_good(self):
+        # Inclusive lower bound, same as the default pair's 7.0.
+        self.assertEqual(
+            self.category("8.0", good_min=8, average_min=5), Customer.HealthCategory.GOOD
+        )
+
+    def test_just_below_good_min_is_average(self):
+        self.assertEqual(
+            self.category("7.9", good_min=8, average_min=5), Customer.HealthCategory.AVERAGE
+        )
+
+    def test_exactly_average_min_is_average(self):
+        self.assertEqual(
+            self.category("5.0", good_min=8, average_min=5), Customer.HealthCategory.AVERAGE
+        )
+
+    def test_just_below_average_min_is_poor(self):
+        self.assertEqual(
+            self.category("4.9", good_min=8, average_min=5), Customer.HealthCategory.POOR
+        )
+
+    def test_a_demanding_tenant_can_make_good_rare(self):
+        self.assertEqual(
+            self.category("9.4", good_min=Decimal("9.5"), average_min=Decimal("8.0")),
+            Customer.HealthCategory.AVERAGE,
+        )
+
+    def test_a_forgiving_tenant_can_make_poor_rare(self):
+        self.assertEqual(
+            self.category("1.5", good_min=Decimal("3.0"), average_min=Decimal("1.0")),
+            Customer.HealthCategory.AVERAGE,
+        )
+
+    def test_a_narrow_average_band_still_has_three_outcomes(self):
+        cutoffs = {"good_min": Decimal("5.1"), "average_min": Decimal("5.0")}
+        self.assertEqual(self.category("5.1", **cutoffs), Customer.HealthCategory.GOOD)
+        self.assertEqual(self.category("5.0", **cutoffs), Customer.HealthCategory.AVERAGE)
+        self.assertEqual(self.category("4.9", **cutoffs), Customer.HealthCategory.POOR)
+
+    def test_omitting_them_is_the_seeded_default(self):
+        for score, expected in (
+            ("7.0", Customer.HealthCategory.GOOD),
+            ("6.9", Customer.HealthCategory.AVERAGE),
+            ("4.0", Customer.HealthCategory.AVERAGE),
+            ("3.9", Customer.HealthCategory.POOR),
+        ):
+            with self.subTest(score=score):
+                self.assertEqual(self.category(score), expected)
+
+    def test_the_seed_default_is_still_seven_and_four(self):
+        # HEALTH_THRESHOLDS is now only what a new tenant's first rubric is
+        # created with, not a constant the product believes in. If it changes,
+        # the class above and this one both need to say so deliberately.
+        self.assertEqual(
+            Customer.HEALTH_THRESHOLDS,
+            ((7, Customer.HealthCategory.GOOD), (4, Customer.HealthCategory.AVERAGE)),
+        )
+
+    def test_a_string_score_is_coerced_not_compared_as_text(self):
+        self.assertEqual(
+            health_category_for("2.5", good_min=7, average_min=4), Customer.HealthCategory.POOR
+        )
 
 
 class CustomerCurrencyTests(TestCase):
@@ -810,7 +887,7 @@ class TicketConnectorTests(TestCase):
         )
 
     def test_a_ticket_with_no_connector_is_valid(self):
-        """Null means raised in Revenact itself — a real case, not
+        """Null means raised in Alfred itself — a real case, not
         missing data."""
         ticket = self._ticket()
         ticket.full_clean()

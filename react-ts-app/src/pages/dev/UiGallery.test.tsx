@@ -8,7 +8,7 @@ import { store } from '../../store';
 import { resetViewport, setViewport } from '../../test/viewport';
 import { UiGallery } from './UiGallery';
 
-const SECTIONS = ['Type and figures', 'Buttons', 'Card', 'Lists', 'Table', 'Tiles', 'Badges', 'Controls', 'Toolbar', 'States', 'Settings frame'];
+const SECTIONS = ['Type and figures', 'Buttons', 'Card', 'Lists', 'Table', 'Tiles', 'Badges', 'Controls', 'Overlays', 'Toolbar', 'States', 'Settings frame'];
 
 describe('the /__ui gallery (UI foundations spec §1, §9.3)', () => {
   afterEach(() => {

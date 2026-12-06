@@ -16,7 +16,7 @@ describe('the Ask sheet on a phone', () => {
     stubCopilot();
     localStorage.setItem(ASK_PREFERENCE_KEY, 'open');
     renderDashboard('/dashboard/overview', () => <Where />, 375);
-    expect(screen.queryByRole('complementary', { name: 'Ask Revenact' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('complementary', { name: 'Ask Alfred' })).not.toBeInTheDocument();
     expect(sparkles()).toHaveAccessibleName('Show Copilot');
     expect(sparkles()).toHaveAttribute('aria-pressed', 'false');
   });
@@ -26,17 +26,17 @@ describe('the Ask sheet on a phone', () => {
     renderDashboard('/dashboard/overview', () => <Where />, 375);
     const button = sparkles();
     await userEvent.click(button);
-    const sheet = await screen.findByRole('dialog', { name: 'Ask Revenact' });
+    const sheet = await screen.findByRole('dialog', { name: 'Ask Alfred' });
     expect(sheet).toHaveAttribute('aria-modal', 'true');
-    await waitFor(() => expect(screen.getByPlaceholderText('Ask Revenact')).toHaveFocus());
+    await waitFor(() => expect(screen.getByPlaceholderText('Ask Alfred')).toHaveFocus());
 
     await userEvent.keyboard('{Escape}');
-    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Ask Revenact' })).not.toBeInTheDocument());
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Ask Alfred' })).not.toBeInTheDocument());
     expect(sparkles()).toHaveFocus();
 
     await userEvent.click(sparkles());
-    await userEvent.click(await screen.findByRole('button', { name: 'Close Ask Revenact' }));
-    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Ask Revenact' })).not.toBeInTheDocument());
+    await userEvent.click(await screen.findByRole('button', { name: 'Close Ask Alfred' }));
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Ask Alfred' })).not.toBeInTheDocument());
     expect(sparkles()).toHaveFocus();
     // The sheet is a visit, not a saved choice.
     expect(localStorage.getItem(ASK_PREFERENCE_KEY)).toBeNull();
@@ -46,8 +46,8 @@ describe('the Ask sheet on a phone', () => {
     stubCopilot();
     renderDashboard('/dashboard/overview', () => <Where />, 375);
     await userEvent.click(sparkles());
-    const sheet = await screen.findByRole('dialog', { name: 'Ask Revenact' });
-    within(sheet).getByRole('button', { name: 'Close Ask Revenact' }).focus();
+    const sheet = await screen.findByRole('dialog', { name: 'Ask Alfred' });
+    within(sheet).getByRole('button', { name: 'Close Ask Alfred' }).focus();
     await userEvent.tab({ shift: true });
     expect(sheet).toContainElement(document.activeElement as HTMLElement);
   });

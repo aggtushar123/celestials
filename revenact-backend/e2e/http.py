@@ -34,6 +34,10 @@ def http_patch(url, payload, token=None):
     return http_request("PATCH", url, payload, token)
 
 
+def http_put(url, payload, token=None):
+    return http_request("PUT", url, payload, token)
+
+
 def http_delete(url, token=None):
     return http_request("DELETE", url, token=token)
 

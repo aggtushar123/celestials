@@ -5,7 +5,7 @@ import { resetViewport } from '../../../test/viewport';
 import { renderContactsPage } from '../testPage';
 import { stubContactsAsk } from './testContactsAsk';
 
-const log = () => screen.getByRole('log', { name: 'Ask Revenact messages' });
+const log = () => screen.getByRole('log', { name: 'Ask Alfred messages' });
 
 const ON_LUKAS = {
   id: 9,

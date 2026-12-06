@@ -1,11 +1,14 @@
 from django.urls import path
 
-from . import views
+from . import demo_login, views
 
 urlpatterns = [
     path("signup/", views.SignupView.as_view(), name="signup"),
     path("login/", views.LoginView.as_view(), name="login"),
     path("login/mfa/", views.MfaLoginView.as_view(), name="login-mfa"),
+    # One-click seats for a prototype link; 404 unless DEMO_LOGIN_EMAILS is set.
+    path("demo-accounts/", demo_login.DemoAccountsView.as_view(), name="demo-accounts"),
+    path("demo-login/", demo_login.DemoLoginView.as_view(), name="demo-login"),
     path("me/mfa/setup/", views.MfaSetupView.as_view(), name="mfa-setup"),
     path("me/mfa/confirm/", views.MfaConfirmView.as_view(), name="mfa-confirm"),
     path("me/mfa/disable/", views.MfaDisableView.as_view(), name="mfa-disable"),

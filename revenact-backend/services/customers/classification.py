@@ -42,7 +42,7 @@ logger = logging.getLogger(__name__)
 BATCH_SIZE = 20
 
 #: Output budget per record, plus a fixed allowance for the array itself.
-#: One answer object is five short keys and five short values — under 60
+#: One answer object is six short keys and six short values — under 70
 #: tokens even pretty-printed — so 120 is twice what any record needs. The
 #: number to get wrong upward: an unused token costs nothing, and a budget one
 #: record too small cuts the array off mid-object and loses the whole batch.
@@ -86,10 +86,15 @@ under the category you chose.
 - "sentiment": positive, neutral or negative — how the customer sounds, not \
 whether the news is good for us. A calm bug report is neutral; an apology for \
 a late reply is not negative.
+- "risk": "cancellation_intent" when the customer says they are cancelling, \
+not renewing, or evaluating alternatives; "champion_left" when our main \
+contact says they are leaving the company or handing the relationship to \
+someone else; otherwise "none". Only what is stated outright: an unhappy \
+customer who says neither is "none".
 
 Answer with a JSON array and nothing else. One object per interaction, each \
-with keys "ref", "area", "category", "subcategory", "sentiment", written on a \
-single line with no indentation. Echo "ref" back exactly as given.
+with keys "ref", "area", "category", "subcategory", "sentiment", "risk", \
+written on a single line with no indentation. Echo "ref" back exactly as given.
 
 Use only the values listed below, exactly as spelled. If an interaction is too \
 thin to place, omit it from the array rather than guessing — a missing tag is \
@@ -166,7 +171,7 @@ def _lookup(choices_class, raw):
 
 
 def _coerce(item):
-    """One raw answer object → `{area, category, subcategory, sentiment}`, or
+    """One raw answer object → `{area, category, subcategory, sentiment, risk}`, or
     None when there's nothing usable in it.
 
     Three repairs, each for a thing models actually do:
@@ -203,6 +208,8 @@ def _coerce(item):
         "sentiment": (
             _lookup(taxonomy.Sentiment, item.get("sentiment")) or taxonomy.Sentiment.NEUTRAL.value
         ),
+        # "none", a missing key and anything unrecognised all read as no risk.
+        "ai_risk": _lookup(taxonomy.AIRisk, item.get("risk")) or "",
     }
 
 
@@ -326,8 +333,11 @@ def clear_classification(record):
     record.ai_area = ""
     record.ai_category = ""
     record.ai_subcategory = ""
+    record.ai_risk = ""
     record.ai_classified_at = timezone.now()
-    record.save(update_fields=["ai_area", "ai_category", "ai_subcategory", "ai_classified_at"])
+    record.save(
+        update_fields=["ai_area", "ai_category", "ai_subcategory", "ai_risk", "ai_classified_at"]
+    )
 
 
 #: Sent once a record has been tagged, so anything that waits on the meaning
@@ -364,6 +374,7 @@ def mark_not_analysable(call):
     call.ai_area = ""
     call.ai_category = ""
     call.ai_subcategory = ""
+    call.ai_risk = ""
     call.sentiment = call.Sentiment.NEUTRAL
     call.not_analysable = True
     call.ai_classified_at = timezone.now()
@@ -372,6 +383,7 @@ def mark_not_analysable(call):
             "ai_area",
             "ai_category",
             "ai_subcategory",
+            "ai_risk",
             "sentiment",
             "not_analysable",
             "ai_classified_at",

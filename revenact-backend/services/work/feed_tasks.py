@@ -31,9 +31,9 @@ PRIORITY_RANK = Case(
 FROM_SOURCE = {
     Task.Source.AGENT: {"type": "agent", "label": "AI agent"},
     Task.Source.RULE: {"type": "rule", "label": "A rule"},
-    Task.Source.RECOMMENDATION: {"type": "revenact", "label": "Revenact"},
+    Task.Source.RECOMMENDATION: {"type": "revenact", "label": "Alfred"},
 }
-REVENACT = {"type": "revenact", "label": "Revenact"}
+ALFRED = {"type": "revenact", "label": "Alfred"}
 #: The line `connectors.slack_handover` writes into a handed task's description.
 HANDED_LINE = "Sent from Slack by "
 
@@ -71,7 +71,7 @@ def source_of(task):
     if task.source in FROM_SOURCE:
         return FROM_SOURCE[task.source]
     if task.created_by_id is None:
-        return REVENACT
+        return ALFRED
     return {"type": "person", "label": task.created_by.name}
 
 

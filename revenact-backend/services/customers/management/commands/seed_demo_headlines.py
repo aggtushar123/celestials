@@ -146,7 +146,7 @@ DEMO_ACCOUNT_HEADLINES = [
         "title": "Apple EMEA Retail Operations Renewal and Expansion",
         "content": "Comprehensive renewal process for Apple's EMEA Retail "
         "Operations showing exceptional account health with 96% utilization "
-        "and strong expansion interest. Daniel from Revenact coordinated "
+        "and strong expansion interest. Daniel from Alfred coordinated "
         "renewal documentation and expansion modeling for Analytics Suite and "
         "Integrations Module, while Priya and Leo from Apple consolidated "
         "usage trends and conducted internal reviews. The account "

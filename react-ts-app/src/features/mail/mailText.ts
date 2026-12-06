@@ -10,7 +10,7 @@ import type { DisconnectedMailbox, GmailGate, MailboxConnection, MailImport, Pau
 
 /** The pre-OAuth gates (contract §1), shown instead of Connect Google. */
 export const GATE_COPY: Record<GmailGate, string> = {
-  GMAIL_NOT_ENABLED: "Your workspace isn't enabled for Gmail yet: ask Revenact support.",
+  GMAIL_NOT_ENABLED: "Your workspace isn't enabled for Gmail yet: ask Alfred support.",
   MEMBER_SUSPENDED: "Your access to this workspace is suspended, so Gmail can't be connected.",
   NO_SEAT: 'You need a seat in this workspace to connect Gmail. Ask an admin.',
   NO_VERIFIED_DOMAIN: 'Your workspace has no verified domain yet, so no Google account can connect. An admin can verify one in Settings.',
@@ -18,9 +18,9 @@ export const GATE_COPY: Record<GmailGate, string> = {
 
 const CALLBACK_COPY: Record<string, string> = {
   ...GATE_COPY,
-  SCOPES_MISSING: 'Revenact needs all the Gmail permissions on the consent screen. Connect again and leave them all ticked.',
-  ADDRESS_IN_USE: 'This Google account is already connected by someone else in Revenact.',
-  GOOGLE_DENIED: "Google didn't grant access. Either you cancelled, or this Google account isn't on Revenact's test-user list yet: ask Revenact support.",
+  SCOPES_MISSING: 'Alfred needs all the Gmail permissions on the consent screen. Connect again and leave them all ticked.',
+  ADDRESS_IN_USE: 'This Google account is already connected by someone else in Alfred.',
+  GOOGLE_DENIED: "Google didn't grant access. Either you cancelled, or this Google account isn't on Alfred's test-user list yet: ask Alfred support.",
   // Google and Microsoft alike: the callback reached a browser that didn't start it.
   BROWSER_MISMATCH: 'Finish connecting in the same browser you started from. If someone sent you a connect link, start from your own Integrations page instead.',
 };
@@ -38,7 +38,7 @@ export function refusalCopy(code: string | null, detail: string | null): string 
 }
 
 const PAUSED_COPY: Record<Exclude<PausedReason, 'token_revoked'>, string> = {
-  workspace_off: "Sync is paused: your workspace isn't enabled for Gmail. Ask Revenact support.",
+  workspace_off: "Sync is paused: your workspace isn't enabled for Gmail. Ask Alfred support.",
   suspended: 'Sync is paused: your access to this workspace is suspended. Ask an admin.',
   no_seat: 'Sync is paused: you no longer hold a seat in this workspace. Ask an admin.',
 };
@@ -79,15 +79,15 @@ export const twoWayText = (on: boolean) => (on ? 'On' : 'Off: read-only');
 export const pushText = (on: boolean) => (on ? 'On: new mail arrives within seconds' : 'Off: checked every minute');
 
 export const DISCONNECT_GOOGLE =
-  'Revenact stops syncing and gives up its access to this Google account. Mail already filed on customers stays. Your own copies of this mailbox are deleted after 30 days, unless you reconnect the same account before then.';
-export const DISCONNECT_OTHER = 'Revenact stops syncing this mailbox and deletes your own copies of it now. Mail already filed on customers stays.';
+  'Alfred stops syncing and gives up its access to this Google account. Mail already filed on customers stays. Your own copies of this mailbox are deleted after 30 days, unless you reconnect the same account before then.';
+export const DISCONNECT_OTHER = 'Alfred stops syncing this mailbox and deletes your own copies of it now. Mail already filed on customers stays.';
 
 export function disconnectedLine(d: DisconnectedMailbox): string {
   return `${d.address} was disconnected on ${formatDate(d.disconnected_at.slice(0, 10))}. Your copies of its mail are kept until ${formatDate(d.delete_after.slice(0, 10))}: reconnect the same account before then to keep them.`;
 }
 
 const PAUSED_NEXT: Record<PausedReason, string> = {
-  workspace_off: 'Ask Revenact support to turn Gmail back on.',
+  workspace_off: 'Ask Alfred support to turn Gmail back on.',
   suspended: 'Ask an admin.',
   no_seat: 'Ask an admin for a seat.',
   token_revoked: 'Reconnect Google in Settings › Connections.',
@@ -343,7 +343,7 @@ export const GMAIL_RESULTS = 'Results from Gmail';
 export const GMAIL_SEARCHING = 'Searching Gmail';
 export const GMAIL_NONE = 'Gmail found nothing for this search.';
 export const GMAIL_MORE = 'More from Gmail';
-export const HELD = 'In Revenact';
+export const HELD = 'In Alfred';
 export const BACK_TO_MAIL = 'Back to your mail';
 export const GMAIL_SEARCH_FAILED = 'Could not search Gmail.';
 export const GMAIL_OPEN_FAILED = 'Could not open this message.';

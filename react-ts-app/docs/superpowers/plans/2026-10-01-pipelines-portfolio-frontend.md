@@ -2884,7 +2884,7 @@ export function stubPipelines(stub: PipelinesStub = {}) {
       return 'results' in out ? json(200, out) : json(out.status, out.body);
     }
     if (/^\/pipelines\/(opportunities|risks)\/export\.csv$/.test(path)) {
-      return { ok: true, status: 200, json: async () => null, blob: async () => new Blob(['Title,Revenact ID\nEMEA seats,41\n'], { type: 'text/csv' }) };
+      return { ok: true, status: 200, json: async () => null, blob: async () => new Blob(['Title,Alfred ID\nEMEA seats,41\n'], { type: 'text/csv' }) };
     }
     const bulk = /^\/pipelines\/(opportunities|risks)\/bulk\/$/.exec(path);
     if (bulk && method === 'POST') {

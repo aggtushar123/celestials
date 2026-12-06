@@ -47,7 +47,7 @@ class RecoveryTests(TickFixture):
         order = [where.rsplit("/", 1)[-1] for _, where, _ in self.fake.calls]
         self.assertLess(order.index("profile"), order.index("messages"))
         self.assertTrue(MailMessage.objects.filter(provider_message_id="new1").exists())
-        # Sent from Revenact after the reconcile began: never mistaken for a deletion.
+        # Sent from Alfred after the reconcile began: never mistaken for a deletion.
         MailMessage.objects.create(
             connection=connection,
             owner=self.dana,
@@ -175,7 +175,7 @@ class ErrorTests(TickFixture):
         self.assertEqual(self.tick(connection).outcome, "revoked")
         self.assertEqual(
             (connection.status, connection.paused_reason, connection.error),
-            ("error", "token_revoked", "Revenact is missing a Gmail permission. Reconnect Google."),
+            ("error", "token_revoked", "Alfred is missing a Gmail permission. Reconnect Google."),
         )
 
     def test_a_message_gone_between_list_and_get_is_skipped(self):

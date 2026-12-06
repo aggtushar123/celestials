@@ -1,6 +1,6 @@
-# Revenact Backend
+# Alfred Backend
 
-Django + Django REST Framework API backend for **Revenact**, a customer-success
+Django + Django REST Framework API backend for **Alfred**, a customer-success
 intelligence platform. This is the backend counterpart to the
 [`react-ts-app`](../react-ts-app) frontend, built **feature by feature**
 alongside it — each frontend feature gets a matching backend app, model set,
@@ -67,12 +67,12 @@ live at `http://localhost:8000/`. Run one-off commands (tests, migrations,
 1. Database — either `docker compose up -d db` or a local Postgres install:
    ```bash
    psql -h localhost -U "$(whoami)" -d postgres <<'SQL'
-   CREATE ROLE revenact LOGIN PASSWORD 'revenact' CREATEDB;
-   CREATE DATABASE revenact OWNER revenact;
+   CREATE ROLE alfred LOGIN PASSWORD 'revenact' CREATEDB;
+   CREATE DATABASE alfred OWNER alfred;
    SQL
    ```
    `CREATEDB` is required for a local install — `manage.py test` creates and
-   drops its own `test_revenact` database on each run. (Docker's `db`
+   drops its own `test_alfred` database on each run. (Docker's `db`
    service and CI's Postgres service both grant this by default, nothing
    to do there.)
 2. Python environment:

@@ -91,7 +91,7 @@ const defs: Record<AccountFieldId, Def> = {
   csatScore: { label: 'CSAT', place: 'voice', value: (r) => pct(r.details.voice.csat_score) },
   aiPulseReason: { label: 'AI pulse reason', place: 'voice', value: (r) => text(r.details.voice.ai_pulse_reason) },
 
-  revenactId: { label: 'Revenact ID', place: 'profile', value: (r) => String(r.details.profile.revenact_id) },
+  revenactId: { label: 'Alfred ID', place: 'profile', value: (r) => String(r.details.profile.revenact_id) },
   organizations: {
     label: 'Organizations',
     place: 'profile',

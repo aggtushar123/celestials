@@ -62,7 +62,7 @@ are written to it, and each is one small change if the answer differs.
 |---|---|---|
 | R2D2-1 | **Scope** (owner ruling, spec §13.1): Jira and Slack only in this delivery; Gmail and Outlook gain only the N1 gate fix. No tool for any other connector. Outside steps stay Ask. | None. |
 | R2D2-2 | **The Jira link is optional** (**Owner**, decision 9). Anyone may link their own Atlassian account; nobody must. A person's Jira steps (create, assign, comment) act as them when their link covers the step's connector site; otherwise they act as the connection's account, and the panel names who. The admin's "Allow agents to act" switch still gates every Jira step either way. | Medium: if links should be mandatory, people with no Jira seat can't run Jira steps (one check in `gates.blocked`). |
-| R2D2-3 | **One link per person, one person per Atlassian account.** `JiraLink` is one-to-one with the user; an Atlassian `accountId` may be linked by at most one person in a workspace (unique `(organisation, account_id)`): a second person linking it is refused. A person's Atlassian email need not equal their Revenact email. | Low: a shared service account can't be linked twice (that is the connection's job). |
+| R2D2-3 | **One link per person, one person per Atlassian account.** `JiraLink` is one-to-one with the user; an Atlassian `accountId` may be linked by at most one person in a workspace (unique `(organisation, account_id)`): a second person linking it is refused. A person's Atlassian email need not equal their Alfred email. | Low: a shared service account can't be linked twice (that is the connection's job). |
 | R2D2-4 | **Site matching by URL.** The link stores Atlassian's `accessible-resources` rows that carry a Jira scope: `{cloud_id, url, name}`. A link covers a connector when one row's `url` host equals the connector's `config.host` (`acme.atlassian.net`), compared lower-case. No extra call: `/_edge/tenant_info` is not used. Linking is refused when the account covers **none** of the workspace's Jira connectors' sites (nothing would ever act as them, so no token is kept). | Low: a custom Jira domain is matched by its `atlassian.net` host only (Jira Cloud keeps one). |
 | R2D2-5 | **Calls as the person** go to `https://api.atlassian.com/ex/jira/<cloud_id>/rest/api/3/...` with `Authorization: Bearer <access token>`, through the same `JiraProvider` methods (a `Seat` carries the base URL and the auth). Issue and comment links stay `https://<host>/browse/...`. Lookups (a Retry's search by label or ref, the assignee read, the email match) and the pick lists use the same seat as the write, so lists show what the person may pick. | Low. |
 | R2D2-6 | **Scopes** (classic): `read:jira-work write:jira-work read:jira-user offline_access`. Nothing administrative, no Confluence, no granular scopes. Live check: every call in §3.3 accepts them. | Low: a missing scope shows as a 401/403 on a step and is a one-line change. |
@@ -71,7 +71,7 @@ are written to it, and each is one small change if the answer differs.
 | R2D2-9 | **A lost link blocks; it never silently falls back** (**Owner**). When Atlassian refuses the refresh token (`invalid_grant`: revoked consent, a changed password, 90 days unused) the link becomes `lost`; every Jira step that person could run says "Your Jira link stopped working. Link Jira again, or remove the link to act as Jira Bot." with the Settings link, and Run is off for it. A link that merely can't reach Atlassian is not lost: the step fails "Couldn't reach Atlassian to use your Jira link. Retry it." | Medium: a person who ignores the message can't run Jira steps until they relink or unlink (two clicks). The alternative (fall back to the bot) would post under another name than the panel showed. |
 | R2D2-10 | **The panel names who acts, per reader.** The three Jira previews become per reader: `as` is the reader's Atlassian name when their link covers the site, else the connection's; new `as_you` (bool) and `link` (`null`, `"none"`, `"other_site"`, `"off"`) say why. The frontend writes "Created in Jira as you (Carl Lee)" or "Created in Jira as Jira Bot", and under the bot line "Link your Jira account to act as yourself." when `link` is `"none"`. History keeps who acted in `result.acted_as` (`"person"` or `"connection"`) and `result.jira_account` (the name). | Low. |
 | R2D2-11 | **Who sees whose link** (**Owner**). A link is its owner's alone: `GET /connectors/jira-link/` answers the caller's own link only; no route lists other people's links, admins included. An admin learns who linked from the audit log (`jira.link`, `jira.unlink`). A person's Jira steps run by someone else act as the **runner** (their link or the connection), never as the step's routed person. | Low: an admin who wants a "who has linked" list gets it later from the audit events. |
-| R2D2-12 | **Unlink deletes the tokens** and tells the person to remove Revenact in their Atlassian account too ("To remove Revenact's access fully, also remove it under Connected apps in your Atlassian account."): Atlassian publishes no token revocation endpoint for 3LO apps (owner live check). A person deactivated or deleted: their link is deleted with the user (CASCADE) or unused (an inactive person runs nothing). Disconnecting the Jira connection leaves links alone (they are people's, not the connector's); they simply cover nothing until a connector for that site exists. | Low. |
+| R2D2-12 | **Unlink deletes the tokens** and tells the person to remove Alfred in their Atlassian account too ("To remove Alfred's access fully, also remove it under Connected apps in your Atlassian account."): Atlassian publishes no token revocation endpoint for 3LO apps (owner live check). A person deactivated or deleted: their link is deleted with the user (CASCADE) or unused (an inactive person runs nothing). Disconnecting the Jira connection leaves links alone (they are people's, not the connector's); they simply cover nothing until a connector for that site exists. | Low. |
 | R2D2-13 | **The link's OAuth round trip** reuses `core/oauth_browser.py` (cookie `revenact_jira_link`, path `/api/v1/connectors/jira-link/`, 15 minutes) and the connectors' redirect base (`MAIL_OAUTH_REDIRECT_BASE`). The callback is public; its signed state (salt `connectors.jira_link`) names the user; it finishes only in the starting browser, for an active user, before the code exchange. It lands on `/integrations?jira_link=linked|error&detail=...` (the frontend keeps the query on its way to `/settings/connections`). | None. |
 | R2D2-14 | **Audit** (SOC2 LOG-01): `jira.link` (a link made or replaced: `metadata {account_id, sites, scopes, replaced}`), `jira.unlink` (`reason: "person"`), `jira.link_lost` (`reason: "invalid_grant"`, actor the link's owner, no request), `jira.link_refused` (`reason`: `other_browser`, `no_site`, `taken`, `no_refresh`, `exchange`). `agent_outside.call` gains `as: "person"` or `"connection"` on every Jira call row. Never a token, a name or an email in metadata beyond the Atlassian account id. | None. |
 | R2D2-15 | **The live Slack list** (**Owner**, decision 10). With `live=1` the options route adds the channels the bot of a Slack connector the reader may post through **is a member of** (Slack's `users.conversations`, which returns only member channels: no `is_member` filter, no `chat:write.public`), that no Slack connector in the workspace syncs. Rows read "Not synced" (public) or "Not synced, private". A private unsynced channel is listed, chosen and posted to only by people with `manage_integrations`. A channel some connector syncs appears only as that connector's row, and only to its readers, as today. | Medium: customer details could reach a wider channel; the admin rule and the out-check (D3-19) are the guards. |
@@ -152,13 +152,13 @@ Every answer clears the cookie and redirects to `<FRONTEND_URL>/integrations?jir
 
 | Order | When | Outcome, sentence | Audit |
 |---|---|---|---|
-| 1 | `error` in the query | `error`, "You didn't allow Revenact to use your Jira account." | none |
+| 1 | `error` in the query | `error`, "You didn't allow Alfred to use your Jira account." | none |
 | 2 | state unsigned or older than 15 min | `error`, "This link is invalid or has expired. Try again." | none |
 | 3 | state's user unknown or inactive | `error`, "This link is invalid or has expired. Try again." | none |
 | 4 | another browser | `error`, "Open the link in the browser that started it." | `jira.link_refused` `other_browser` |
 | 5 | Atlassian refused the code | `error`, "Atlassian didn't accept the sign-in. Try again." | `jira.link_refused` `exchange` |
-| 6 | no `refresh_token` in the answer | `error`, "Atlassian didn't allow Revenact to stay linked. Try again." | `jira.link_refused` `no_refresh` |
-| 7 | no Jira site covers a workspace Jira connector | `error`, "Your Atlassian account can't open acme.atlassian.net, the site Revenact's Jira connection uses." (the first connector's host) | `jira.link_refused` `no_site` |
+| 6 | no `refresh_token` in the answer | `error`, "Atlassian didn't allow Alfred to stay linked. Try again." | `jira.link_refused` `no_refresh` |
+| 7 | no Jira site covers a workspace Jira connector | `error`, "Your Atlassian account can't open acme.atlassian.net, the site Alfred's Jira connection uses." (the first connector's host) | `jira.link_refused` `no_site` |
 | 8 | the account is another person's link here | `error`, "Someone else here has linked that Atlassian account." | `jira.link_refused` `taken` |
 | 9 | stored (created, or the caller's link replaced) | `linked` (no detail) | `jira.link` |
 
@@ -275,9 +275,9 @@ link → `409 TOOL_BLOCKED` with the §3.2 sentence; Atlassian unreachable → `
 | When | Sentence |
 |---|---|
 | not a string, or not `<int>` / `<int>:<channel id>` | "Choose a Slack channel from the list." |
-| a synced id the reader can't post through | "Choose a Slack channel Revenact reads." (today's) |
-| an unsynced channel not in the bot's member list | "Choose a channel the Revenact app is in." |
-| a private unsynced channel, reader without `manage_integrations` | "Only an admin can choose a private channel Revenact doesn't read." |
+| a synced id the reader can't post through | "Choose a Slack channel Alfred reads." (today's) |
+| an unsynced channel not in the bot's member list | "Choose a channel the Alfred app is in." |
+| a private unsynced channel, reader without `manage_integrations` | "Only an admin can choose a private channel Alfred doesn't read." |
 | the list can't be read now | "Couldn't check Slack's channels. Try again." |
 
 `fields.channel_choice` is the current option id (`str(connector_id)` for a step never moved).
@@ -286,7 +286,7 @@ link → `409 TOOL_BLOCKED` with the §3.2 sentence; Atlassian unreachable → `
 ### 4.3 Gate (one row added)
 
 `slack.reply` with `unsynced` and `channel_private`, reader without `manage_integrations` →
-`Blocked("Only an admin can post in #leads-private, a private channel Revenact doesn't read.")`
+`Blocked("Only an admin can post in #leads-private, a private channel Alfred doesn't read.")`
 (no link: nothing to fix in Settings).
 
 ## 5. Mail (N1)
@@ -348,7 +348,7 @@ to the frontend controller.
 - Token refresh: only `invalid_grant` (or `unauthorized_client` whose description names the refresh token) loses a link; any other refusal reads as "Couldn't reach Atlassian to use your Jira link. Retry it." and the link is kept.
 - slack.reply `editable` is now `["connector_id", "channel_choice", "text"]`; `fields.channel_choice` is ALWAYS present (`"<pk>"` for a never-moved step, old payloads included; `"<pk>:<channel id>"` after a move). If an edit sends both `connector_id` and `channel_choice`, `connector_id` wins.
 - `preview.slack` for an unsynced channel: `synced: false`, `in_thread: false`, `channel: "#<unsynced name>"`.
-- Private unsynced step for a reader without manage_integrations: `disabled_reason` "Only an admin can post in #<name>, a private channel Revenact doesn't read.", `disabled_link: null`, Reject stays open (`can_reject` true) — the frontend shows the excerpt (not the R2D2-20 read-only text) since there is no link.
+- Private unsynced step for a reader without manage_integrations: `disabled_reason` "Only an admin can post in #<name>, a private channel Alfred doesn't read.", `disabled_link: null`, Reject stays open (`can_reject` true) — the frontend shows the excerpt (not the R2D2-20 read-only text) since there is no link.
 - A run of an unsynced Slack step whose channel has since become synced by some connector fails the step with "Choose a Slack channel from the list." (run-time only; the panel does not warn before Run).
 - Task 13 (docs): recorded in `docs/API_CONTRACTS.md` (connectors: the `jira-link` routes; agents: "Agent bundles, round 2 delivery 2"), `docs/audit-events.md`, `.soc2/CONTROL_MAP.md`, the product documents and `.agents/workflows/agent-outside-flow.md`. `auth.atlassian.com` was added to `providers/base.py` `ALLOWED_HOSTS` (the contract's "What R2-D1 left" noted it was missing). The audit rows: `jira.link` `metadata.sites` is a count, and `jira.link_refused` has no target.
 - A channel counts as synced by its channel id alone (legacy Slack connectors without a stored team id included); such a channel never appears as an unsynced row and can't be chosen or posted to as one.
@@ -400,7 +400,7 @@ OAuth scope is the admin `manage:jira-configuration`, so Jira answered `401 {"co
 
   | When | Sentence |
   |---|---|
-  | a step, acting as the person, gets Jira's 401 "scope does not match" | "Your Jira link can't do this in Jira. Ask your Revenact admin, then Retry." |
+  | a step, acting as the person, gets Jira's 401 "scope does not match" | "Your Jira link can't do this in Jira. Ask your Alfred admin, then Retry." |
   | a pick list, acting as the person, gets the scope 401 **or a 403** | `409 TOOL_REFUSED` "Your Jira link can't do this in Jira." |
 
   This replaces the earlier note that a 403 as the person keeps the pick lists' "Jira refused the

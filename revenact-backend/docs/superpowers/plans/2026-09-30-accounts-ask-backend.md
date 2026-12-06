@@ -1,4 +1,4 @@
-# Ask Revenact on Accounts (backend) Implementation Plan
+# Ask Alfred on Accounts (backend) Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
@@ -12,7 +12,7 @@
 
 **Tech Stack:** Django 5, DRF, PostgreSQL, `TestCase`/`APITestCase`, `LiveServerTestCase` (e2e). The model call is stubbed in every test.
 
-**Spec:** `react-ts-app/docs/superpowers/specs/2026-09-29-accounts-redesign-design.md` §3 (Ask Revenact on Accounts, delivery 3), §4 (delivery) and §5 (testing). Read §0–§2 and the Revisions note for context. The owner agreed it on 2026-09-29.
+**Spec:** `react-ts-app/docs/superpowers/specs/2026-09-29-accounts-redesign-design.md` §3 (Ask Alfred on Accounts, delivery 3), §4 (delivery) and §5 (testing). Read §0–§2 and the Revisions note for context. The owner agreed it on 2026-09-29.
 
 **Branch and merge order:** `feat/accounts-ask` is stacked on `feat/account-story` (backend PR #75), which adds `services/account_story/`. **Merge #75 first**, then retarget this PR to `main` and merge it. The frontend PR (`AccountsAskLayout`) merges after this one. `main` already has `services/accounts_portfolio/` (#74).
 
@@ -26,7 +26,7 @@ Copied from the spec (§3, §5) and the house rules every Ask surface follows:
 - **The same 400:** an account or item the asker cannot open is a 400 that reads the same whether it exists or not.
 - **Fencing:** record text is fenced as untrusted.
 - **Shared replies:** they snapshot the customer ids, every account covered, every record quoted (`grounded_records`) and every ticket counted. A mentioned-only reader who cannot see them all has the reply withheld, and the check fails closed.
-- **Its own surface:** `accounts`, with the purpose "Ask Revenact on Accounts" and a `Skill`.
+- **Its own surface:** `accounts`, with the purpose "Ask Alfred on Accounts" and a `Skill`.
 - **Twice filtered, always:** first by company (`visible_accounts`, `visible_customers`), then by each record's own rule. Mail follows `visible_emails` (mailbox owner and chain), tickets `visible_tickets` (department), notes `visible_notes` and tasks `visible_tasks` (personal chains). Calls, meetings, activities and surveys are open to the company.
 - **What the client sends:** ids and URL filter values only, never a name or any text. Anything else it sends (`label` included) is ignored.
 - **Privacy tests** use the "blind to one account" setup (`services.customers.tests.test_views.blind_to_one_account`). The account story's query count is pinned flat as records grow.
@@ -1215,7 +1215,7 @@ Co-Authored-By: Claude Opus 5.5 (1M context) <noreply@anthropic.com>"
 
 ```python
 # services/copilot/tests/accounts_fixture.py
-"""Shared set-up for Ask Revenact on Accounts' list and Board: the portfolio
+"""Shared set-up for Ask Alfred on Accounts' list and Board: the portfolio
 fixture's people (Carl and Dana, CSMs in Acme; Alice, its Leadership admin;
 Globex, another tenant; Carl owns Pizza Hut, Dana owns Taco Bell) and, after
 `book()`, a book for Carl that exercises every tile — an overdue renewal, a
@@ -1467,9 +1467,7 @@ class AccountsGroundingTests(AccountsAskFixture):
     def test_the_prompt_confines_the_answer_and_names_the_screen(self):
         list_prompt = accounts_system_prompt("Be concise.", self.ground(self.context()).summary)
 
-        self.assertIn(
-            "You are Ask Revenact, the assistant on the Revenact Accounts page", list_prompt
-        )
+        self.assertIn("You are Ask Alfred, the assistant on the Alfred Accounts page", list_prompt)
         self.assertIn("Answer only from that data", list_prompt)
         self.assertIn("\n\nAccounts data:\n<dashboard_data>\n", list_prompt)
 
@@ -1686,7 +1684,7 @@ GROUP_NAMES = {
 }
 
 ACCOUNTS_PERSONA = (
-    "You are Ask Revenact, the assistant on the Revenact Accounts page. Below is what is "
+    "You are Ask Alfred, the assistant on the Alfred Accounts page. Below is what is "
     "on the asker's screen, recomputed for them. On the list or the board, that is the "
     "accounts under the filters named at the top: their summary tiles, their sections, "
     "the riskiest accounts and the renewals due. On one account's page, it is that "
@@ -1916,7 +1914,7 @@ Co-Authored-By: Claude Opus 5.5 (1M context) <noreply@anthropic.com>"
 
 **Interfaces:**
 - Consumes: `AccountsContextSerializer` (Task 2) and `build_accounts_grounding`, `accounts_system_prompt` (Task 4).
-- Produces: `SURFACES["accounts"]`, `usage.PURPOSES["accounts"] == "Ask Revenact on Accounts"` and `skills.BY_PURPOSE["accounts"]` (surface `/accounts`).
+- Produces: `SURFACES["accounts"]`, `usage.PURPOSES["accounts"] == "Ask Alfred on Accounts"` and `skills.BY_PURPOSE["accounts"]` (surface `/accounts`).
 
 - [ ] **Step 1: Write the failing tests**
 
@@ -2089,7 +2087,7 @@ class SharedReaderTests(AccountsSendFixture):
         self.globex.refresh_from_db()
         self.colleague = self.globex.owner
         self.conversation = Conversation.objects.create(
-            organisation=self.org, user=self.admin, title="Ask Revenact"
+            organisation=self.org, user=self.admin, title="Ask Alfred"
         )
 
     def ask(self, context, *, author=None, question="What is going on?"):
@@ -2251,7 +2249,7 @@ class SharedReaderTests(AccountsSendFixture):
   - In `test_organizations_has_its_own_purpose_and_skill`, after the Contacts line, add:
 
 ```python
-        self.assertEqual(usage.PURPOSES["accounts"], "Ask Revenact on Accounts")
+        self.assertEqual(usage.PURPOSES["accounts"], "Ask Alfred on Accounts")
         skill = skills.BY_PURPOSE["accounts"]
         self.assertEqual(skill.surface, "/accounts")
         self.assertIn("See accounts or records outside the asker's visibility", skill.never)
@@ -2284,7 +2282,7 @@ from .accounts_grounding import accounts_system_prompt, build_accounts_grounding
   `services/copilot/usage.py`, in `PURPOSES`, after `"contacts"`:
 
 ```python
-    "accounts": "Ask Revenact on Accounts",
+    "accounts": "Ask Alfred on Accounts",
 ```
 
   `services/copilot/skills.py`: after the `contacts` `Skill`, in the same shape:
@@ -2293,7 +2291,7 @@ from .accounts_grounding import accounts_system_prompt, build_accounts_grounding
 (
     Skill(
         "accounts",
-        "Ask Revenact on Accounts",
+        "Ask Alfred on Accounts",
         "Answers a question about the accounts in view on Accounts, or one account, from the "
         "same list, Board or account page and the records behind it.",
         (
@@ -2356,7 +2354,7 @@ Expected: all pass, including `test_skills` (every purpose has a `Skill`), `test
 
 ```bash
 git add services/copilot/ask.py services/copilot/usage.py services/copilot/skills.py services/copilot/views.py services/copilot/tests/test_accounts_send.py services/copilot/tests/test_skills.py
-git commit -m "feat(copilot): Ask Revenact on Accounts, metered as its own purpose; shared replies fail closed
+git commit -m "feat(copilot): Ask Alfred on Accounts, metered as its own purpose; shared replies fail closed
 
 Co-Authored-By: Claude Opus 5.5 (1M context) <noreply@anthropic.com>"
 ```
@@ -2378,7 +2376,7 @@ Co-Authored-By: Claude Opus 5.5 (1M context) <noreply@anthropic.com>"
 ```python
 # e2e/test_accounts_ask_flow.py
 """End-to-end tier: real server, real HTTP, real test DB. A CSM asks Ask
-Revenact from the Accounts Board and from one account's page about a note;
+Alfred from the Accounts Board and from one account's page about a note;
 the history tags each conversation with where it was asked. The admin,
 mentioned, reads the question but not the reply that quoted the CSM's own
 note. A peer who cannot open the account cannot ask about it, and an item
@@ -2558,21 +2556,21 @@ Expected: PASS. If step 3 does not find "EMEA (Pizza Hut): renews", print `syste
     - `focus` (detail): `null` or `{kind, id}`, where `kind` is a story kind (`activity`, `calendar_event`, `call`, `email`, `note`, `survey`, `task`, `ticket`, `health`). An item the caller cannot read on this page (missing, on another account, refused by its own rule, or dated after today) is `400 {"context": {"focus": ["Not a story item you can open."]}}`. **Unlike the organisation page**, which drops it silently.
     - The stored `label`: "Accounts · Owner: Carl CSM · Health: Poor" on the list and Board (the view is stored separately), or the account's own name on its page. The History tag is the `label`, and `origin` is the stored context without `focus`.
     - The digests. The list and Board: tiles, sections, the ten riskiest (risk > 0) and the renewals within 90 days (overdue included; at most 25 lines, then "…and N more"), each equal to `GET /accounts/portfolio/` for the same filters. The account page: the portfolio row (never the AI pulse reason), Needs attention (renewal and urgent tickets only), the count line (emails, notes and tasks not counted), the last 30 days of story (at most 25), the focus item, and up to 6 retrieved records cited as `sources`. Record text is fenced.
-    - Metering: the `accounts` purpose (`usage.PURPOSES["accounts"] = "Ask Revenact on Accounts"`).
+    - Metering: the `accounts` purpose (`usage.PURPOSES["accounts"] = "Ask Alfred on Accounts"`).
     - The snapshot: `customer_ids` (the organisations named), `records` (every account counted, every story item quoted, the focus), `tickets` (the urgent tickets counted, plus the story's readable tickets on the page). It is checked as on the other surfaces and fails closed: a legacy `accounts` reply with no records or tickets snapshot is withheld from mentioned-only readers. An account that becomes unreadable between the check and the grounding is a `404`.
   - **Shared sessions** paragraph: "Every Ask reply (Dashboard, Organizations, Contacts or Accounts) stores a snapshot…".
   - The 400/429 paragraph after it: add `accounts` to the `view` list and the purposes list, and add `a filters.organisation` and `a focus item` to the refusal list.
   - The conversations list example (~line 4645): add two rows, `{ "id": 14, "title": "What renews soon?", "origin": { "surface": "accounts", "view": "board", "filters": { "renews_within": "30" }, "label": "Accounts · Renews within 30 days" }, … }` and `{ "id": 15, "title": "What does this mean for EMEA?", "origin": { "surface": "accounts", "view": "detail", "account": 12, "label": "EMEA" }, … }`.
 
   **`docs/product/01-prd.md`**:
-  - After the "Ask Revenact on Contacts" row (~line 201), add:
-    `| Ask Revenact on Accounts | Built (backend) | Asked on the Accounts list or Board (the asker's filtered accounts: tiles, sections, ten riskiest, renewals within 90 days, equal to the portfolio's) or on one account's page (its row, what needs attention, the last 30 days of its story and the item asked about, each under its own rule). History is tagged "Accounts · Owner: Carl CSM" or the account's name. An account or story item the asker cannot open is refused the same whether it exists or not. A shared reply is checked against every organisation, account, record and ticket department it drew on |`
-  - Add `| 2026-09-30 | Ask Revenact on Accounts (backend) |` to the change log after the 2026-09-30 account page line.
+  - After the "Ask Alfred on Contacts" row (~line 201), add:
+    `| Ask Alfred on Accounts | Built (backend) | Asked on the Accounts list or Board (the asker's filtered accounts: tiles, sections, ten riskiest, renewals within 90 days, equal to the portfolio's) or on one account's page (its row, what needs attention, the last 30 days of its story and the item asked about, each under its own rule). History is tagged "Accounts · Owner: Carl CSM" or the account's name. An account or story item the asker cannot open is refused the same whether it exists or not. A shared reply is checked against every organisation, account, record and ticket department it drew on |`
+  - Add `| 2026-09-30 | Ask Alfred on Accounts (backend) |` to the change log after the 2026-09-30 account page line.
 
   **`docs/product/02-trd.md`** line 122: add `accounts_grounding.py` and `account_detail_grounding.py` to the file list. Append: "Accounts is asked from the portfolio (`list`/`board`, over `services/accounts_portfolio`) or one account's page (`detail`, the organisation story engine over `AccountScope`)".
 
   **`docs/data-classification.md`**: after the Contacts row (~line 69), add:
-  `| Ask Revenact on Accounts → Anthropic API or AWS Bedrock (`services/copilot/accounts_grounding.py`, `account_detail_grounding.py`) | account names, owners, lifecycle, health, ARR, renewals and pulse values; linked organisation names; for one account, quoted story text (emails, calls, notes, tasks, tickets, surveys) the asker may read, last 30 days, at most 25 items | confidential | visibility-scoped like every Ask surface (AUTH-02); the AI pulse reason is never sent; a shared reply is checked against its own snapshot (`grounded_customer_ids`, `grounded_records`, `grounded_tickets`) before it is shown to a mentioned-only reader; TLS; `ModelCall` records the call without content |`
+  `| Ask Alfred on Accounts → Anthropic API or AWS Bedrock (`services/copilot/accounts_grounding.py`, `account_detail_grounding.py`) | account names, owners, lifecycle, health, ARR, renewals and pulse values; linked organisation names; for one account, quoted story text (emails, calls, notes, tasks, tickets, surveys) the asker may read, last 30 days, at most 25 items | confidential | visibility-scoped like every Ask surface (AUTH-02); the AI pulse reason is never sent; a shared reply is checked against its own snapshot (`grounded_customer_ids`, `grounded_records`, `grounded_tickets`) before it is shown to a mentioned-only reader; TLS; `ModelCall` records the call without content |`
 
 - [ ] **Step 4: Format and lint** (ruff formats Markdown in this repo)
 
@@ -2625,7 +2623,7 @@ Co-Authored-By: Claude Opus 5.5 (1M context) <noreply@anthropic.com>"
   - a ticket department, a personal note, a personal task, mail outside their chain, a focus record
   - another tenant; legacy, malformed and UNKNOWN snapshots
   - plus the positive cases
-- Own surface, purpose "Ask Revenact on Accounts" and `Skill` → Task 5.
+- Own surface, purpose "Ask Alfred on Accounts" and `Skill` → Task 5.
 - §5 privacy through "blind to one account" → Task 5. Mail, ticket, note and task rules on the digest → Task 3.
 - Query counts:
   - the list loads once whatever its size → Task 4

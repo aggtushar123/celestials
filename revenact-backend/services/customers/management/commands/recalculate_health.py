@@ -1,15 +1,26 @@
-"""Recompute `Customer.health_score` from the rubric in `health.py`.
+"""Recompute `Customer.health_score` from each tenant's own scorecard.
 
-The score is refreshed whenever a customer is written through the API, but two
-of its five components — Customer Touch and Support Tickets Volume — move
-without the customer row itself ever being saved: an activity logged, a ticket
-opened, or simply a week passing all change the answer. Nothing recalculates on
-a schedule yet, so this is the entry point for that job, and for the one-off
-backfill after the rubric first landed.
+The score is refreshed whenever a customer is written through the API, but
+components like Customer Touch and Support Tickets Volume move without the
+customer row ever being saved: an activity logged, a ticket opened, or simply a
+week passing all change the answer. So this is the entry point for the nightly
+job, and for the one-off backfill after a rubric changes.
+
+**Which scorecard.** `services.health.scoring.scored_rows` resolves each
+record's rubric — a tenant's default, or a segment rubric that outranks it —
+and scores against the version that rubric last published. A tenant with no
+published rubric scores on the catalogue's shipped defaults, exactly as every
+tenant did before scorecards were configurable, so this command's output does
+not move on the day the feature deploys.
 
 Customers with a `health_score_override` keep their pinned score; the command
 reports how many were skipped for that reason rather than silently passing over
 them.
+
+**Accounts** are re-scored the same way, but only where the tenant has
+published an Account scorecard. There is no shipped default for them to fall
+back on (`services.health.scoring`), so an Account no scorecard governs keeps
+the score it has and is not counted at all.
 
 Usage:
     python manage.py recalculate_health
@@ -18,14 +29,16 @@ Usage:
 """
 
 from django.core.management.base import BaseCommand, CommandError
+from django.utils import timezone
 
 from services.accounts.models import User
-from services.customers.health import score_from
-from services.customers.models import Customer, with_health_inputs
+from services.customers.models import Account, Customer
+from services.health.catalogue import ACCOUNT, ORGANIZATION
+from services.health.live import rescore
 
 
 class Command(BaseCommand):
-    help = "Recompute Customer.health_score from the health rubric."
+    help = "Recompute Customer and Account health_score from each tenant's scorecards."
 
     def add_arguments(self, parser):
         parser.add_argument(
@@ -39,7 +52,8 @@ class Command(BaseCommand):
         )
 
     def handle(self, *args, **options):
-        queryset = Customer.objects.all()
+        customers = Customer.objects.all()
+        accounts = Account.objects.all()
 
         if options["org_email"]:
             try:
@@ -48,37 +62,36 @@ class Command(BaseCommand):
                 raise CommandError(f"No user with email {options['org_email']!r}.") from exc
             if user.organisation is None:
                 raise CommandError(f"{user.email} has no organisation.")
-            queryset = queryset.filter(organisation=user.organisation)
-
-        changed, unchanged, overridden, unmeasurable = 0, 0, 0, 0
-
-        for customer in with_health_inputs(queryset):
-            if customer.health_score_override is not None:
-                overridden += 1
-                continue
-
-            computed = score_from(customer.health_breakdown)
-            if computed is None:
-                # Nothing measurable at all — leave the existing score rather
-                # than dropping the customer to zero for an empty CRM row.
-                unmeasurable += 1
-                continue
-
-            if computed == customer.health_score:
-                unchanged += 1
-                continue
-
-            if options["dry_run"]:
-                self.stdout.write(f"  {customer.name}: {customer.health_score} -> {computed}")
-            else:
-                customer.health_score = computed
-                customer.save(update_fields=["health_score"])
-            changed += 1
+            customers = customers.filter(organisation=user.organisation)
+            # Through the link table: an Account has no organisation column,
+            # and `id IN (...)` rather than a join keeps one row per account.
+            accounts = accounts.filter(
+                id__in=Account.customers.through.objects.filter(
+                    customer__organisation=user.organisation
+                ).values("account_id")
+            )
 
         verb = "would change" if options["dry_run"] else "changed"
-        self.stdout.write(
-            self.style.SUCCESS(
-                f"{verb} {changed}, unchanged {unchanged}, "
-                f"kept {overridden} overridden, {unmeasurable} with nothing to measure."
+        for label, queryset, record_type in (
+            ("organizations", customers, ORGANIZATION),
+            ("accounts", accounts, ACCOUNT),
+        ):
+            changed, unchanged, overridden, unmeasurable = self._rescore(
+                queryset, record_type, dry_run=options["dry_run"]
             )
+            self.stdout.write(
+                self.style.SUCCESS(
+                    f"{label}: {verb} {changed}, unchanged {unchanged}, "
+                    f"kept {overridden} overridden, {unmeasurable} with nothing to measure."
+                )
+            )
+
+    def _rescore(self, queryset, record_type, *, dry_run):
+        def show(record, old, new):
+            if dry_run:
+                self.stdout.write(f"  {record.name}: {old} -> {new}")
+
+        counts = rescore(
+            queryset, record_type, today=timezone.localdate(), dry_run=dry_run, on_change=show
         )
+        return counts.changed, counts.unchanged, counts.overridden, counts.unmeasurable

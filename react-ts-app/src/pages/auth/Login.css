@@ -315,3 +315,42 @@
     background: transparent;
   }
 }
+
+/* One-click demo seats (prototype link). Two lines of text, so a rounded
+   rectangle rather than the provider pill; same tokens and states. */
+.auth-seat-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 8px 14px;
+  border: 1px solid var(--border-default);
+  border-radius: 12px;
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out);
+}
+
+.auth-seat-btn:hover:not(:disabled) {
+  background: var(--bg-subtle);
+  border-color: var(--border-strong);
+}
+
+.auth-seat-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.auth-seat-btn:active:not(:disabled) {
+  background: var(--bg-subtle);
+}
+
+.auth-seat-btn:disabled {
+  cursor: default;
+  opacity: 0.6;
+}

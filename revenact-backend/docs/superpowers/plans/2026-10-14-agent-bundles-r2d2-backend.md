@@ -1036,7 +1036,7 @@ class JiraLinkRouteTests(OutsideFixture):
         landed = self.finish(client, state)
         self.assertEqual(
             landed["detail"],
-            "Your Atlassian account can't open acme.atlassian.net, the site Revenact's Jira connection uses.",
+            "Your Atlassian account can't open acme.atlassian.net, the site Alfred's Jira connection uses.",
         )
         self.assertFalse(JiraLink.objects.exists())
 
@@ -1056,7 +1056,7 @@ class JiraLinkRouteTests(OutsideFixture):
         client, state = self.start(self.csm)
         self.assertEqual(
             self.finish(client, state)["detail"],
-            "Atlassian didn't allow Revenact to stay linked. Try again.",
+            "Atlassian didn't allow Alfred to stay linked. Try again.",
         )
 
     def test_a_refused_code_and_a_denied_consent(self):
@@ -1066,7 +1066,7 @@ class JiraLinkRouteTests(OutsideFixture):
             "Atlassian didn't accept the sign-in. Try again.",
         )
         answer = self.client_for(self.csm).get(CALLBACK, {"error": "access_denied"})
-        self.assertIn("didn%27t+allow+Revenact", answer["Location"])
+        self.assertIn("didn%27t+allow+Alfred", answer["Location"])
 
     def test_relinking_replaces_the_link(self):
         self.link_for(self.csm, account_id="acc-old")
@@ -1150,11 +1150,11 @@ COOKIE = "revenact_jira_link"
 COOKIE_PATH = "/api/v1/connectors/jira-link/"
 LINK_OFF = "Linking a Jira account isn't set up on this deployment."
 NO_JIRA = "This workspace has no Jira connection yet."
-DENIED = "You didn't allow Revenact to use your Jira account."
+DENIED = "You didn't allow Alfred to use your Jira account."
 EXPIRED = "This link is invalid or has expired. Try again."
 OTHER_BROWSER = "Open the link in the browser that started it."
 EXCHANGE = "Atlassian didn't accept the sign-in. Try again."
-NO_REFRESH = "Atlassian didn't allow Revenact to stay linked. Try again."
+NO_REFRESH = "Atlassian didn't allow Alfred to stay linked. Try again."
 TAKEN = "Someone else here has linked that Atlassian account."
 _stamp = serializers.DateTimeField().to_representation
 
@@ -1175,7 +1175,7 @@ def _back(outcome, detail=""):
 
 
 def no_site(host):
-    return f"Your Atlassian account can't open {host}, the site Revenact's Jira connection uses."
+    return f"Your Atlassian account can't open {host}, the site Alfred's Jira connection uses."
 
 
 def _link_payload(link, connectors):
@@ -2331,7 +2331,7 @@ def rows(step, reader, *, query):
             note = NOTE_SCOPE if exc.code == "missing_scope" else NOTE_BUSY
             continue
         for ch in members:
-            # SOC2:AUTH-02 a private channel Revenact doesn't read is an admin's choice (R2D2-15)
+            # SOC2:AUTH-02 a private channel Alfred doesn't read is an admin's choice (R2D2-15)
             if (team, ch["id"]) in taken or (ch["private"] and not may_private):
                 continue
             name = f"#{ch['name']}"
@@ -2488,13 +2488,13 @@ class UnsyncedChannelTests(OutsideFixture):
             self.save(self.csm, f"{pk}:C0NOPE").json()["steps"][str(self.step.pk)][
                 "channel_choice"
             ],
-            ["Choose a channel the Revenact app is in."],
+            ["Choose a channel the Alfred app is in."],
         )
         self.assertEqual(
             self.save(self.csm, f"{pk}:G0LEADS").json()["steps"][str(self.step.pk)][
                 "channel_choice"
             ],
-            ["Only an admin can choose a private channel Revenact doesn't read."],
+            ["Only an admin can choose a private channel Alfred doesn't read."],
         )
         self.assertEqual(self.save(self.admin, f"{pk}:G0LEADS").status_code, 200)
 
@@ -2507,7 +2507,7 @@ class UnsyncedChannelTests(OutsideFixture):
         )
         self.assertEqual(
             step["disabled_reason"],
-            "Only an admin can post in #leads, a private channel Revenact doesn't read.",
+            "Only an admin can post in #leads, a private channel Alfred doesn't read.",
         )
 
     def test_the_old_panel_still_moves_by_connector_id(self):
@@ -2532,8 +2532,8 @@ In `slack_replies.py`:
 
 ```python
 FROM_LIST = "Choose a Slack channel from the list."
-NOT_A_MEMBER = "Choose a channel the Revenact app is in."
-PRIVATE_ADMIN = "Only an admin can choose a private channel Revenact doesn't read."
+NOT_A_MEMBER = "Choose a channel the Alfred app is in."
+PRIVATE_ADMIN = "Only an admin can choose a private channel Alfred doesn't read."
 CANT_CHECK = "Couldn't check Slack's channels. Try again."
 ```
 
@@ -2594,7 +2594,7 @@ def _choose(action, choice, runner):
     team = str(config.get("team_id", ""))
     if found is None or (team, channel) in slack_channels.synced_ids(action.organisation_id):
         raise refuse(NOT_A_MEMBER)
-    # SOC2:AUTH-02 a private channel Revenact doesn't read is an admin's choice (R2D2-15)
+    # SOC2:AUTH-02 a private channel Alfred doesn't read is an admin's choice (R2D2-15)
     if found["private"] and not slack_channels.admin(runner):
         raise refuse(PRIVATE_ADMIN)
     return {
@@ -2616,11 +2616,11 @@ In `gates.blocked`, the Slack read rule becomes:
         return Blocked(f"You can't post in {channel_name(connector)}.")
     payload = step.payload if isinstance(step.payload, dict) else {}
     if slack and payload.get("unsynced") and payload.get("channel_private"):
-        # SOC2:AUTH-02 only an admin posts in a private channel Revenact doesn't read
+        # SOC2:AUTH-02 only an admin posts in a private channel Alfred doesn't read
         if not reader.has_capability(Capability.MANAGE_INTEGRATIONS):
             name = f"#{payload.get('channel_name')}" if payload.get("channel_name") else "the channel"
             return Blocked(
-                f"Only an admin can post in {name}, a private channel Revenact doesn't read.",
+                f"Only an admin can post in {name}, a private channel Alfred doesn't read.",
                 link=None,
             )
 ```
@@ -2638,7 +2638,7 @@ Expected: OK. Existing tests comparing a whole `slack.reply` `editable` list or 
 venv/bin/ruff check . && venv/bin/ruff format --check .
 git add services/agents/actions/slack_replies.py services/agents/outside/gates.py services/agents/tests/test_slack_reply_kind.py
 git add $(git diff --name-only -- services/agents/tests)
-git commit -m "feat(agents): a Slack step can move to a channel Revenact doesn't sync
+git commit -m "feat(agents): a Slack step can move to a channel Alfred doesn't sync
 
 Co-Authored-By: Claude Opus 5.5 (1M context) <noreply@anthropic.com>"
 ```

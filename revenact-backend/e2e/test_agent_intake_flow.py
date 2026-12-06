@@ -24,6 +24,7 @@ from e2e.http import http_get, http_patch, http_post
 from services.accounts.models import Organisation, User
 from services.agents import evidence, routing
 from services.agents.models import SignalThread
+from services.agents.tests.intake_fixtures import diagnosis_off
 from services.billing.models import BillingAccount
 from services.connectors.models import Connector
 from services.copilot.anthropic_client import CopilotNotConfigured
@@ -100,6 +101,8 @@ class AgentIntakeFlowTests(LiveServerTestCase):
         carl = User.objects.get(pk=body["id"])
         User.objects.filter(pk=carl.pk).update(function=User.Function.CS)
         org = carl.organisation
+        # This journey is about the agent's own steps: the diagnose track (CH-6) is off.
+        diagnosis_off(org)
         pizza = Customer.objects.create(
             organisation=org,
             name="Pizza Hut",

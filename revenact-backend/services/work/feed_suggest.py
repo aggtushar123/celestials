@@ -12,7 +12,7 @@ from .recommendations import LIST_RELATED, Opens, row_payload
 
 K = Recommendation.Kind
 KINDS = (K.RENEWAL_DUE, K.HEALTH_DROP, K.URGENT_TICKETS, K.ANOMALY)
-FROM = {"type": "revenact", "label": "Revenact"}
+FROM = {"type": "revenact", "label": "Alfred"}
 ORDER = ("created_at", "id")
 
 

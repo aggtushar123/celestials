@@ -1,5 +1,5 @@
 """End-to-end tier: real server, real HTTP, real test DB. A CSM asks Ask
-Revenact on his organisation's page, narrowed to an account and about one
+Alfred on his organisation's page, narrowed to an account and about one
 story item, mentioning the admin; the history tags the conversation with the
 page. The admin, mentioned, sees everything but not the CSM's own note, so the
 reply that quoted it is withheld from her — though she still sees where it

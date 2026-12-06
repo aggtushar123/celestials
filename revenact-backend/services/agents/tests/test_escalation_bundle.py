@@ -12,6 +12,7 @@ from django.test.utils import CaptureQueriesContext
 
 from services.accounts.models import User
 from services.agents.models import AgentBundle, AgentPolicy, BundleParticipant
+from services.agents.tests.intake_fixtures import diagnosis_off
 from services.agents.tests.outside_fixtures import OutsideFixture
 from services.customers.models import SlackConversation
 from services.knowledge.models import FunctionHead, FunctionOwner
@@ -392,6 +393,7 @@ class EscalationBundleTests(OutsideFixture):
         self.assertFalse(AgentBundle.objects.filter(thread=self.thread).exists())
 
     def test_a_reply_only_answer_with_no_department_is_as_before(self):
+        diagnosis_off(self.org)
         self.discuss()
         ctx, _ = self.thread_ctx(self.thread)
         line = self.thread_line(ctx, "message ")

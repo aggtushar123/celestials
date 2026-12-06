@@ -162,7 +162,7 @@ class SharedReaderTests(PipelinesSendFixture):
         self.on_seen = self.opportunity("On seen", account=self.seen)
         self.on_hidden = self.opportunity("On hidden", account=self.hidden, mrr=Decimal("9000"))
         self.conversation = Conversation.objects.create(
-            organisation=self.org, user=self.admin, title="Ask Revenact"
+            organisation=self.org, user=self.admin, title="Ask Alfred"
         )
 
     def ask(self, context, *, author=None, question="What is going on?"):

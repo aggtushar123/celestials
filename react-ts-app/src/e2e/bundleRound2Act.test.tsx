@@ -17,7 +17,7 @@ import { resetViewport } from '../test/viewport';
 // End-to-end tier (jsdom, no browser): the real panel, router and settings
 // page; only fetch is stubbed, in the round 2 D2 contract's shapes. Nothing
 // reaches Jira, Slack or Atlassian. Carl sees he acts as himself in Jira,
-// moves a Slack reply to a channel Revenact doesn't sync, reads a blocked
+// moves a Slack reply to a channel Alfred doesn't sync, reads a blocked
 // step's text, and links and unlinks his Jira account.
 
 afterEach(() => {

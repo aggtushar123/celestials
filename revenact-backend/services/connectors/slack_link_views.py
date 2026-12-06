@@ -2,7 +2,7 @@
 spec §3 Slack), mirroring the Jira link (`link_views`): the round trip is
 bound to the starting browser (core.oauth_browser); the callback is public,
 trusts its signed state only alongside that browser's cookie, and keeps no
-token unless the account is in the Slack workspace Revenact's Slack
+token unless the account is in the Slack workspace Alfred's Slack
 connection is in."""
 
 import logging
@@ -29,13 +29,11 @@ COOKIE = "revenact_slack_link"
 COOKIE_PATH = "/api/v1/connectors/slack-link/"
 LINK_OFF = "Linking a Slack account isn't set up on this deployment."
 NO_SLACK = "This workspace has no Slack connection yet."
-DENIED = "You didn't allow Revenact to use your Slack account."
+DENIED = "You didn't allow Alfred to use your Slack account."
 EXPIRED = "This link is invalid or has expired. Try again."
 OTHER_BROWSER = "Open the link in the browser that started it."
 EXCHANGE = "Slack didn't accept the sign-in. Try again."
-OTHER_TEAM = (
-    "Your Slack account is in a different Slack workspace from Revenact's Slack connection."
-)
+OTHER_TEAM = "Your Slack account is in a different Slack workspace from Alfred's Slack connection."
 TAKEN = "Someone else here has linked that Slack account."
 logger = logging.getLogger(__name__)
 _stamp = serializers.DateTimeField().to_representation
@@ -171,7 +169,7 @@ class SlackLinkCallbackView(APIView):
             )
         except ProviderError:
             return _refused(request, user, "exchange", EXCHANGE)
-        # SOC2:AUTH-02 only an account in the Slack workspace Revenact's connection is in
+        # SOC2:AUTH-02 only an account in the Slack workspace Alfred's connection is in
         if granted["team_id"] not in slack_links.team_ids(user.organisation_id):
             slack_links.revoke(granted["access_token"])  # kept nowhere
             return _refused(request, user, "other_team", OTHER_TEAM)

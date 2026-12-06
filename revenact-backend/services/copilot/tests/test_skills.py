@@ -85,7 +85,7 @@ class CatalogueTests(TestCase):
         self.assertIsNone(by["classification"]["last_run"])
 
     def test_the_dashboard_has_its_own_purpose_and_skill(self):
-        self.assertEqual(usage.PURPOSES["dashboard"], "Ask Revenact on the Dashboard")
+        self.assertEqual(usage.PURPOSES["dashboard"], "Ask Alfred on the Dashboard")
         skill = skills.BY_PURPOSE["dashboard"]
         self.assertEqual(skill.surface, "/dashboard")
         self.assertIn("See accounts outside the asker's filtered book", skill.never)
@@ -93,18 +93,18 @@ class CatalogueTests(TestCase):
 
 class ViewTests(APITestCase):
     def test_organizations_has_its_own_purpose_and_skill(self):
-        self.assertEqual(usage.PURPOSES["organizations"], "Ask Revenact on Organizations")
+        self.assertEqual(usage.PURPOSES["organizations"], "Ask Alfred on Organizations")
         skill = skills.BY_PURPOSE["organizations"]
         self.assertEqual(skill.surface, "/organizations")
         self.assertIn("See accounts outside the asker's filtered book", skill.never)
-        self.assertEqual(usage.PURPOSES["contacts"], "Ask Revenact on Contacts")
-        self.assertEqual(usage.PURPOSES["accounts"], "Ask Revenact on Accounts")
+        self.assertEqual(usage.PURPOSES["contacts"], "Ask Alfred on Contacts")
+        self.assertEqual(usage.PURPOSES["accounts"], "Ask Alfred on Accounts")
         skill = skills.BY_PURPOSE["accounts"]
         self.assertEqual(skill.purpose, "accounts")
-        self.assertEqual(skill.name, "Ask Revenact on Accounts")
+        self.assertEqual(skill.name, "Ask Alfred on Accounts")
         self.assertEqual(skill.surface, "/accounts")
         self.assertIn("See accounts or records outside the asker's visibility", skill.never)
-        self.assertEqual(usage.PURPOSES["pipelines"], "Ask Revenact on Pipelines")
+        self.assertEqual(usage.PURPOSES["pipelines"], "Ask Alfred on Pipelines")
         skill = skills.BY_PURPOSE["pipelines"]
         self.assertEqual(skill.surface, "/pipelines")
         self.assertIn(

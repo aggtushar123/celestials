@@ -41,7 +41,7 @@ function EntryProbe() {
   );
 }
 
-const rail = () => screen.queryByRole('complementary', { name: 'Ask Revenact' });
+const rail = () => screen.queryByRole('complementary', { name: 'Ask Alfred' });
 
 describe('the Ask rail on the dashboard', () => {
   beforeEach(() => vi.unstubAllGlobals());
@@ -59,10 +59,10 @@ describe('the Ask rail on the dashboard', () => {
     expect(within(rail()!).getByText('Ask about what is in front of you. Answers use your accounts, mail and tickets.')).toBeInTheDocument();
     expect(within(rail()!).queryByRole('list', { name: 'Suggested questions' })).not.toBeInTheDocument();
     // No header row of its own: the controls live in the top bar.
-    expect(within(rail()!).queryByRole('heading', { name: 'Ask Revenact' })).not.toBeInTheDocument();
+    expect(within(rail()!).queryByRole('heading', { name: 'Ask Alfred' })).not.toBeInTheDocument();
     expect(within(rail()!).queryByRole('button', { name: 'New chat' })).not.toBeInTheDocument();
     expect(rail()).toHaveClass('w-[320px]');
-    expect(within(rail()!).getByRole('region', { name: 'Ask Revenact conversation' })).toHaveClass('rv-card-glass');
+    expect(within(rail()!).getByRole('region', { name: 'Ask Alfred conversation' })).toHaveClass('rv-card-glass');
   });
 
   it('has its controls in the top bar pill, as Communications does', () => {
@@ -109,8 +109,8 @@ describe('the Ask rail on the dashboard', () => {
     const toggle = screen.getByRole('button', { name: 'Show Copilot' });
     expect(toggle).toHaveAttribute('aria-pressed', 'false');
     await userEvent.click(toggle);
-    expect(await screen.findByRole('complementary', { name: 'Ask Revenact' })).toBeInTheDocument();
-    await waitFor(() => expect(screen.getByPlaceholderText('Ask Revenact')).toHaveFocus());
+    expect(await screen.findByRole('complementary', { name: 'Ask Alfred' })).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByPlaceholderText('Ask Alfred')).toHaveFocus());
     expect(localStorage.getItem(ASK_PREFERENCE_KEY)).toBe('open');
     await userEvent.click(screen.getByRole('button', { name: 'Hide Copilot' }));
     await waitFor(() => expect(rail()).not.toBeInTheDocument());
@@ -135,7 +135,7 @@ describe('the Ask rail on the dashboard', () => {
   it('New chat clears the conversation and opens the rail without saving the choice', async () => {
     stubCopilot();
     renderDashboard('/dashboard/overview', () => <Probe />, 1440);
-    await userEvent.type(screen.getByPlaceholderText('Ask Revenact'), 'What needs me?{enter}');
+    await userEvent.type(screen.getByPlaceholderText('Ask Alfred'), 'What needs me?{enter}');
     await screen.findByText('Answer to: What needs me?');
     await userEvent.click(screen.getByRole('button', { name: 'New chat' }));
     await waitFor(() => expect(screen.queryByText('Answer to: What needs me?')).not.toBeInTheDocument());
@@ -144,24 +144,24 @@ describe('the Ask rail on the dashboard', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Hide Copilot' }));
     await waitFor(() => expect(rail()).not.toBeInTheDocument());
     await userEvent.click(screen.getByRole('button', { name: 'New chat' }));
-    expect(await screen.findByRole('complementary', { name: 'Ask Revenact' })).toBeInTheDocument();
+    expect(await screen.findByRole('complementary', { name: 'Ask Alfred' })).toBeInTheDocument();
     expect(localStorage.getItem(ASK_PREFERENCE_KEY)).toBe('closed');
   });
 
   it('keeps the conversation across areas, and a follow-up carries the new screen', async () => {
     const { spy } = stubCopilot();
     renderDashboard('/dashboard/overview', () => <Probe />, 1440);
-    await userEvent.type(screen.getByPlaceholderText('Ask Revenact'), 'What needs me?{enter}');
+    await userEvent.type(screen.getByPlaceholderText('Ask Alfred'), 'What needs me?{enter}');
     await screen.findByText('Answer to: What needs me?');
     await userEvent.click(screen.getByRole('link', { name: 'Go to forecast for owner 2' }));
     expect(screen.getByTestId('where')).toHaveTextContent('/dashboard/revenue/forecast?owner=2');
     expect(screen.getByText('Answer to: What needs me?')).toBeInTheDocument();
-    await userEvent.type(screen.getByPlaceholderText('Ask Revenact'), 'And here?{enter}');
+    await userEvent.type(screen.getByPlaceholderText('Ask Alfred'), 'And here?{enter}');
     await screen.findByText('Answer to: And here?');
     const [first, second] = postedBodies(spy);
     expect(first.context).toEqual({ surface: 'dashboard', area: 'overview', view: null, filters: { owner: '', lifecycle: '', customer: '' }, focus: null });
     expect(second.context).toEqual({ surface: 'dashboard', area: 'revenue', view: 'forecast', filters: { owner: '2', lifecycle: '', customer: '' }, focus: null });
-    const log = screen.getByRole('log', { name: 'Ask Revenact messages' });
+    const log = screen.getByRole('log', { name: 'Ask Alfred messages' });
     expect(within(log).getByText('Overview')).toBeInTheDocument();
     expect(within(log).getByText('Revenue › Forecast · Owner: 2')).toBeInTheDocument();
   });
@@ -169,7 +169,7 @@ describe('the Ask rail on the dashboard', () => {
   it('keeps a failed question and its Retry when the filters change', async () => {
     const { spy } = stubCopilot({ statuses: [502] });
     renderDashboard('/dashboard/overview', () => <Probe />, 1440);
-    await userEvent.type(screen.getByPlaceholderText('Ask Revenact'), 'What needs me?{enter}');
+    await userEvent.type(screen.getByPlaceholderText('Ask Alfred'), 'What needs me?{enter}');
     expect(await within(rail()!).findByRole('alert')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('link', { name: 'Go to forecast for owner 2' }));
     expect(screen.getByTestId('where')).toHaveTextContent('/dashboard/revenue/forecast?owner=2');
@@ -212,6 +212,6 @@ describe('the Ask rail on the dashboard', () => {
     const [sent] = postedBodies(spy);
     expect((sent.context as { focus: unknown }).focus).toEqual({ kind: 'attention', key: 'renewal:9' });
     expect(within(rail()!).queryByRole('button', { name: 'Remove focus' })).not.toBeInTheDocument();
-    expect(screen.getByPlaceholderText('Ask Revenact')).toHaveValue('');
+    expect(screen.getByPlaceholderText('Ask Alfred')).toHaveValue('');
   });
 });

@@ -268,4 +268,56 @@ describe('Login page', () => {
     expect(localStorage.getItem('revenact_access_token')).toBeNull();
     expect(localStorage.getItem('revenact_user')).toBeNull();
   });
+
+  describe('demo seats', () => {
+    const SEATS = [
+      { email: 'tushar@tryalfred.test', name: 'Tushar', role: 'Admin' },
+      { email: 'jesh@tryalfred.test', name: 'Jesh', role: 'CSM' },
+    ];
+
+    it('shows no seats when the backend offers none', async () => {
+      stubFetch({ ...NO_PROVIDERS, '/auth/demo-accounts/': { ok: false, status: 404, body: { detail: 'Not found.' } } });
+      renderLogin();
+      await screen.findByLabelText('Work email');
+      expect(screen.queryByRole('heading', { name: 'Try the prototype' })).not.toBeInTheDocument();
+    });
+
+    it('lists each seat with its role, and one click signs in', async () => {
+      const user = userEvent.setup();
+      const fetchMock = stubFetch({
+        ...NO_PROVIDERS,
+        '/auth/demo-accounts/': { body: SEATS },
+        '/auth/demo-login/': { body: { access: 'a.b.c', refresh: 'r', user: mockUser } },
+      });
+      renderLogin();
+
+      const tushar = await screen.findByRole('button', { name: 'Sign in as Tushar, Admin' });
+      expect(screen.getByRole('button', { name: 'Sign in as Jesh, CSM' })).toBeInTheDocument();
+      expect(tushar).toHaveTextContent('tushar@tryalfred.test');
+
+      await user.click(tushar);
+      expect(await screen.findByText('Dashboard Home')).toBeInTheDocument();
+      expect(fetchMock.mock.calls.some(([url]) => String(url).includes('/auth/demo-login/'))).toBe(true);
+      expect(localStorage.getItem('revenact_access_token')).toBe('a.b.c');
+    });
+
+    it('shows the error and frees the seats when a sign-in is refused', async () => {
+      const user = userEvent.setup();
+      stubFetch({
+        ...NO_PROVIDERS,
+        '/auth/demo-accounts/': { body: SEATS },
+        '/auth/demo-login/': {
+          ok: false,
+          status: 400,
+          body: { code: 'NOT_A_DEMO_SEAT', detail: "That account isn't available in the demo." },
+        },
+      });
+      renderLogin();
+
+      await user.click(await screen.findByRole('button', { name: 'Sign in as Jesh, CSM' }));
+      expect(await screen.findByRole('alert')).toBeInTheDocument();
+      await waitFor(() => expect(screen.getByRole('button', { name: 'Sign in as Jesh, CSM' })).toBeEnabled());
+      expect(screen.queryByText('Dashboard Home')).not.toBeInTheDocument();
+    });
+  });
 });

@@ -71,7 +71,7 @@ TONE_INSTRUCTIONS = {
 }
 
 SYSTEM_PERSONA = (
-    "You are Copilot, an AI assistant built into Revenact, a customer-success "
+    "You are Copilot, an AI assistant built into Alfred, a customer-success "
     "and revenue platform used by the whole company — customer success, "
     "engineering, sales, analytics and leadership. You're given a real-data "
     "summary below: the asker's own customers and accounts if they own any, "
@@ -2159,7 +2159,7 @@ def _company_open_to(user, company):
 
 def _org_emails(user):
     """Every filed email the person may read: on a customer or account they
-    may open, then the mailbox rule (its owner, or shared to Revenact) on top."""
+    may open, then the mailbox rule (its owner, or shared to Alfred) on top."""
     from services.customers.scoping import visible_children_q
 
     # SOC2:AUTH-02 an account's email follows the account's visibility too

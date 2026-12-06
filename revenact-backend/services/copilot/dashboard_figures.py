@@ -1,4 +1,4 @@
-"""The figures on each dashboard area, recomputed on the server for Ask Revenact.
+"""The figures on each dashboard area, recomputed on the server for Ask Alfred.
 
 Each function calls the same service code as its area's endpoint, for the
 same viewer and filters, so what the assistant is told equals what the screen

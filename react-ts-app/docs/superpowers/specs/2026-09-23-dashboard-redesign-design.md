@@ -2,7 +2,7 @@
 
 Date: 2026-09-23. Status: approved in brainstorming, awaiting spec review.
 Covers projects B (how data pages connect) and C (visual redesign). Project A,
-Ask Revenact on the Dashboard grounded in what is on screen, gets its own
+Ask Alfred on the Dashboard grounded in what is on screen, gets its own
 spec once this lands; this design keeps the right-hand slot free for it.
 
 ## Why
@@ -197,7 +197,7 @@ differ from the text above, these win.
 Shared components (under `src/pages/dashboard/shared/`):
 
 - `DashboardFrame`: tab row, sub-view switch, filter bar, outlet, and the
-  reserved right slot (used by `DrillPanel` now, by Ask Revenact in project A).
+  reserved right slot (used by `DrillPanel` now, by Ask Alfred in project A).
 - `FilterBar`: URL-synced via `useSearchParams`; replaces 8 copies.
 - `Kpi` / `KpiStrip`: four per row, hairline dividers, DM Mono with
   `tabular-nums`; semantic colour only on a number that means loss or gain.
@@ -289,6 +289,6 @@ Docs updated in the same PRs: `docs/04-app-flow.md`, `docs/03-ui-ux-design.md`
 
 ## Out of scope
 
-Ask Revenact on the Dashboard (project A); moving body text to Lato; new
+Ask Alfred on the Dashboard (project A); moving body text to Lato; new
 chart types; a custom dashboard builder; assigning attention items to
 teammates; a single global date range.

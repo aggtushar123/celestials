@@ -110,7 +110,7 @@ export function WebhooksPage() {
   return (
     <SettingsFrame
       title={title}
-      intro="Get notified at a URL of your choosing when something happens in Revenact."
+      intro="Get notified at a URL of your choosing when something happens in Alfred."
       action={
         showAddForm ? undefined : (
           <button ref={addButtonRef} type="button" onClick={() => setShowAddForm(true)} className={BUTTON}>
@@ -257,7 +257,7 @@ export function WebhooksPage() {
       {deleteTarget && (
         <ConfirmDialog
           title="Delete this webhook?"
-          message="This can't be undone: Revenact stops notifying this URL."
+          message="This can't be undone: Alfred stops notifying this URL."
           confirmLabel="Delete"
           danger
           onConfirm={async () => {

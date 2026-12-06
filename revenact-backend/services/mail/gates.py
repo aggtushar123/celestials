@@ -37,7 +37,7 @@ GOOGLE_DENIED = "GOOGLE_DENIED"
 BROWSER_MISMATCH = "BROWSER_MISMATCH"
 
 MESSAGES = {
-    GMAIL_NOT_ENABLED: "Your workspace isn't enabled for Gmail yet: ask Revenact support.",
+    GMAIL_NOT_ENABLED: "Your workspace isn't enabled for Gmail yet: ask Alfred support.",
     MEMBER_SUSPENDED: "Your access to this workspace is suspended, so Gmail can't be connected.",
     NO_SEAT: "You need a seat in this workspace to connect Gmail. Ask an admin.",
     NO_VERIFIED_DOMAIN: (
@@ -45,13 +45,13 @@ MESSAGES = {
         "An admin can verify one in Settings."
     ),
     SCOPES_MISSING: (
-        "Revenact needs all the Gmail permissions on the consent screen. "
+        "Alfred needs all the Gmail permissions on the consent screen. "
         "Connect again and leave them all ticked."
     ),
-    ADDRESS_IN_USE: "This Google account is already connected by someone else in Revenact.",
+    ADDRESS_IN_USE: "This Google account is already connected by someone else in Alfred.",
     GOOGLE_DENIED: (
         "Google didn't grant access. Either you cancelled, or this Google account isn't on "
-        "Revenact's test-user list yet: ask Revenact support."
+        "Alfred's test-user list yet: ask Alfred support."
     ),
     BROWSER_MISMATCH: (
         "Finish connecting in the same browser you started from. "

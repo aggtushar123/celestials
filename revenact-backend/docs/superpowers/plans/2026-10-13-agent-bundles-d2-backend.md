@@ -684,7 +684,7 @@ bundle.save(update_fields=["status", "reject_reason", "reject_note", "rejected_b
                 .values_list("decided_by__name", flat=True)
                 .first()
             )
-        body = {"code": "BUNDLE_REJECTED", "detail": f"{rejecter or 'Revenact'} rejected this."}
+        body = {"code": "BUNDLE_REJECTED", "detail": f"{rejecter or 'Alfred'} rejected this."}
 ```
 
 `services/agents/bundle_payloads.py`, `_one`: add `"rejected_by": person(bundle.rejected_by),` after `"reject_note"`. History's query (`bundle_views.BundleHistoryView`) already `select_related("customer", "account", "run_by", "edited_by", "routed_user")`: add `"rejected_by"` there, and in `bundle_for` nothing (one bundle: one extra join is not worth a parameter; `person()` on an unselected FK costs one query only for a rejected bundle's detail).
@@ -5779,7 +5779,7 @@ Co-Authored-By: Claude Opus 5.5 (1M context) <noreply@anthropic.com>"
 
 - [ ] **Step 7: The local database, the Chrome test, the hand-off**
 
-- **Never migrate the shared dev database `revenact`** (`.env`). The joint by-eye Chrome test is the frontend plan's last task (react-ts-app `docs/superpowers/plans/2026-10-13-agent-bundles-d2-frontend.md`, ports 8012 and 5182): start this branch's server on 8012 against a **copy** of the dev database (`createdb -T revenact revenact_d2` with the owner's OK, then `DATABASE_URL=postgres://.../revenact_d2 $PY manage.py migrate` and `runserver 8012`), or a fresh database seeded with fake records only. Real model calls cost credits: keep the by-eye run to two or three threads, triggered with `run_agent_signals --organisation <id>` after making their threads quiet.
+- **Never migrate the shared dev database `revenact`** (`.env`). The joint by-eye Chrome test is the frontend plan's last task (react-ts-app `docs/superpowers/plans/2026-10-13-agent-bundles-d2-frontend.md`, ports 8012 and 5182): start this branch's server on 8012 against a **copy** of the dev database (`createdb -T alfred revenact_d2` with the owner's OK, then `DATABASE_URL=postgres://.../revenact_d2 $PY manage.py migrate` and `runserver 8012`), or a fresh database seeded with fake records only. Real model calls cost credits: keep the by-eye run to two or three threads, triggered with `run_agent_signals --organisation <id>` after making their threads quiet.
 - Hand-off: the branch head, the test count, the measured ceilings, the follow-ups (the `agentsignals` service in `revenact-infra`'s production compose; D2-2 unmatched items with D3). Do not push a PR or merge: the owner decides (merge order: this backend PR, then the frontend PR).
 
 ---

@@ -42,7 +42,7 @@ export interface MailAccount {
 }
 
 /** A Gmail user label, resolved by the server (contract §6). `id` is
- *  Revenact's MailLabel id; `color` is Gmail's pair, or null. */
+ *  Alfred's MailLabel id; `color` is Gmail's pair, or null. */
 export interface MailLabel {
   id: number;
   name: string;
@@ -114,7 +114,7 @@ export interface MailMessageDetail extends MailMessage {
   /** Sanitised at store; "" when there is none or it was too large: show `body`. */
   html_body: string;
   attachments: MailAttachmentMeta[];
-  /** Added to Revenact: its filed copy is shared on the customer (2026-10-17). Absent from older backends. */
+  /** Added to Alfred: its filed copy is shared on the customer (2026-10-17). Absent from older backends. */
   shared?: boolean;
 }
 

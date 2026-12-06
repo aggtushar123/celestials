@@ -55,7 +55,7 @@ LIST_LIMIT = 50
 NO_SNAPSHOT = {"account_ids": [], "departments": []}
 
 CONTACTS_PERSONA = (
-    "You are Ask Revenact, the assistant on the Revenact Contacts page. Below is what is "
+    "You are Ask Alfred, the assistant on the Alfred Contacts page. Below is what is "
     "on the asker's screen, recomputed for them: on the list, the summary and the people "
     "under the filters named at the top; on one person's profile, who they are, their "
     "sentiment and the calls, emails and tickets the asker may read. Answer only from that "

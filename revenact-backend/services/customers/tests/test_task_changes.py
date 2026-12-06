@@ -181,7 +181,7 @@ class AddTaskTests(TaskChangesFixture):
         self.make(assignee=self.csm, actor=self.csm)
         self.assertEqual(self.notes(), [])
 
-    def test_revenact_tells_everyone_including_the_rule_owner(self):
+    def test_alfred_tells_everyone_including_the_rule_owner(self):
         task = self.make(
             actor=None, created_by=self.csm, source=Task.Source.RULE, event_data={"rule": 7}
         )
@@ -189,7 +189,7 @@ class AddTaskTests(TaskChangesFixture):
         self.assertIsNone(task.events.get().actor)
         [(recipient, actor, message, _)] = self.notes()
         self.assertEqual((recipient, actor), (self.csm.pk, None))
-        self.assertEqual(message, "Revenact assigned you “Call them” on Pizza Hut.")
+        self.assertEqual(message, "Alfred assigned you “Call them” on Pizza Hut.")
 
     def test_a_record_the_assignee_cannot_open_is_not_named(self):
         self.make("West handover", on=self.west, assignee=self.csm, actor=self.other)

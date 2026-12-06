@@ -3,7 +3,7 @@
 Owner's request (2026-10-06): the Brain pages "don't look good". The
 navigation is still the original design, the font differs from the rest of the
 app, and there is a lot of padding on both sides. The Brain is the product's
-main selling point, so it should look elegant. Ask Revenact on the Brain was
+main selling point, so it should look elegant. Ask Alfred on the Brain was
 approved as the **next** delivery. This spec covers the UI only.
 
 Frontend only. No data, scope, privacy or behaviour changes.
@@ -157,6 +157,6 @@ refusal states (only restyled into the frame).
 
 ## 5. Out of scope
 
-Ask Revenact on the Brain (next delivery: `BrainAskLayout`, surface
+Ask Alfred on the Brain (next delivery: `BrainAskLayout`, surface
 `'brain'`, a grounding context, the rail through `BrainFrame`'s `rail` slot),
 and any change to what a page shows.

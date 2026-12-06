@@ -55,4 +55,4 @@ def describe(facts):
     """The task's description: why it was recommended."""
     if not facts:
         return ""
-    return "Recommended by Revenact:\n" + "\n".join(f"- {fact}" for fact in facts)
+    return "Recommended by Alfred:\n" + "\n".join(f"- {fact}" for fact in facts)

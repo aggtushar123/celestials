@@ -78,7 +78,7 @@ Their **Deals & risks** tabs keep their layout; each item gains the date line an
 - **Audit:** `opportunity.created|updated|deleted`, `risk.…`, and the bulk batch; no field values in the event beyond ids and the changed field names.
 - **Query counts** pinned and flat as the book grows.
 
-## 3. Ask Revenact on Pipelines (delivery 2)
+## 3. Ask Alfred on Pipelines (delivery 2)
 
 The ✦ rail on the list and Board; one conversation across both kinds and views. Context `{surface: "pipelines", kind, view, filters}`; the server recomputes the viewer's filtered book with the delivery 1 code and answers from the tiles, the stage groups, the largest open items, what is overdue and what closes within 90 days. As on Accounts: server-built labels, a same-reading 400 for a filter the viewer cannot open, record text fenced as untrusted, and shared replies snapshotting every item and organisation or account covered, withheld from a reader who cannot see them all (failing closed). Its own `pipelines` surface and purpose with a `Skill`. "Ask about this" on an item focuses the question on it.
 

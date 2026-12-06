@@ -27,7 +27,7 @@ describe('MailboxSignature (round 2 D1 Decisions 4, 5)', () => {
   it('lets an Outlook owner write and save their signature', async () => {
     const store = renderSignature();
     const box = screen.getByRole('textbox', { name: 'Signature' });
-    expect(screen.getByText('Added under every email you send from Revenact. Up to 10 lines.')).toBeInTheDocument();
+    expect(screen.getByText('Added under every email you send from Alfred. Up to 10 lines.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Save' })).toHaveAttribute('aria-disabled', 'true');
     await userEvent.type(box, 'Carl CSM{Enter}Acme');
     await userEvent.click(screen.getByRole('button', { name: 'Save' }));

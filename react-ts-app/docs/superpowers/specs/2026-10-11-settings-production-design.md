@@ -203,7 +203,7 @@ Roles and Access tabs keep their content inside the new section styles.
 **Plan & billing.** Header tiles: Seats (used of total, bar neutral below
 90%, warning from 90% to 100%, danger only over), AI credits (balance) and
 Plan (name and state). Plan section: when the trial end is in the past, "Trial
-ended {date}" with the hint "Contact Revenact to choose a plan; it is applied
+ended {date}" with the hint "Contact Alfred to choose a plan; it is applied
 the same day." (text only, no new link); when in the future, "Free until {date}". The "No plans are published
 yet" card is removed. Credit history: compact table (when, what, change,
 balance; numbers right-aligned, `tabular-nums`) showing 25 rows and an

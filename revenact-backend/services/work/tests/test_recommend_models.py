@@ -71,7 +71,12 @@ class WorkSettingsTests(RecommendFixture):
             DEFAULT_SOURCES,
             {
                 "renewal_due": {"enabled": True, "days": 30},
-                "health_drop": {"enabled": True, "drop": 0.5, "window_days": 14},
+                "health_drop": {
+                    "enabled": True,
+                    "drop": 1.5,
+                    "window_days": 14,
+                    "quiet_days": 30,
+                },
                 "urgent_tickets": {"enabled": True, "min": 1},
                 "anomaly": {"enabled": True},
             },

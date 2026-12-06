@@ -149,7 +149,7 @@ function App() {
           }
         />
 
-        {/* The internal portal: Revenact staff, second factor required. Its
+        {/* The internal portal: Alfred staff, second factor required. Its
             own shell, never the tenant one. */}
         <Route
           path="/platform"

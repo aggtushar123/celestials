@@ -115,7 +115,7 @@ function VoicePanel({ row, currency }: { row: Row; currency: CurrencyCode }) {
   );
 }
 
-/** The Revenact ID, the organisations as links (each opens with this
+/** The Alfred ID, the organisations as links (each opens with this
  *  account's chip chosen), then contact details. */
 function ProfilePanel({ row, currency }: { row: Row; currency: CurrencyCode }) {
   const organisations = row.details.profile.organisations;

@@ -15,9 +15,9 @@ describe('agent access words', () => {
   });
 
   it('hints at what Allow agents to act will do', () => {
-    expect(accessHint(agents({ needs: 'consent' }))).toBe('Slack will ask you to let Revenact post.');
+    expect(accessHint(agents({ needs: 'consent' }))).toBe('Slack will ask you to let Alfred post.');
     expect(accessHint(agents({ needs: 'token' }))).toBe('Needs a Slack bot token that can post (chat:write).');
-    expect(accessHint({ ...agents({}), provider: 'jira', agents: { kinds: ['jira.create', 'jira.assign'], can_act: false, needs: 'permission', allowed_by: null, allowed_at: null } })).toBe('Revenact checks this Jira account can create and assign issues.');
+    expect(accessHint({ ...agents({}), provider: 'jira', agents: { kinds: ['jira.create', 'jira.assign'], can_act: false, needs: 'permission', allowed_by: null, allowed_at: null } })).toBe('Alfred checks this Jira account can create and assign issues.');
     expect(accessHint({ ...base, provider: 'zendesk', provider_display: 'Zendesk', agents: { kinds: [], can_act: false, needs: null, allowed_by: null, allowed_at: null } })).toBe("Agents can't act in Zendesk yet.");
   });
 

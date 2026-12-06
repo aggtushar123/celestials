@@ -28,6 +28,6 @@ describe('Jira link words (round 2 D2 frontend Decisions 1 to 3)', () => {
 
   it('keeps the fixed sentences', () => {
     expect(JIRA_LINK.LOST).toBe('Your Jira link stopped working. Link it again, or unlink it.');
-    expect(JIRA_LINK.UNLINK_MESSAGE).toBe("The Jira steps you run will act as the Jira connection's account. To remove Revenact's access fully, also remove it under Connected apps in your Atlassian account.");
+    expect(JIRA_LINK.UNLINK_MESSAGE).toBe("The Jira steps you run will act as the Jira connection's account. To remove Alfred's access fully, also remove it under Connected apps in your Atlassian account.");
   });
 });

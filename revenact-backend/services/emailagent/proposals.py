@@ -54,7 +54,7 @@ def book(proposal, user, *, starts_at=None, length_minutes=None, request=None):
             title=proposal.topic,
             starts_at=start,
             ends_at=start + timedelta(minutes=length),
-            description=f"Asked for by {asker} (Revenact).",
+            description=f"Asked for by {asker} (Alfred).",
             request_id=f"proposal-{proposal.pk}",
             request=request,
         )

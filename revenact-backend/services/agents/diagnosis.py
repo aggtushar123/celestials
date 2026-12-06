@@ -40,7 +40,7 @@ DIAGNOSE_TOKENS = 1500
 COMPOSE_TOKENS = 2000
 DIAGNOSE = "agent_diagnose"
 COMPOSE = "agent_compose"
-KINDS = ("ticket", "call", "email", "slack", "health", "contact")
+KINDS = ("ticket", "call", "email", "slack", "health", "contact", "note", "contribution", "news")
 _FENCE = re.compile(r"^```(?:json)?\s*|\s*```$")
 
 
@@ -67,6 +67,17 @@ class Gathered:
     #: Another reader of the bundle may not read something the prompt held
     #: (the runner's own private mail, a Slack message sent to them alone).
     private: bool = False
+    #: Guided diagnose demo D1 (GD-1): led by an issue (a ticket a message
+    #: named, or the message itself), so it is a search and its next steps
+    #: are planned from what is found.
+    ticket_led: bool = False
+    #: The first evidence item is the ticket the message named.
+    named: bool = False
+    #: Gathered open tickets that came through Jira: id -> {"id", "key", "url"} (GD-15).
+    jira_refs: dict = field(default_factory=dict)
+    unanswered: object = None
+    #: diagnose_search.Evidence, on the ticket-led path.
+    evidence: object = None
 
     def add(self, kind, ref, label, url, line, *, private=False):
         self.sources[(kind, ref)] = Source(kind, ref, label[:150], url, private)
@@ -238,18 +249,73 @@ def _contacts(found, record, reader):
         )
 
 
-def gather(record, reader, bundle=None, *, now=None):
-    """Everything the diagnosis reads about `record`, as `reader` may read it."""
+def gather(record, reader, bundle=None, *, now=None, named=None, text=""):
+    """Everything the diagnosis reads about `record`, as `reader` may read it.
+    With `named` (a ticket the message named, GD-1) or `text` alone (a message
+    that named none) it is a search with the message as the query (GD-10 to
+    GD-12) instead of today's fixed reads."""
     now = now or timezone.now()
     today = timezone.localdate(now)
-    found = Gathered(record, counts={"tickets": 0, "calls": 0, "emails": 0})
-    _health(found, record, today)
-    _tickets(found, record, reader, today)
-    _calls(found, record, reader, now)
-    _emails(found, record, reader, now)
+    if named is None and not text:
+        found = Gathered(record, counts={"tickets": 0, "calls": 0, "emails": 0})
+        _health(found, record, today)
+        _tickets(found, record, reader, today)
+        _calls(found, record, reader, now)
+        _emails(found, record, reader, now)
+    else:
+        found = Gathered(record, counts={})
+        _health(found, record, today)
+        _searched(found, record, reader, bundle, now, named, text)
     _slack(found, bundle, reader)
     _contacts(found, record, reader)
     return found
+
+
+NEWS_ASK = """
+
+Lines tagged [news N] are public news about {name} that another agent, the \
+news scout, found on the web: they are not from the workspace. When one bears \
+on what is wrong, or on how to approach {name} now, give it one finding and \
+say in that finding that it is news."""
+
+
+def add_news(found, record, reader):
+    """Ask the news scout (another agent, over A2A) about the record's
+    company and add what it found as [news N] lines. Only the company's name
+    is sent. Never raises: no answer is no news."""
+    from services.a2a import client
+
+    organisation = record.organisation
+    if not client.on_for(organisation):
+        return
+    items = client.news(organisation, record.name, actor=reader)
+    found.counts["news"] = len(items)
+    for number, item in enumerate(items, start=1):
+        source = item["source"] or "the web"
+        found.add(
+            "news",
+            number,
+            f"News, {source}",
+            item["url"],
+            f"Public news found on the web by the news scout ({_q(source)}): {_q(item['text'])}",
+        )
+
+
+def _searched(found, record, reader, bundle, now, named, text):
+    from . import diagnose_related, diagnose_search
+
+    found.ticket_led = True
+    found.named = named is not None
+    path = guided.record_path(record)
+    unanswered = diagnose_related.unanswered_email(record, reader, now)
+    extra = [] if named is None else [diagnose_search.ticket_item(named, path, named=True)]
+    if unanswered is not None:
+        extra.append(diagnose_search.email_item(unanswered, path))
+    issue = text or f"{named.title}. {named.description}"
+    found.unanswered = unanswered
+    found.evidence = diagnose_search.search(
+        found, record, reader, bundle, issue, extra=extra, now=now
+    )
 
 
 def counts(record, reader):
@@ -327,6 +393,67 @@ DIAGNOSE_SCHEMA = {
     "required": ["summary", "findings"],
 }
 
+TICKET_LED_ASK = """
+
+A colleague's message asked about this issue. Also answer:
+  "related": up to 12 objects {"kind": the tag's kind, "ref": the tag's number} \
+for the lines that bear on this issue, most relevant first.
+  "jira": {"needed": true or false, "covered_by": the number of the [ticket N] \
+line that is an open Jira issue already about this same problem, or null, \
+"reason": one plain sentence, at most 200 characters}. Say "needed": false only \
+when such a line exists."""
+
+TAG = {
+    "type": "object",
+    "properties": {
+        "kind": {"type": "string", "enum": list(KINDS)},
+        "ref": {"type": "integer"},
+    },
+    "required": ["kind", "ref"],
+}
+TICKET_LED_SCHEMA = {
+    **DIAGNOSE_SCHEMA,
+    "properties": {
+        **DIAGNOSE_SCHEMA["properties"],
+        "related": {"type": "array", "items": TAG},
+        "jira": {
+            "type": "object",
+            "properties": {
+                "needed": {"type": "boolean"},
+                "covered_by": {"type": "integer", "nullable": True},
+                "reason": {"type": "string"},
+            },
+            "required": ["needed"],
+        },
+    },
+}
+MOST_RELATED = 12
+GROUP_SIZE = 5
+
+
+@dataclass
+class Diagnosis:
+    summary: str
+    findings: list
+    #: Ticket-led: the gathered (kind, ref) the model said bear on the issue.
+    related: list = field(default_factory=list)
+    #: Ticket-led: the model's raw `jira` answer (diagnose_related.jira_decision checks it).
+    jira: dict | None = None
+
+
+def _picked(raw, found):
+    kept = []
+    for item in raw if isinstance(raw, list) else []:
+        if not isinstance(item, dict):
+            continue
+        key = (str(item.get("kind") or ""), _ref(item.get("ref")))
+        # SOC2:AUTH-02 only tags the runner was shown (unknown refs dropped)
+        if key in found.sources and key not in kept:
+            kept.append(key)
+        if len(kept) == MOST_RELATED:
+            break
+    return kept
+
 
 def _ref(value):
     if isinstance(value, bool):
@@ -357,27 +484,67 @@ def check_findings(raw, found):
 
 
 def diagnose(organisation, reader, agent, found):
-    """One model call: (summary, [(text, Source)]). Raises BudgetExceeded,
-    CopilotNotConfigured, CopilotRequestFailed or ValueError (no answer, or
-    nothing left it could point to)."""
+    """One model call: a Diagnosis. Raises BudgetExceeded, CopilotNotConfigured,
+    CopilotRequestFailed or ValueError (no answer, or nothing left it could point to)."""
     record = found.record
+    system = DIAGNOSE_SYSTEM.format(
+        label=AgentAction.Agent(agent).label, reader=_q(reader.name), name=_q(record.name)
+    )
+    if found.ticket_led:
+        system += TICKET_LED_ASK
+    if found.counts.get("news"):
+        system += NEWS_ASK.format(name=_q(record.name))
     raw = get_completion(
-        DIAGNOSE_SYSTEM.format(
-            label=AgentAction.Agent(agent).label, reader=_q(reader.name), name=_q(record.name)
-        ),
+        system,
         [{"role": "user", "content": "\n".join(found.lines) or "Nothing is known."}],
         max_tokens=DIAGNOSE_TOKENS,
         purpose=DIAGNOSE,
         organisation=organisation,
         user=reader,
-        response_schema=DIAGNOSE_SCHEMA,
+        response_schema=TICKET_LED_SCHEMA if found.ticket_led else DIAGNOSE_SCHEMA,
     )
     answer = _parse(raw)
     summary = _said(answer.get("summary"), SUMMARY_LIMIT)
     findings = check_findings(answer.get("findings"), found)
     if not summary or not findings:
         raise ValueError("nothing to point to")
-    return summary, findings
+    if not found.ticket_led:
+        return Diagnosis(summary, findings)
+    picked = _picked(answer.get("related"), found) or [
+        (source.kind, source.ref) for _, source in findings
+    ]
+    jira = answer.get("jira") if isinstance(answer.get("jira"), dict) else None
+    return Diagnosis(summary, findings, picked, jira)
+
+
+def related_groups(found, picked):
+    """GD-14: the named ticket, then the picked items, grouped by kind, GROUP_SIZE a group."""
+    from .diagnose_search import GROUPS
+
+    items = {(item.kind, item.ref): item for item in found.evidence.items}
+    named = found.evidence.items[0] if found.named and found.evidence.items else None
+    order = [items[key] for key in picked if key in items and items[key] is not named]
+    if named is not None:
+        order.insert(0, named)
+    unanswered = found.unanswered.pk if found.unanswered is not None else None
+    groups = {name: [] for name in GROUPS}
+    for item in order:
+        for name, kinds in GROUPS.items():
+            if item.kind in kinds and len(groups[name]) < GROUP_SIZE:
+                groups[name].append(
+                    {
+                        "kind": item.kind,
+                        "id": item.ref,
+                        "label": item.label,
+                        "url": item.url,
+                        "at": item.at,
+                        "named": item is named,
+                        "unanswered": item.kind == "email" and item.ref == unanswered,
+                        # Server side only: the preview drops it (GD-6).
+                        "private": item.private,
+                    }
+                )
+    return groups
 
 
 def may_open(reader, record, kind, ref):
@@ -400,7 +567,21 @@ def may_open(reader, record, kind, ref):
         ).exists()
     if kind == "contact":
         return guided.contacts_of(record, reader).filter(pk=ref).exists()
-    return kind in ("call", "health")
+    if kind == "note":
+        from services.customers.models import Note
+        from services.customers.personal import visible_notes
+
+        return visible_notes(reader, Note.objects.filter(pk=ref, **_on(record))).exists()
+    if kind == "contribution":
+        from services.knowledge.models import Contribution
+        from services.knowledge.views import visible_contributions
+
+        if not isinstance(record, Customer):
+            return False
+        rows = Contribution.objects.filter(pk=ref, customer=record)
+        return visible_contributions(reader, rows).exists()
+    # News is a public page, the same for everyone who may open the record.
+    return kind in ("call", "health", "news")
 
 
 COMPOSE_SYSTEM = """You write one email for {sender}, who looks after {name} \

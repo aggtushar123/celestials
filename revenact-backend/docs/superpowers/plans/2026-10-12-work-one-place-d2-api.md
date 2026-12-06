@@ -30,7 +30,7 @@ will notice.
 | D10 | **Retired switches leave the settings API.** `GET /work/settings/` no longer lists `overdue_tasks`, `open_questions` or `agent`; a stored value for them is ignored; a `PATCH` naming one is `400 {"sources": {"<kind>": ["Unknown source."]}}` like any unknown source. | Low: an old browser tab toggling a retired switch sees the refusal. |
 | D11 | **AI agent proposals get their own once-a-day notice** (owner decision on Q1). Their old "recommendations waiting" notice came from the mirror recommendation, which is retired; a new `agent_proposal_waiting` notice ("AI proposal waiting") replaces it: at most one per person per day, only to people who could decide a new proposal on their own My work, linking `/work/mine?kind=approval` (§4.1). | Low: one notification kind the bell renders like any other. |
 | D12 | **"Run now" on an agent no longer refreshes recommendations** (its proposals are approvals now); it sends the AI proposal notice instead (§4.1). Its answer is unchanged. | None. |
-| D13 | **Brain's Ask keeps "what's waiting" as background.** Only the two Waiting routes and the badge count are removed; `brain.waiting.build` stays as one of Ask Revenact's grounding sources (Ask history can name the old tab). | Low: a later round can drop it. |
+| D13 | **Brain's Ask keeps "what's waiting" as background.** Only the two Waiting routes and the badge count are removed; `brain.waiting.build` stays as one of Ask Alfred's grounding sources (Ask history can name the old tab). | Low: a later round can drop it. |
 | D14 | **Links into Work.** Task notices (assigned, overdue, escalated) open the task over My work: `/work/mine?task=<id>`, a manager's escalation included. The daily digest links `/work/mine`; the new-recommendations notice `/work/mine?kind=suggestion`; the rule-review notice `/work/mine?kind=approval`. Notifications already sent keep their old links; the frontend's redirects (`/work/today`, `/work/recommended`, `/brain/waiting`, `/brain/review`) stay, so no stored row is rewritten. | Low. |
 | D15 | **`GET /work/recommendations/` stays** (unchanged shape). Nothing in the app reads it after this delivery; it is not removed here. | None. |
 
@@ -198,7 +198,7 @@ open are client-only. Their refusals are unchanged: 409 means someone else decid
 | `GET /work/today/` | Work › Today | 404. The reader's tasks are in `GET /work/feed/`. |
 
 `brain.desk` stays (the feed's and the queue's building blocks); `brain.waiting.build` stays for
-Ask Revenact's grounding only (D13).
+Ask Alfred's grounding only (D13).
 
 ## 4. Notification links (D14)
 

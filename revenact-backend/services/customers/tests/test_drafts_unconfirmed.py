@@ -99,7 +99,7 @@ class UnconfirmedDraftTests(AgentsFixture):
         aged(mine, UNCONFIRMED_AFTER + timedelta(seconds=5))
         self.assertTrue(owner.get(f"{URL}{mine.pk}/").data["can_resolve"])
         # Mail is owner-only (2026-10-17): Mona never reads Carl's unsent reply,
-        # not even once he adds the email to Revenact.
+        # not even once he adds the email to Alfred.
         self.assertEqual(self.client_for(self.mona).get(f"{URL}{mine.pk}/").status_code, 404)
         share(self.mail)
         self.assertEqual(self.client_for(self.mona).get(f"{URL}{mine.pk}/").status_code, 404)

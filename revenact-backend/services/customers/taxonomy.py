@@ -47,6 +47,15 @@ class Sentiment(models.TextChoices):
     NEGATIVE = "negative", "Negative"
 
 
+class AIRisk(models.TextChoices):
+    """What an interaction says about the customer leaving, when it says so
+    outright (live health spec LH-1). Blank on almost every record: a risk is
+    stated, never inferred from tone, which is what `Sentiment` is for."""
+
+    CANCELLATION_INTENT = "cancellation_intent", "Cancellation intent"
+    CHAMPION_LEFT = "champion_left", "Champion leaving"
+
+
 class AIArea(models.TextChoices):
     """Which side of the business a conversation belongs to."""
 

@@ -1,8 +1,8 @@
 ---
-description: UI/UX design reference for the Revenact frontend — tokens, type, components, interaction rules, accessibility bar and current design debt.
+description: UI/UX design reference for the Alfred frontend — tokens, type, components, interaction rules, accessibility bar and current design debt.
 ---
 
-# Revenact — UI/UX Design
+# Alfred — UI/UX Design
 
 Current as of 2026-10-09. The authority for any visual change is
 `.claude/skills/revenact-design/SKILL.md`, the repo's own design skill, which
@@ -18,7 +18,7 @@ Companion documents: [App Flow](04-app-flow.md),
 
 ## 1. Design position
 
-Revenact is B2B customer-success intelligence. Almost every surface is what the
+Alfred is B2B customer-success intelligence. Almost every surface is what the
 `impeccable` skill calls **Operate mode**: dashboards, tables, detail panes and
 editors that someone stares at for hours. **Scanability and consistency outrank
 expression.**
@@ -58,7 +58,7 @@ places.
 | `--color-accent-hover` | `#000000` | `#E6E6E6` | |
 | `--color-accent-dim` | `#ECEAE5` | `rgba(255,255,255,.08)` | Active nav, selected chips |
 | `--color-on-accent` | `#FFFFFF` | `#0B0C0E` | Text and icons sitting on `accent` |
-| `--color-brand` | `#F43F5E` | same | **Revenact Rose.** The mark, and nothing else |
+| `--color-brand` | `#F43F5E` | same | **Alfred Rose.** The mark, and nothing else |
 | `--color-success` / `-dim` | `#10B981` / `#ECFDF5` | same / 12% tint | Good health, positive sentiment, upward moves |
 | `--color-warning` / `-dim` | `#F59E0B` / `#FFFBEB` | same / 12% tint | Average health, stale, watch |
 | `--color-danger` / `-dim` | `#EF4444` / `#FEF2F2` | same / 12% tint | Poor health, negative sentiment, destructive actions |
@@ -653,7 +653,7 @@ Everything in the section above holds, with these differences:
     line with today marked, danger when overdue.
   - Voice of the customer: the NPS bar and band, CSAT, and the AI pulse
     reason as a quote.
-  - Profile: the Revenact ID, each organisation as a link to
+  - Profile: the Alfred ID, each organisation as a link to
     `/organizations/:id?account=<id>`, then domain, industry, email, phone and
     address.
   - History: created, updated, pulse recorded on, and CSM pulse set.
@@ -835,7 +835,7 @@ Rules specific to it, enforced by `components/organizations/detail/houseRules.te
   lifecycle breakdown. Then one `bg-surface` list, an item per connected
   account: the name links to `/accounts/:id`, owner · domain, then a second
   line with health (score and category), lifecycle, ARR, renewal, NPS, CSAT,
-  "AI n · CSM n" with the pulse dots and the AI reason, and the Revenact ID,
+  "AI n · CSM n" with the pulse dots and the AI reason, and the Alfred ID,
   with "—" for blanks. Add account is in the heading; each item has its own
   Edit. Under the six panels, in the same surface, "Contact and CSAT"
   (`CustomerFacts`): email as a `mailto:` link with the part before the `@`
@@ -1355,7 +1355,7 @@ Anomalies. No tab carries a badge. Waiting on you was removed in work in one pla
 below `sm` the row scrolls sideways and never wraps. The scope switch sits in
 the bar's actions slot (`BrainControls`), and inline at the top of the page
 below `sm`. The body is `BrainFrame`: full width, `px-4 pb-6`, no centred
-column, with Ask Revenact's rail beside it (Ask rail, Brain shape). No Brain page draws a DM
+column, with Ask Alfred's rail beside it (Ask rail, Brain shape). No Brain page draws a DM
 Serif Display title. Section headings use the tile label style (11px,
 uppercase, `text-ink-muted`), body text is 13px, figures are DM Mono, and
 tile figures are 22px. Each of the four questions opens with a row of tiles
@@ -1648,7 +1648,7 @@ folders).
   with no kind chip is a brief, in this order: the greeting in DM Serif
   Display at 22px and 400 ("Good evening, Tushar"), a muted one-line summary
   joined by ` · `, then three `Tile`s (Needs you, Due today, Done with
-  Revenact; one column below a 36rem queue column, three across above; the
+  Alfred; one column below a 36rem queue column, three across above; the
   overdue meta is the only red, and only when something is overdue), Add a
   to-do (below `lg`) and the chips, then **Ready to run**: one `ListCard`
   of the `decide` group, a bundle drawn with its source in the meta line and
@@ -1771,8 +1771,8 @@ folders).
   "Allowed by <name>" when known), and for people who manage integrations a
   bordered switch: **Allow agents to act** / **Make read only**, busy as
   "Allowing…" / "Saving…". The hint under a read-only line, shown only to people who see
-  the switch, says what the tool needs ("Slack will ask you to let Revenact post.", "Needs a Slack bot token
-  that can post (chat:write).", "Revenact checks this Jira account can create
+  the switch, says what the tool needs ("Slack will ask you to let Alfred post.", "Needs a Slack bot token
+  that can post (chat:write).", "Alfred checks this Jira account can create
   and assign issues."); a tool agents cannot act in reads "Agents can't act
   in Zendesk yet." with no button; a member sees the line and no button. A
   refusal is one danger line under it (the server's sentence, or "Could not
@@ -1846,8 +1846,8 @@ place delivery 1 (`/work/recommended` redirects to
   keeps its own "Schedule it" / "Save" button: the Slack URL is write-only
   and the schedule is one create. The Work tabs read Recommendations,
   Tasks, Notifications, Briefs.
-- **The trail** (delivery 3): "Revenact reminded Carl CSM: 2 days
-  overdue." and "Revenact told Mona Manager: 2 working days overdue."
+- **The trail** (delivery 3): "Alfred reminded Carl CSM: 2 days
+  overdue." and "Alfred told Mona Manager: 2 working days overdue."
   ("you" for the reader).
 
 ### Work: History and agent actions
@@ -1949,7 +1949,7 @@ in Unassigned when the connector has none.
   closes the dialog, removes the row, lowers the count and toasts "Matched to
   Pizza Hut. An agent reads it at the next run.".
 - **Dismiss** asks first (`ConfirmDialog`): "Dismiss this message?", "It
-  leaves this list and its text is deleted now. Revenact won't list it
+  leaves this list and its text is deleted now. Alfred won't list it
   again.", confirm "Dismiss". Success removes the row and toasts
   "Dismissed.".
 - **The rail.** A routed queue's count is its bundles plus its messages that
@@ -1996,18 +1996,18 @@ the customer it names (or the channel's customer), not a ticket.
   The panel is a bordered quiet list (`divide-y`), with no primary of its own:
   - **Top.** The summary ("Syncs 3 of 4 public channels. New ones are added
     on their own."), then the events line: "Events: receiving. The last one
-    arrived 5 minutes ago." or "Events: not set up. Revenact checks one
+    arrived 5 minutes ago." or "Events: not set up. Alfred checks one
     channel at each sync until they are."
   - **The join note.** While Slack has not granted `channels:join`, "Slack
-    hasn't let Revenact join channels yet. Approve the app again so it can;
+    hasn't let Alfred join channels yet. Approve the app again so it can;
     until then it reads only the channels it is already in." with a `QUIET`
     **Approve again** (reconnects). Neither shows once the scope is granted.
   - **Search.** Above eight channels, a "Find a channel" `SearchInput`;
     "No channel has that name." when nothing matches.
   - **A row.** "#name" (semibold) over a meta line of parts joined with
     " · ": "Shared with another company", "Not synced", then why it is not
-    read ("Joins on the next sync", "Revenact isn't in it", "Someone removed
-    Revenact from it", "Slack wouldn't let Revenact join it"), "Replies
+    read ("Joins on the next sync", "Alfred isn't in it", "Someone removed
+    Alfred from it", "Slack wouldn't let Alfred join it"), "Replies
     there never carry Jira links" (shared and synced), the conversation
     count ("No conversations yet" / "2 conversations"), and "Files under
     Globex (QA)" or "Files under the customer each message names". The
@@ -2214,7 +2214,7 @@ docs/superpowers/plans/2026-10-08-agents-drafts-api.md`. Components in
   sent." or "Reopened the draft."; a refusal shows the server's sentence in
   an alert. Others see only the sentence.
 - **Ticket form.** Reply only, with "Ticket replies are not sent from
-  Revenact: copy it into the ticket, then mark it as sent." "Copy and open
+  Alfred: copy it into the ticket, then mark it as sent." "Copy and open
   in Zendesk" (the primary) copies the reply and opens the ticket; with no
   source it is "Copy the reply". Mark as sent saves an edited reply first.
 - **Status.** One always-present status line under Back, announced politely:
@@ -2469,7 +2469,7 @@ plan `docs/superpowers/plans/2026-10-11-gmail-writing-frontend.md`.
   "Search older mail in Gmail" (`QUIET`, off with the paused reason as its
   title). Its results replace the list: Back to your mail, "Results from
   Gmail" with "About N in Gmail", rows like the mailbox's with an "In
-  Revenact" badge on what is already held, and More from Gmail.
+  Alfred" badge on what is already held, and More from Gmail.
 - **Keyboard:** a reply all, f forward, c compose join e, #, j, k and r;
   every key is off inside the composer. In a Gmail two-way Drafts, #
   discards the focused draft and e does nothing.
@@ -2481,7 +2481,7 @@ plan `docs/superpowers/plans/2026-10-11-gmail-writing-frontend.md`.
 
 - **The mailbox card's signature** (`MailboxSignature`, round 2 D1). Outlook
   has a Signature field (up to 10 lines, "Added under every email you send
-  from Revenact."), a Save button and "Signature saved."; more than 10 lines
+  from Alfred."), a Save button and "Signature saved."; more than 10 lines
   is refused. A Gmail mailbox shows its Gmail signature read only ("None in
   Gmail" when empty) with "Change it in Gmail." An IMAP mailbox shows no
   signature.
@@ -2720,6 +2720,40 @@ there when the sheet opens do not. The working dots (`.rv-typing-dot` in
 slow token, and are drawn still under `prefers-reduced-motion`. The Priority
 badge is the only amber on these surfaces (a risk at the server's
 threshold); the Work home banner that names it is neutral.
+
+**Ticket-led diagnosis (guided diagnose demo D1, 2026-10-18).** When a Slack
+request names a ticket, the diagnose question is the bare "Should I
+diagnose?" with the health sentence under it as a quiet `TYPE.meta` line
+(`data-part="context"`). After it runs, the same agent bubble holds, below
+the summary, the model's findings under "Findings", then up to four groups as
+sections (never cards): "Related Jira issues", "Related conversations",
+"Related emails", "Related notes" (`components/work/DiagnoseRelated.tsx`),
+each item its kind's Lucide icon, its label linked by the findings' rules
+(https in a new tab, app paths in the app, otherwise plain text), ` · ` and
+the date ("16 Oct"); the named ticket carries a neutral "Named in the
+message" badge and the unanswered email an amber "No reply yet". Empty groups
+are not drawn. Last, "What I found" (`DiagnoseFacts.tsx`): the server's
+checked facts as a short bulleted list: Jira needed (with its reason, muted)
+or "Already in Jira: KEY", who handles Engineering, the email waiting for a
+reply ("from 2 days ago"), and the health line with "Renews on 1 Dec 2026."
+when renewal is within 90 days. On today's diagnoses the findings keep their
+"What I found" heading and none of this is drawn. No motion is added.
+
+**Planned steps (guided diagnose demo D3, 2026-10-18).** After a ticket-led
+diagnosis, the planner's steps (backend D2) are asked one at a time with the
+server's question, and a card under it while the step is the one asked now
+(`components/work/PlannedSteps.tsx`), drawn beside the bubbles as the draft's
+card is, never inside one. The Jira issue: its summary, then Project and
+Assignee rows in `TYPE.meta`, with a quiet **Change** that opens the
+`jira_assignees` picker (**Done** closes it, keeping the pick, which Yes sends).
+While the step waits on its project, the project choice is drawn instead. The
+reply: the email card (To, From, Subject, Message; `components/work/GuidedEmail.tsx`)
+and under it "Goes in the thread." or "Goes as a new email with the original
+quoted."; **Edit** in the answer bar turns it into fields. The Slack summary:
+"Your reply in Slack", its text with the Jira key and link as chips, then
+`channel · as`. After each runs, one bubble says what happened ("Created KAN-12,
+assigned to Jesh Sanghvi.", "Sent as a new email with the original quoted.",
+"Posted in Slack.") with the server's note and links. No motion is added.
 
 ---
 

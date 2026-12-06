@@ -92,7 +92,7 @@ class WorkRecommendedFlowTests(LiveServerTestCase):
         [note] = self.notes(tokens["mona"], "recommendations_waiting")
         self.assertEqual(
             (note["message"], note["link"]),
-            ("Revenact recommends “Prepare Pizza Hut's renewal”.", "/work/mine?kind=suggestion"),
+            ("Alfred recommends “Prepare Pizza Hut's renewal”.", "/work/mine?kind=suggestion"),
         )
 
         # 4. Mona's Recommended; Dana's is empty.
@@ -137,7 +137,7 @@ class WorkRecommendedFlowTests(LiveServerTestCase):
             ("recommendation", ["created", "recommended"]),
         )
         self.assertTrue(
-            body["description"].startswith("Recommended by Revenact:\n- Renews in 10 days")
+            body["description"].startswith("Recommended by Alfred:\n- Renews in 10 days")
         )
 
         # 7. Carl finishes it; the next run does not recommend it again.

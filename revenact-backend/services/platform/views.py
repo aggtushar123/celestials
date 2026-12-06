@@ -1,4 +1,4 @@
-"""The internal portal: Revenact staff administering every tenant.
+"""The internal portal: Alfred staff administering every tenant.
 
     GET    /api/v1/platform/overview/
     GET    /api/v1/platform/organisations/?q=&status=
@@ -13,7 +13,7 @@
 
 Every view requires `IsPlatformStaff`: a superuser signed in with a second
 factor. Every action is audited with the tenant as `organisation`, so a
-customer's audit trail shows what Revenact did to them alongside what they
+customer's audit trail shows what Alfred did to them alongside what they
 did themselves.
 
 **Metadata only.** Nothing here reaches a tenant's customers, emails, notes,

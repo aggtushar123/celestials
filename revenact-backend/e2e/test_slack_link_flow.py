@@ -3,7 +3,7 @@ fake (in memory) and so is the model. Nothing leaves the process.
 
 Journey (Connections spec §3 Slack): Alice connects #support. Carl links
 his own Slack account (the OAuth round trip in his browser, user scopes
-only). In a DM, he clicks "Send to Revenact" on Ann's message: Slack's
+only). In a DM, he clicks "Send to Alfred" on Ann's message: Slack's
 signed request lands, the message becomes a suggestion in Carl's Work
 naming Pizza Hut, and Slack tells him so. Alice, an admin with view-all,
 sees nothing of it and can't dismiss it. Carl dismisses it, then unlinks:
@@ -158,7 +158,7 @@ class SlackLinkFlowTests(Round2World, LiveServerTestCase):
             (True, True, "U0CARL"),
         )
 
-        # He sends Ann's DM to Revenact.
+        # He sends Ann's DM to Alfred.
         self.assertEqual(self.click_send_to_revenact(), 200)
         self.assertEqual(self.slack.hooks[-1][1]["text"], "Sent to your Work.")
         [item] = self.slack_items(carl)

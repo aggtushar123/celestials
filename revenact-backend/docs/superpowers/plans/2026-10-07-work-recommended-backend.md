@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Revenact reads every workspace once a day (and on "Run now"), turns each triggering signal (a renewal due, a health drop, urgent tickets, overdue tasks, unanswered questions, a live anomaly, an AI-agent task proposal) into one open recommendation routed to the right person's queue, tells them once a day, and lets them assign it (which makes the task, through the AI agent's own approval for its proposals) or dismiss it with a reason; a workspace tunes it in Work settings.
+**Goal:** Alfred reads every workspace once a day (and on "Run now"), turns each triggering signal (a renewal due, a health drop, urgent tickets, overdue tasks, unanswered questions, a live anomaly, an AI-agent task proposal) into one open recommendation routed to the right person's queue, tells them once a day, and lets them assign it (which makes the task, through the AI agent's own approval for its proposals) or dismiss it with a reason; a workspace tunes it in Work settings.
 
 **Architecture:** The `services/work` app gets its first models, `Recommendation` and `WorkSettings`. Four engine modules do the work: `sources.py` (one rules-only function per kind over a `Book` read as the workspace itself), `routing.py` (function owner → record owner → manager → fallbacks, every candidate active and able to open the record), `recommend.py` (`refresh`: upsert, expire, cooldown, worsened re-raise, per-source failure isolation, the `recommendations_waiting` notice; `settle_for_proposal` keeps Brain in sync) and `deciding.py` (assign and dismiss under row locks). `rec_access.py` is the one rule for who decides and which a reader is shown; `recommendations.py` and `defaults.py` shape the list. `run_health_maintenance` calls `refresh_all` before the rules; `metrics.proposals.approve`/`reject` settle the recommendation of the proposal they decide.
 
@@ -42,7 +42,7 @@ the task panel) are unchanged and referred to by name.
 
 #### What a recommendation is
 
-Revenact reads the workspace once a day (and on "Run now") and recommends a task wherever a
+Alfred reads the workspace once a day (and on "Run now") and recommends a task wherever a
 signal triggers: a renewal due, a health drop, urgent tickets, overdue tasks, unanswered
 questions, a live anomaly, or a task the AI agent proposed. Each lands in one person's queue (the
 **recipient**) with a **suggested assignee**. There is at most one open recommendation per kind
@@ -176,7 +176,7 @@ The open recommendations the caller may decide, newest first.
 
 - The task: on the recommendation's record, `source: "recommendation"` (`"agent"` for an
   AI-agent recommendation), `created_by` the caller, `description` built from the facts
-  (`"Recommended by Revenact:\n- Renews in 30 days\n- Renewal date 6 Nov"`). Its trail starts
+  (`"Recommended by Alfred:\n- Renews in 30 days\n- Renewal date 6 Nov"`). Its trail starts
   with `created` (`data` carries `recommendation: <id>`, and `proposal: <id>` for an agent one)
   then `recommended` (`data: {facts: [...]}`). The assignee is told (`task_assigned`) unless they
   are the caller.
@@ -333,7 +333,7 @@ New kind `recommendations_waiting` on `GET /notifications/`:
 
 - After each run, every recipient with new open recommendations is told once, and at most once
   a day.
-- One new item, to a recipient who may open its record: "Revenact recommends “Prepare Dough
+- One new item, to a recipient who may open its record: "Alfred recommends “Prepare Dough
   Co's renewal”." Otherwise counted: "N tasks recommended for you." when every new item suggests
   the recipient themselves, else "N tasks recommended for your team." Never names a record the
   recipient cannot open.
@@ -360,8 +360,8 @@ New kind `recommendations_waiting` on `GET /notifications/`:
 15. **Refusal order** on a decision: 404 (another workspace or a record the caller cannot open), 403 `CANT_DECIDE`, 400 field errors, 409 `ALREADY_DECIDED`, 400 `ASSIGNEE_CANNOT_OPEN`. Someone who may not decide cannot learn a recommendation's state.
 16. **An AI-agent recommendation's task** goes through `metrics.proposals.approve`, which gains optional overrides (`assignee`, `title`, `due_date`, `priority`, `description`, `facts`, `event_data`): the decider's person wins over the agent's (no `suggested`/`fallback` note then), the task keeps `source = agent` (it is the agent's task; the `recommended` event and `created`'s `recommendation` id say how it came), and the recommendation links the one task approval made.
 17. **Default due date:** `max(today, renewal − 7 days)` for a renewal; `max(today, the proposal's date)` for the AI agent's; otherwise today plus 3 working days (Monday to Friday, `clock.add_working_days`). **Default priority:** high for renewals, health drops, urgent tickets and anomalies; medium for overdue tasks and questions; the proposal's own for the AI agent's.
-18. **The task's description** is `"Recommended by Revenact:\n- <fact>\n- <fact>"`.
-19. **The notice.** One new item to a recipient who may open its record names it ("Revenact recommends “<title>”."); otherwise it counts ("N tasks recommended for you." when every new item suggests the recipient, else "... for your team."). "Once a day" is any `recommendations_waiting` notification to them created on `today`'s date. A deactivated recipient is not told.
+18. **The task's description** is `"Recommended by Alfred:\n- <fact>\n- <fact>"`.
+19. **The notice.** One new item to a recipient who may open its record names it ("Alfred recommends “<title>”."); otherwise it counts ("N tasks recommended for you." when every new item suggests the recipient, else "... for your team."). "Once a day" is any `recommendations_waiting` notification to them created on `today`'s date. A deactivated recipient is not told.
 20. **Settings limits.** `days`/`window_days` 1–120, `min` 1–50, `drop` 0.1–5 kept to one decimal place, `dismiss_cooldown_days` 0–120 (0 = no cooldown). Inside `sources`, an unknown kind or field is a 400 (the client sends only what `GET` returned); unknown top-level keys are ignored, as on `PATCH /tasks/<id>/`.
 21. **Brain's reject** settles an AI-agent recommendation as dismissed with `dismiss_reason = other` and the Brain note (or "Rejected in Brain").
 22. **Evidence links** are app routes: the record's page (`/organizations/<id>`, `/accounts/<id>`) and, for an anomaly, `/brain/anomalies`.
@@ -691,7 +691,7 @@ def default_sources():
 
 
 class Recommendation(models.Model):
-    """A task Revenact recommends from a signal (services/work/recommend.py),
+    """A task Alfred recommends from a signal (services/work/recommend.py),
     waiting in one person's queue (`recipient`) with a suggested assignee.
 
     One open recommendation per kind and record: two partial unique
@@ -1111,7 +1111,7 @@ Expected: an import error (`No module named 'services.work.sources'`).
 Create `services/work/sources.py`:
 
 ```python
-"""What Revenact recommends from (Work round §2.2): one function per kind,
+"""What Alfred recommends from (Work round §2.2): one function per kind,
 each reading the workspace as the workspace itself (`SystemActor`) and
 returning a `Signal` for every record whose signal triggers. Rules over
 data, no AI.
@@ -2363,7 +2363,7 @@ class WaitingNoticeTests(RecommendFixture):
         )
         self.assertEqual(
             self.notices(self.other),
-            [("Revenact recommends “Prepare Taco Bell's renewal”.", "/work/recommended", None)],
+            [("Alfred recommends “Prepare Taco Bell's renewal”.", "/work/recommended", None)],
         )
         self.assertEqual(self.notices(self.csm), [])
 
@@ -2401,7 +2401,7 @@ class WaitingNoticeTests(RecommendFixture):
         self.assertEqual(waiting_message(self.csm, [west]), "1 task recommended for your team.")
         mine = self.make_rec(on=self.pizza, recipient=self.csm, suggested=self.csm)
         self.assertEqual(
-            waiting_message(self.csm, [mine]), "Revenact recommends “Prepare Pizza Hut's renewal”."
+            waiting_message(self.csm, [mine]), "Alfred recommends “Prepare Pizza Hut's renewal”."
         )
 
 
@@ -2676,7 +2676,7 @@ def waiting_message(recipient, recs):
     named, to someone who may open its record; otherwise they are counted."""
     # SOC2:AUTH-02 a record is named only to someone who may open it
     if len(recs) == 1 and can_open(recipient, recs[0].record):
-        return f"Revenact recommends “{recs[0].title}”."[:500]
+        return f"Alfred recommends “{recs[0].title}”."[:500]
     whose = "you" if all(r.suggested_assignee_id == recipient.pk for r in recs) else "your team"
     return f"{signal_sources.plural(len(recs), 'task')} recommended for {whose}."
 
@@ -2959,7 +2959,7 @@ class DefaultsTests(RecommendFixture):
     def test_the_description_lists_the_facts(self):
         self.assertEqual(
             describe(["Renews in 9 days", "Renewal date 6 Nov"]),
-            "Recommended by Revenact:\n- Renews in 9 days\n- Renewal date 6 Nov",
+            "Recommended by Alfred:\n- Renews in 9 days\n- Renewal date 6 Nov",
         )
         self.assertEqual(describe([]), "")
 ```
@@ -3309,7 +3309,7 @@ def describe(facts):
     """The task's description: why it was recommended."""
     if not facts:
         return ""
-    return "Recommended by Revenact:\n" + "\n".join(f"- {fact}" for fact in facts)
+    return "Recommended by Alfred:\n" + "\n".join(f"- {fact}" for fact in facts)
 ```
 
 - [ ] **Step 7: The list**
@@ -3807,7 +3807,7 @@ class AssignTests(DecideFixture):
             ("Prepare Dough Co's renewal", "high", self.today + timedelta(days=23)),
         )
         self.assertEqual(
-            task.description, "Recommended by Revenact:\n- Renews in 30 days\n- Renewal date 6 Nov"
+            task.description, "Recommended by Alfred:\n- Renews in 30 days\n- Renewal date 6 Nov"
         )
         self.assertEqual(
             list(task.events.values_list("kind", "actor", "data")),
@@ -4024,7 +4024,7 @@ class AgentDecisionTests(DecideFixture):
             (task.source, task.title, task.priority, task.due_date, task.assignee),
             ("agent", "Call the exec sponsor", "medium", self.today + timedelta(days=10), self.csm),
         )
-        self.assertTrue(task.description.startswith("Recommended by Revenact:\n"))
+        self.assertTrue(task.description.startswith("Recommended by Alfred:\n"))
         created, recommended = task.events.all()
         self.assertEqual(
             (created.kind, created.data["proposal"], created.data["recommendation"]),
@@ -5064,7 +5064,7 @@ class WorkRecommendedFlowTests(LiveServerTestCase):
         [note] = self.notes(tokens["mona"], "recommendations_waiting")
         self.assertEqual(
             (note["message"], note["link"]),
-            ("Revenact recommends “Prepare Pizza Hut's renewal”.", "/work/recommended"),
+            ("Alfred recommends “Prepare Pizza Hut's renewal”.", "/work/recommended"),
         )
 
         # 4. Mona's Recommended; Dana's is empty.
@@ -5109,7 +5109,7 @@ class WorkRecommendedFlowTests(LiveServerTestCase):
             ("recommendation", ["created", "recommended"]),
         )
         self.assertTrue(
-            body["description"].startswith("Recommended by Revenact:\n- Renews in 10 days")
+            body["description"].startswith("Recommended by Alfred:\n- Renews in 10 days")
         )
 
         # 7. Carl finishes it; the next run does not recommend it again.
@@ -5177,7 +5177,7 @@ and directly below the `| Task assigned (in-app `Notification`, kind `task_assig
 `docs/product/01-prd.md`: directly below the `| Work: tasks you can work | Built (backend) | ...` row add:
 
 ```text
-| Work: Recommended | Built (backend) | Every day (and on Settings › Work › Run now) Revenact recommends tasks from signals across the company: renewals due, health drops, urgent tickets, overdue tasks, unanswered questions, live anomalies and the AI agent's proposals. Each lands in the suggested person's manager's queue (or theirs, by setting) with its reasons in plain sentences, and the recipient is told once a day. Assigning makes the task (its why in the description, a sensible due date, the assignee told); dismissing needs a reason and holds the signal back for a cooldown unless it gets worse. Only records the reader may open (the rest counted). Deciding an AI-agent proposal here or in Brain settles both. Settings › Work turns each source on or off and sets its threshold |
+| Work: Recommended | Built (backend) | Every day (and on Settings › Work › Run now) Alfred recommends tasks from signals across the company: renewals due, health drops, urgent tickets, overdue tasks, unanswered questions, live anomalies and the AI agent's proposals. Each lands in the suggested person's manager's queue (or theirs, by setting) with its reasons in plain sentences, and the recipient is told once a day. Assigning makes the task (its why in the description, a sensible due date, the assignee told); dismissing needs a reason and holds the signal back for a cooldown unless it gets worse. Only records the reader may open (the rest counted). Deciding an AI-agent proposal here or in Brain settles both. Settings › Work turns each source on or off and sets its threshold |
 ```
 
 and add as the last row of §9 Release history:
@@ -5199,7 +5199,7 @@ and add as the last row of §9 Release history:
 
 | Model | Purpose |
 |---|---|
-| `Recommendation` | A task Revenact recommends from a signal (renewal_due, health_drop, urgent_tickets, overdue_tasks, open_questions, anomaly, agent): `organisation`, `customer`, `account` (null), `title`, `why` JSON (facts, evidence), `proposal` (agent only), `suggested_assignee`, `recipient`, `status` (open, assigned, dismissed, expired), `dismiss_reason`, `dismiss_note`, `decided_by`, `decided_at`, `task` (OneToOne), `signal_value`. Partial uniques: one open per organisation, kind and customer (account null), one open per organisation, kind, customer and account (account set), neither for agent; one per proposal |
+| `Recommendation` | A task Alfred recommends from a signal (renewal_due, health_drop, urgent_tickets, overdue_tasks, open_questions, anomaly, agent): `organisation`, `customer`, `account` (null), `title`, `why` JSON (facts, evidence), `proposal` (agent only), `suggested_assignee`, `recipient`, `status` (open, assigned, dismissed, expired), `dismiss_reason`, `dismiss_note`, `decided_by`, `decided_at`, `task` (OneToOne), `signal_value`. Partial uniques: one open per organisation, kind and customer (account null), one open per organisation, kind, customer and account (account set), neither for agent; one per proposal |
 | `WorkSettings` | One per organisation, made lazily: `recommend_to` (manager, owner), `sources` JSON (per kind: on or off and its threshold), `dismiss_cooldown_days` |
 
 ---

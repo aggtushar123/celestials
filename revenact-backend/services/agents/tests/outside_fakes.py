@@ -110,6 +110,26 @@ class FakeMail:
             provider=connection.provider,
         )
 
+    def settle_unconfirmed(self, connection, *, draft, actor):
+        """An Outlook draft left sending: found when the fake sent it (its
+        send was dropped after it went), else reopened for a fresh send."""
+        from django.utils import timezone
+
+        from services.mail.models import MailDraft
+
+        if self._refuse_find:
+            sentence, self._refuse_find = self._refuse_find, None
+            raise tools.Refused(sentence)
+        self.lookups.append(f"draft-{draft.pk}")
+        for n, row in enumerate(self.sent, start=1):
+            if row.get("draft") == draft.pk and row["mailbox"] == connection.pk:
+                MailDraft.objects.filter(pk=draft.pk).update(
+                    status=MailDraft.Status.SENT, sent_at=timezone.now()
+                )
+                return self._made(connection, n)
+        MailDraft.objects.filter(pk=draft.pk).update(status=MailDraft.Status.OPEN)
+        return None
+
     def find(self, connection, *, key, since, source=None):
         if self._refuse_find:
             sentence, self._refuse_find = self._refuse_find, None
@@ -126,6 +146,12 @@ class FakeSlack:
         self.posts, self.lookups, self.looked_in = [], [], []
         self.shared_channels, self.shared_asked, self.cant_say = set(), [], False
         self._refuse, self._drop, self._refuse_find = None, False, None
+        #: Who Slack knows by email (CH-10), and every email it was asked about.
+        self.by_email, self.asked_who = {}, []
+
+    def who(self, connector, email):
+        self.asked_who.append(email)
+        return self.by_email.get(email, "")
 
     def refuse_next(self, sentence):
         self._refuse = sentence
@@ -220,6 +246,11 @@ class FakeJira:
         self.made_projects = []  # (key, name) per project made
         self.project_refusal = None  # an exception the next create_project raises
         self.project_reads = 0
+        self.project_queries = []  # the `keys` of each creatable-projects read
+        self.project_failure = None  # raised by every creatable-projects read while set
+        self.can_create_reads = 0
+        self.key_reads = 0
+        self.on_project_made = None  # called once Jira made a project (a race in between)
         self._refuse, self._drop, self._lists = {}, set(), None
         self._next = 100
         self.seats = []  # the seat each call acted from (None: the connection's)
@@ -339,12 +370,26 @@ class FakeJira:
         self.priority_reads.append((project, issue_type))
         return list(self.priority_rows)
 
+    def creatable_projects(self, connector, *, keys="", seat=None):
+        """The projects the seat may create issues in (`action=create`); `keys` exact."""
+        self.seats.append(seat)
+        self.project_reads += 1
+        self.project_queries.append(keys)
+        if self.project_failure is not None:
+            raise self.project_failure
+        if self._lists is not None:
+            failed, self._lists = self._lists, None
+            raise failed
+        return [dict(row) for row in self.project_rows if not keys or row["id"] == keys]
+
     def can_create_projects(self, connector, *, seat=None):
         self.seats.append(seat)
+        self.can_create_reads += 1
         return self.may_create_projects
 
     def key_free(self, connector, *, key, seat=None):
         self.seats.append(seat)
+        self.key_reads += 1
         return key not in self.taken_keys and all(r["id"] != key for r in self.project_rows)
 
     def create_project(self, connector, *, key, name, seat=None):
@@ -357,6 +402,8 @@ class FakeJira:
         self.made_projects.append((key, name))
         self.project_rows.append({"id": key, "name": name, "detail": key})
         self.types.setdefault(key, [{"id": "10001", "name": "Task", "detail": ""}])
+        if self.on_project_made is not None:
+            self.on_project_made()
         return key
 
     def options(self, connector, name, *, project="", issue="", query="", issue_type="", seat=None):

@@ -5,7 +5,7 @@
 //
 // Two-way Gmail D2: an action shows at once and reaches Gmail through the
 // server's outbox; a refusal puts it back and says why (Decision 3).
-// Outlook and IMAP keep their changes in Revenact, as before.
+// Outlook and IMAP keep their changes in Alfred, as before.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -472,7 +472,7 @@ export function MailboxView({ panelOpen, onTogglePanel }: { panelOpen: boolean; 
               {folder === 'inbox' && !unread && !priority ? <CategoriesBlock blocks={summary?.categories ?? []} active={category} onPick={(c) => dispatch(toggleMailCategory(c))} /> : null}
               {folder === 'drafts' ? (
                 <>
-                  {/* Agents delivery 2: Revenact's own drafts first, then the provider's. */}
+                  {/* Agents delivery 2: Alfred's own drafts first, then the provider's. */}
                   <AgentDraftsList />
                   <h3 className={`px-4 pt-4 pb-2 ${TYPE.label}`}>{DRAFTS.MAILBOX_TITLE}</h3>
                 </>

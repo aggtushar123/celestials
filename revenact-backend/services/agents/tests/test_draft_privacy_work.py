@@ -24,7 +24,7 @@ class DraftRecommendedTests(RecommendFixture):
     def draft_rec(self, *, retired=False):
         """Carl's draft reply on Pizza Hut, recommended to Mona (his manager,
         who may not read his mail: owner-only, 2026-10-17, until he adds it
-        to Revenact); Alice opens Pizza Hut but not Carl's mail either."""
+        to Alfred); Alice opens Pizza Hut but not Carl's mail either."""
         rec = self.make_rec(
             "agent_action",
             on=self.pizza,
@@ -58,7 +58,7 @@ class DraftRecommendedTests(RecommendFixture):
             with self.subTest(route=route):
                 self.assertEqual(response.status_code, 404)
                 self.assertNotIn("Ann Lee", str(response.data))
-        # Carl adds the email to Revenact: Mona now reads its source.
+        # Carl adds the email to Alfred: Mona now reads its source.
         share(self.mail)
         self.assertIn(rec.pk, self.ids(self.mona, "team"))
         self.assertIn(rec.pk, self.ids(self.mona, "me"))
@@ -113,6 +113,6 @@ class DraftRoutingTests(RecommendFixture):
         self.assertEqual(message, "1 task recommended for your team.")
         # Carl's manager doesn't read his mail either (owner-only, 2026-10-17)...
         self.assertNotIn("Ann Lee", waiting_message(self.mona, [rec]))
-        # ...until Carl adds it to Revenact.
+        # ...until Carl adds it to Alfred.
         share(self.mail)
         self.assertIn("Ann Lee", waiting_message(self.mona, [rec]))

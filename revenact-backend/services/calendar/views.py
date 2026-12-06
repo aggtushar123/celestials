@@ -13,6 +13,7 @@ from rest_framework import serializers, status, views
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
+from services.agents.meeting_prep import prep_bundles
 from services.customers.scoping import get_visible_customer
 from services.mail import gates, scopes
 from services.mail.models import MailboxConnection
@@ -53,8 +54,9 @@ def shared(meeting):
     }
 
 
-def owned(meeting):
-    """The owner's own view: every field."""
+def owned(meeting, prep=None):
+    """The owner's own view: every field, and the guided bundle that prepares
+    for it when it is theirs (`meeting_prep.prep_bundles`), else null."""
     return {
         **shared(meeting),
         # SOC2:AUTH-02 description, location, attendee addresses: owner only.
@@ -63,6 +65,7 @@ def owned(meeting):
         "attendees": meeting.attendees,
         "html_link": meeting.html_link,
         "booked_in_revenact": meeting.booked_in_revenact,
+        "prep": prep,
     }
 
 
@@ -94,7 +97,9 @@ class MyMeetingsView(views.APIView):
         rows = Meeting.objects.filter(
             owner=request.user, starts_at__lt=end, ends_at__gt=start
         ).select_related("owner", "customer", "account")
-        return Response({"meetings": [owned(m) for m in rows]})
+        rows = list(rows)
+        preps = prep_bundles(request.user, rows)
+        return Response({"meetings": [owned(m, preps.get(m.pk)) for m in rows]})
 
     def post(self, request):
         data = BookingSerializer(data=request.data)

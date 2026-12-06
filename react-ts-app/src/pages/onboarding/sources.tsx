@@ -1,8 +1,8 @@
-// Marks for the systems Revenact actually connects to.
+// Marks for the systems Alfred actually connects to.
 //
 // As with the sign-in buttons, third-party logos keep their own colours
 // (brand terms forbid recolouring them) and are the one exception to the
-// token rule. Everything Revenact draws around them uses tokens.
+// token rule. Everything Alfred draws around them uses tokens.
 //
 // The catalogue that uses these lives in sourceCatalog.tsx, kept apart so
 // this file exports only components (fast refresh needs that).

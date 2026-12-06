@@ -1234,7 +1234,7 @@ def source_mentions(ctx, ref, texts):
 
 
 def internal_mentions(ctx, ref, texts, channel):
-    """Whether text that leaves Revenact (a draft or sent reply, a Slack
+    """Whether text that leaves Alfred (a draft or sent reply, a Slack
     message, a Jira issue: D3-19) names a task or note title from any record,
     its record's open plan, or a source of its record other than `channel`
     (the thread's own; None, as on the nightly pass, makes every source

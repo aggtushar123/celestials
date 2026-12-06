@@ -41,7 +41,7 @@
 11. **"The organisation page's Tasks tab"** is today's story filtered to tasks (`?group=tasks&source=task`; `TasksTab.tsx` is only used by the unused `ActivityFeed`). A task's title in any story row (organisation and account pages share `StoryItemRow`) opens the panel; after any panel change the page's story reads again (`useDetailVersions` listens to `taskChanged`).
 12. **Brain › Waiting on you.** "Open task" opens the panel on the Brain page (`?task=<id>` added to the current URL) instead of the record's story; the desk reads again after a panel change. `taskPath` in `waitingText.ts` is deleted.
 13. **Copy.** "Organization" (as the sidebar spells it) in the UI's own words; the server's refusals are shown verbatim. Status words: Pending, In progress, Blocked, Done.
-14. **Event sentences** are written for the reader: the actor is "You" when it is the reader and "Revenact" when `actor` is null; the rule is never named (the contract keeps only its id). Kinds delivery 3 writes (`nudged`, `escalated`) already have a sentence.
+14. **Event sentences** are written for the reader: the actor is "You" when it is the reader and "Alfred" when `actor` is null; the rule is never named (the contract keeps only its id). Kinds delivery 3 writes (`nudged`, `escalated`) already have a sentence.
 15. **`GET /tasks/` callers keep working.** `Task['status']` in `customersSlice` gains `blocked`; `TasksTab` gets a Blocked style; Cockpit's tick-off PATCH now answers the panel shape, which it never read, so its return type becomes `unknown`.
 
 ---
@@ -181,7 +181,7 @@ describe('workText: people, records and sources', () => {
     expect(sourceText({ source: 'plan', plan: null })).toBe('From a plan');
     expect(sourceText({ source: 'rule', plan: null })).toBe('From a rule');
     expect(sourceText({ source: 'agent', plan: null })).toBe('From the AI agent');
-    expect(sourceText({ source: 'recommendation', plan: null })).toBe('Recommended by Revenact');
+    expect(sourceText({ source: 'recommendation', plan: null })).toBe('Recommended by Alfred');
   });
 
   it("counts what can't be opened, never naming it", () => {
@@ -213,16 +213,16 @@ describe('workText: people, records and sources', () => {
 });
 
 describe('workText: the activity trail in sentences (spec §1.5)', () => {
-  it('names the actor as You, Revenact or the person', () => {
+  it('names the actor as You, Alfred or the person', () => {
     expect(actorName(you, ME)).toBe('You');
-    expect(actorName(null, ME)).toBe('Revenact');
+    expect(actorName(null, ME)).toBe('Alfred');
     expect(actorName(mona, ME)).toBe('Mona Manager');
   });
 
   it('created: for whom, from where, and the agent’s unused suggestion', () => {
     expect(eventSentence(event('created', { source: 'manual', assignee: { id: ME, name: 'Alice' } }), ME)).toBe('Mona Manager created this task for you.');
     expect(eventSentence(event('created', { source: 'rule', rule: 4, assignee: { id: 3, name: 'Carl CSM' } }, null), ME)).toBe(
-      'Revenact created this task for Carl CSM from a rule.',
+      'Alfred created this task for Carl CSM from a rule.',
     );
     expect(eventSentence(event('created', { source: 'plan', plan: 12, assignee: null }, you), ME)).toBe('You created this task from a plan.');
     expect(
@@ -254,10 +254,10 @@ describe('workText: the activity trail in sentences (spec §1.5)', () => {
   it('comments, recommendations and the delivery 3 kinds', () => {
     expect(eventSentence(event('comment', {}, you, 'Left a voicemail.'), ME)).toBe('You commented');
     expect(eventSentence(event('recommended', { facts: ['Renews in 9 days', 'Health fell 5.6 to 4.9'] }, null), ME)).toBe(
-      'Revenact recommended it: Renews in 9 days; Health fell 5.6 to 4.9.',
+      'Alfred recommended it: Renews in 9 days; Health fell 5.6 to 4.9.',
     );
-    expect(eventSentence(event('nudged', {}, null), ME)).toBe('Revenact sent a reminder.');
-    expect(eventSentence(event('escalated', {}, null), ME)).toBe('Revenact told a manager it is overdue.');
+    expect(eventSentence(event('nudged', {}, null), ME)).toBe('Alfred sent a reminder.');
+    expect(eventSentence(event('escalated', {}, null), ME)).toBe('Alfred told a manager it is overdue.');
   });
 });
 ```
@@ -586,7 +586,7 @@ export interface AssigneesPayload {
 
 export type EventKind = 'created' | 'recommended' | 'assigned' | 'status' | 'due_changed' | 'edited' | 'comment' | 'nudged' | 'escalated';
 
-/** One line of the activity trail, oldest first. `actor` null: Revenact did it. */
+/** One line of the activity trail, oldest first. `actor` null: Alfred did it. */
 export interface TaskEvent {
   id: number;
   kind: EventKind;
@@ -801,7 +801,7 @@ const SOURCE_TEXT: Record<TaskSource, string | null> = {
   manual: null,
   plan: 'From a plan',
   rule: 'From a rule',
-  recommendation: 'Recommended by Revenact',
+  recommendation: 'Recommended by Alfred',
   agent: 'From the AI agent',
 };
 
@@ -841,7 +841,7 @@ export const doneLabel = (title: string): string => `Mark “${title}” done`;
 export const doneStatus = (title: string): string => `Done: ${title}.`;
 
 export function actorName(actor: PersonRef | null, me: number | null): string {
-  if (!actor) return 'Revenact';
+  if (!actor) return 'Alfred';
   return actor.id === me ? 'You' : actor.name;
 }
 
@@ -885,7 +885,7 @@ export function eventSentence(event: TaskEvent, me: number | null): string {
     }
     case 'recommended': {
       const facts = Array.isArray(data.facts) ? data.facts.filter((fact): fact is string => typeof fact === 'string') : [];
-      return facts.length > 0 ? `Revenact recommended it: ${facts.join('; ')}.` : 'Revenact recommended it.';
+      return facts.length > 0 ? `Alfred recommended it: ${facts.join('; ')}.` : 'Alfred recommended it.';
     }
     case 'assigned': {
       const to = ref(data.to);
@@ -913,9 +913,9 @@ export function eventSentence(event: TaskEvent, me: number | null): string {
     case 'comment':
       return `${who} commented`;
     case 'nudged':
-      return 'Revenact sent a reminder.';
+      return 'Alfred sent a reminder.';
     case 'escalated':
-      return 'Revenact told a manager it is overdue.';
+      return 'Alfred told a manager it is overdue.';
     default:
       return `${who} updated it.`;
   }

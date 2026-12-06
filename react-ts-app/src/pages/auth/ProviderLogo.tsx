@@ -2,7 +2,7 @@
 //
 // These are the only place in the frontend allowed to carry a literal
 // colour outside the token system: Google and Microsoft both require their
-// logo in its own colours, and recolouring a brand mark to Revenact Rose
+// logo in its own colours, and recolouring a brand mark to Alfred Rose
 // would breach their brand terms. Everything else on these pages uses
 // tokens. The same exception is already taken by the Integrations page.
 //

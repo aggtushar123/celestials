@@ -91,7 +91,7 @@ export interface AssigneesPayload {
 
 export type EventKind = 'created' | 'recommended' | 'assigned' | 'status' | 'due_changed' | 'edited' | 'comment' | 'nudged' | 'escalated';
 
-/** One line of the activity trail, oldest first. `actor` null: Revenact did it. */
+/** One line of the activity trail, oldest first. `actor` null: Alfred did it. */
 export interface TaskEvent {
   id: number;
   kind: EventKind;
@@ -118,6 +118,9 @@ export interface TaskDetail extends TaskRow {
   /** The fields this reader may change. */
   editable: EditableField[];
   events: TaskEvent[];
+  /** The reader's own waiting item made from the Slack message this to-do came
+   *  from (a tag, 2026-10-19), with the question it asks now; null when none. */
+  agent_item?: { bundle_id: number; title: string; question: string } | null;
 }
 
 export interface TaskPatch {
@@ -253,13 +256,14 @@ export interface RefreshResult {
 }
 
 export type RecommendTo = 'manager' | 'owner';
-export type SourceField = 'days' | 'drop' | 'window_days' | 'min';
+export type SourceField = 'days' | 'drop' | 'window_days' | 'quiet_days' | 'min';
 
 export interface SourceSettings {
   enabled: boolean;
   days?: number;
   drop?: number;
   window_days?: number;
+  quiet_days?: number;
   min?: number;
 }
 
@@ -342,7 +346,7 @@ export interface BundleFeedItem extends FeedItemBase {
   detail: {
     reason: string;
     step_count: number;
-    source: { kind: 'nightly' | 'thread' | 'slack_message' | 'meeting'; label: string; channel: SignalSource | null };
+    source: { kind: 'nightly' | 'thread' | 'slack_message' | 'meeting' | 'task'; label: string; channel: SignalSource | null };
     routed_to: 'owner' | 'department' | 'admins' | 'person';
     department: { key: UserFunction; label: string } | null;
     kinds: string[];
@@ -377,7 +381,7 @@ export interface TaskFeedItem extends FeedItemBase {
   kind: 'task' | 'todo';
   actions: ('done' | 'open')[];
   /** `from_email`: the email agent made it from a colleague's email, undoable until then (2026-10-17).
-   *  `from_slack`: a colleague tagged the reader and sent the Slack message to Revenact (2026-10-18). */
+   *  `from_slack`: a colleague tagged the reader and sent the Slack message to Alfred (2026-10-18). */
   detail: TaskRow & { from_email?: { by: string; undo_until: string }; from_slack?: { by: string; permalink: string | null } };
 }
 
@@ -402,7 +406,7 @@ export interface SuggestionFeedItem extends FeedItemBase {
   detail: RecommendationRow;
 }
 
-/** A Slack message the person sent to Revenact themselves (Send to Revenact,
+/** A Slack message the person sent to Alfred themselves (Send to Alfred,
  *  connections spec 2026-10-16 §3): only they ever see it. */
 export interface SlackMessageFeedItem extends FeedItemBase {
   kind: 'slack_message';

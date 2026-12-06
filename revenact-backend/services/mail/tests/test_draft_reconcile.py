@@ -1,9 +1,9 @@
-"""Gmail's drafts back into Revenact (D3 contract §5 "Incoming drafts",
+"""Gmail's drafts back into Alfred (D3 contract §5 "Incoming drafts",
 decisions 8, 26, 27): a tick whose history touched a draft runs one
-drafts.list (every page) after history. A Gmail draft Revenact does not know
+drafts.list (every page) after history. A Gmail draft Alfred does not know
 becomes a MailDraft on its stored row (a reply when its References name a
 message in its thread); a known one edited in Gmail takes Gmail's version
-and a new revision, unless a Revenact edit is on its way (then ours wins);
+and a new revision, unless an Alfred edit is on its way (then ours wins);
 one that vanished was sent in Gmail when its message is now SENT (or a SENT
 message of the owner's is stored in its thread since), else discarded
 there, and a linked ReplyDraft follows, audited `in: gmail`. A draft being
@@ -113,7 +113,7 @@ class EditedInGmailTests(DraftFixture):
         stale = self.patch_draft(draft["id"], {"subject": "Mine", "revision": 1})
         self.assertEqual(stale.data["code"], "DRAFT_CHANGED")
 
-    def test_a_revenact_edit_on_its_way_wins(self):
+    def test_a_alfred_edit_on_its_way_wins(self):
         draft = self.new_draft()
         self.tick()
         gmail_id = self.stored(draft["id"]).gmail_draft_id
@@ -423,7 +423,7 @@ class RowKeptTests(DraftFixture):
                 f"/api/v1/mail/drafts/{pk}/attachments/", {"file": file}, format="multipart"
             )
 
-    def test_a_gmail_edit_then_a_revenact_edit_before_the_reconcile_keeps_one_row(self):
+    def test_a_gmail_edit_then_a_alfred_edit_before_the_reconcile_keeps_one_row(self):
         draft = self.saved()
         self.fake.edit_draft(
             draft.gmail_draft_id, mine("e9", subject="Re: Renewal quote", text="Theirs")
@@ -436,13 +436,13 @@ class RowKeptTests(DraftFixture):
 
         with patch("services.mail.draft_sync.reconcile", edited_first):
             self.tick()
-        self.tick()  # the flush saves Revenact's edit; history stores Gmail's answer
+        self.tick()  # the flush saves Alfred's edit; history stores Gmail's answer
         stored = self.stored(draft.pk)
         self.assertEqual(self.drafts_rows(), [(draft.message_id, stored.gmail_message_id)])
         self.assertEqual(stored.message_id, draft.message_id)
         self.assertEqual(self.upload(draft.pk).status_code, 201)
 
-    def test_drafts_list_failing_then_a_revenact_edit_keeps_one_row(self):
+    def test_drafts_list_failing_then_a_alfred_edit_keeps_one_row(self):
         draft = self.saved()
         self.fake.edit_draft(draft.gmail_draft_id, mine("e8", text="Theirs"))
         self.fake.fail(r"/drafts$", 500, "backendError")

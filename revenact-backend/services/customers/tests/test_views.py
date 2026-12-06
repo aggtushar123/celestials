@@ -225,7 +225,7 @@ class CustomerListCreateTests(APITestCase):
 
 
 class CustomerSearchTests(APITestCase):
-    """?search= on GET /api/v1/customers/ — matches name or Revenact ID
+    """?search= on GET /api/v1/customers/ — matches name or Alfred ID
     (the row's own `id`), per the frontend's search box."""
 
     url = "/api/v1/customers/"
@@ -254,7 +254,7 @@ class CustomerSearchTests(APITestCase):
         self.assertEqual(response.data["count"], 1)
         self.assertEqual(response.data["results"][0]["name"], "Initech")
 
-    def test_search_matches_revenact_id(self):
+    def test_search_matches_alfred_id(self):
         response = self.client.get(self.url, {"search": str(self.initech.id)})
         self.assertEqual(response.data["count"], 1)
         self.assertEqual(response.data["results"][0]["id"], self.initech.id)
@@ -5715,7 +5715,7 @@ class TicketStatsTests(APITestCase):
         origin = {r["name"]: r["value"] for r in self.client.get(self.url).data["origin"]}
 
         self.assertEqual(origin["Zendesk"], 2)
-        self.assertEqual(origin["Revenact"], 1)
+        self.assertEqual(origin["Alfred"], 1)
 
     def test_assignees_carry_display_keys_and_a_precomputed_total(self):
         self._ticket(1, assignee_name="Ada", status=Ticket.Status.RESOLVED)
@@ -6280,23 +6280,32 @@ class HealthRubricAPITests(APITestCase):
         for i in range(8):
             Customer.objects.create(organisation=self.org, name=f"Co {i}")
 
-        # Four for the page however many rows it has: resolving the caller's
+        # Five for the page however many rows it has: resolving the caller's
         # membership (once per request, memoised — see
         # services.identity.context), a COUNT, the SELECT carrying both health
-        # subqueries, and one prefetch of every CSAT response. The per-row
-        # breakdowns cost nothing further, which is what this guards.
-        with self.assertNumQueries(4):
+        # subqueries, one prefetch of every CSAT response, and one asking which
+        # scorecard governs these records. The per-row breakdowns cost nothing
+        # further, which is what this guards.
+        #
+        # The fifth arrived with configurable scorecards and is irreducible:
+        # `health_rubric` has to say which one produced the number, and you
+        # cannot answer that without asking whether the tenant has one. This
+        # tenant has none, so the answer is empty and the rows fall back to the
+        # catalogue's shipped defaults — the question still has to be asked.
+        with self.assertNumQueries(5):
             response = self.client.get(self.url)
         self.assertEqual(len(response.data["results"]), 8)
 
     def test_the_query_count_does_not_grow_with_the_page(self):
         # The assertion above is only meaningful if it holds at a larger size:
-        # a fixed number for 8 rows could still be per-row at 30. Same four as
-        # above: the count must not move with the page.
+        # a fixed number for 8 rows could still be per-row at 30. Same five as
+        # above: the count must not move with the page. This is the half that
+        # matters — scorecard resolution is per page by construction, and a
+        # regression that made it per row would show up here first.
         for i in range(30):
             Customer.objects.create(organisation=self.org, name=f"Big {i}")
 
-        with self.assertNumQueries(4):
+        with self.assertNumQueries(5):
             response = self.client.get(self.url)
         self.assertGreater(len(response.data["results"]), 8)
 

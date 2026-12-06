@@ -27,6 +27,7 @@ from .sync import sync_mailbox
 
 logger = logging.getLogger(__name__)
 GOOGLE = MailboxConnection.Provider.GOOGLE
+MICROSOFT = MailboxConnection.Provider.MICROSOFT
 Status = MailboxConnection.Status
 
 
@@ -45,8 +46,17 @@ def due_q(now):
         | Q(last_synced_at__isnull=True)
         | Q(last_synced_at__lt=now - _seconds("MAIL_SYNC_INTERVAL_SECONDS"))
     )
+    outlook = (
+        Q(provider=MICROSOFT)
+        & Q(status__in=[Status.CONNECTED, Status.ERROR])
+        & (
+            Q(wake_at__lte=now)
+            | Q(last_synced_at__isnull=True)
+            | Q(last_synced_at__lt=now - _seconds("MAIL_OUTLOOK_SYNC_INTERVAL_SECONDS"))
+        )
+    )
     legacy = (
-        ~Q(provider=GOOGLE)
+        ~Q(provider__in=[GOOGLE, MICROSOFT])
         & Q(status__in=[Status.CONNECTED, Status.ERROR])
         & (
             Q(last_synced_at__isnull=True)
@@ -54,7 +64,7 @@ def due_q(now):
         )
     )
     not_waiting = Q(backoff_until__isnull=True) | Q(backoff_until__lte=now)
-    return _unleased(now) & not_waiting & (google | legacy)
+    return _unleased(now) & not_waiting & (google | outlook | legacy)
 
 
 def claim_due(*, now=None, limit=None):

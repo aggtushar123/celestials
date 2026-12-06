@@ -285,14 +285,14 @@ describe('Work home: the brief (2026-10-17)', () => {
   it('sums the feed up, leaving out zero parts and pluralising', () => {
     const bundle = (id: number) => ({ ...BUNDLE_ITEM, key: `bundle:${id}`, id });
     expect(briefSummary(feedOf(group('decide', [bundle(1), bundle(2), bundle(3), bundle(4), QUESTION], 5), group('overdue', [], 1), group('today', [], 2)))).toBe(
-      'Revenact prepared 4 plans of action · 5 wait on you · 3 due today',
+      'Alfred prepared 4 plans of action · 5 wait on you · 3 due today',
     );
-    expect(briefSummary(feedOf(group('decide', [bundle(1)])))).toBe('Revenact prepared 1 plan of action · 1 waits on you');
+    expect(briefSummary(feedOf(group('decide', [bundle(1)])))).toBe('Alfred prepared 1 plan of action · 1 waits on you');
     expect(briefSummary(feedOf(group('decide', [QUESTION], 2)))).toBe('2 wait on you');
     expect(briefSummary(feedOf(group('today', [], 1)))).toBe('1 due today');
-    expect(briefSummary(feedOf(group('suggested', [], 9)))).toBe('Nothing waits on you · Revenact has 9 suggestions to look at');
+    expect(briefSummary(feedOf(group('suggested', [], 9)))).toBe('Nothing waits on you · Alfred has 9 suggestions to look at');
     expect(briefSummary(feedOf(group('suggested', [], 0)))).toBe(BRIEF.CLEAR);
-    expect(briefSummary(feedOf(group('suggested', [], 1)))).toBe('Nothing waits on you · Revenact has 1 suggestion to look at');
+    expect(briefSummary(feedOf(group('suggested', [], 1)))).toBe('Nothing waits on you · Alfred has 1 suggestion to look at');
     expect(briefSummary(feedOf(group('today', [], 2), group('suggested', [], 9)))).toBe('2 due today · 9 suggestions');
   });
 

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useId, useMemo, useState } from 'react';
 import { Outlet, useParams } from 'react-router-dom';
-import { useAppDispatch, useAppSelector } from '../../hooks';
+import { useAppDispatch, useAppSelector, useCapability } from '../../hooks';
 import { SM, useMediaQuery } from '../../lib/useMediaQuery';
 import { fetchAccountsForCustomer, type Account } from '../../features/customers/customersSlice';
 import { ACCOUNT_TABS, DETAIL_TABS, storyFilters } from '../../features/organizations/detailParams';
@@ -94,6 +94,9 @@ function OrganizationPage({ orgId }: { orgId: number }) {
   const story = useStory(orgId, storyQuery(storyFilters(params)), storyVersion, visited.has('story'));
 
   const { accountsForCustomer, accountsLoading, accountsError, accountsCustomerId } = useAppSelector((state) => state.customers);
+  // Read here, where the store already is, and threaded down: the breakdown's
+  // scorecard line links only for someone who could act on it (FD-8).
+  const canEditRubric = useCapability('manage_health_rubric');
   // The accounts slot is global: until it holds this organization's list,
   // the page shows it loading rather than another organization's accounts.
   const accountsOurs = accountsCustomerId === orgId;
@@ -161,7 +164,7 @@ function OrganizationPage({ orgId }: { orgId: number }) {
               onChurn={() => setChurning(true)}
               onAddAccount={() => setAddingAccount(true)}
             />
-            <HeaderTiles row={row} customer={org.customer} customerError={org.customerError} onJump={jumpTo} />
+            <HeaderTiles row={row} customer={org.customer} customerError={org.customerError} onJump={jumpTo} canEditRubric={canEditRubric} />
           </section>
         ) : (
           <HeaderSkeleton label="Loading organization" />

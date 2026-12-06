@@ -26,6 +26,9 @@ COLUMN_FOR_MODEL_FIELD = {
     "updated_at": "modifiedDate",
     "lifecycle_stage": "lifecycleStage",
     "health_score": "health",
+    # A pin is the score in force, so it shows in the same Health column
+    # rather than one of its own (Account.recalculate_health).
+    "health_score_override": "health",
     "pulse": "pulse",
     "ai_pulse_value": "aiPulseValue",
     "ai_pulse_reason": "aiPulseReason",

@@ -30,9 +30,9 @@ The spec leaves these open, or the code forced them. Each one is the owner's to 
    - A batch answered `400` or `404` is retried one message at a time with `messages.modify`, so the one bad id fails alone.
    - TRASH has no batch method. Adding it is `messages.trash` and removing it is `messages.untrash`, one call each, at most `MAIL_OUTBOX_SINGLE_CALLS_PER_TICK` (200) per tick. The rest wait for the next tick, and nothing is counted against them.
 8. **The flush order within a tick:** `label_create` rows, then batchModify, then trash/untrash. A label row whose label has not been created in Gmail yet waits. It is not counted, and it fails with its label if the create fails.
-9. **A conversation action touches every message Revenact holds in the thread.** The thread is the owner's rows with the same `thread_id`, or the row alone when `thread_id` is blank. Messages Gmail holds that Revenact never imported (older than the 12-month window) are not touched. Gmail's `threads.modify` is not used, because it would break the per-message collapse and revert.
+9. **A conversation action touches every message Alfred holds in the thread.** The thread is the owner's rows with the same `thread_id`, or the row alone when `thread_id` is blank. Messages Gmail holds that Alfred never imported (older than the 12-month window) are not touched. Gmail's `threads.modify` is not used, because it would break the per-message collapse and revert.
 10. **Starring a conversation stars its newest message only**, as Gmail does. Unstarring a conversation unstars every message in it.
-11. **Paused mailboxes refuse Gmail actions.** A paused Google mailbox answers `409 MAILBOX_PAUSED` (D1 shape) to every action that would write to Gmail, and nothing is queued. This extends D1 decision 24: pausing stops Revenact acting as the person in Gmail. Rows already pending when the pause began stay pending. They flush on resume, since paused rows are never claimed. Mute and unmute are allowed while paused.
+11. **Paused mailboxes refuse Gmail actions.** A paused Google mailbox answers `409 MAILBOX_PAUSED` (D1 shape) to every action that would write to Gmail, and nothing is queued. This extends D1 decision 24: pausing stops Alfred acting as the person in Gmail. Rows already pending when the pause began stay pending. They flush on resume, since paused rows are never claimed. Mute and unmute are allowed while paused.
 12. **Read-only (legacy) Google connections answer `409 TWO_WAY_OFF`** to every Gmail-writing action, with `needs_reconnect: true`. Mute works. Attachment downloads work, because `gmail.readonly` allows `attachments.get`.
 13. **A disconnected Google row's kept copies are read-only.** Actions answer `409 NO_MAILBOX` ("This message's mailbox is no longer connected.", today's reply wording). Mute works. Disconnecting deletes the connection's `pending` and `sending` rows without reverting. The reconnect's 30-day reconcile re-derives everything from Gmail.
 14. **Outlook and IMAP are unchanged.** PATCH stays local with the `locally_changed_at` rule, and nothing goes to the provider. The fields and ops that only Gmail has (`trashed`, `spam`, labels) answer `400 GMAIL_ONLY` for them.
@@ -42,11 +42,11 @@ The spec leaves these open, or the code forced them. Each one is the owner's to 
 18. **`?label=<MailLabel id>` and a new `folder=all`.** The sidebar's label view sends `folder=all&label=7`. `all` means every message outside trash and spam (Gmail's All Mail). It works on the message list and the thread list. A `GinIndex(label_ids, jsonb_path_ops)` backs `label_ids @> '["Label_12"]'`, and D1 decision 13's deferral ends.
 19. **Unread counts are on `GET mail/labels/`, counted in conversations** (Gmail's sidebar number). This is unread messages carrying the label, outside trash and spam, as distinct threads. It is one query that unnests `label_ids`. `summary/` is unchanged.
 20. **Labels: create only.** `POST mail/labels/ {name}`. There is no rename, delete or colour in D2: the spec asks for none (YAGNI). The label is created locally at once with `gmail_id=""`, and a `label_create` outbox row sends `labels.create`.
-21. **A Revenact-made label lives in `label_ids` as `pending:<MailLabel id>` until Gmail creates it.**
+21. **An Alfred-made label lives in `label_ids` as `pending:<MailLabel id>` until Gmail creates it.**
     - When `labels.create` answers, the label takes the real id. In one transaction, every `label_ids` entry and every pending row's `label_key` is rewritten from `pending:<pk>` to that id.
     - Gmail answering `409` (the name exists, perhaps made in Gmail since the last mirror) adopts the existing label: one `labels.list`, matched by name, case-insensitively.
     - Any other failure deletes the local label, removes `pending:<pk>` from the messages, deletes its dependent rows (they never reached Gmail) and notifies once.
-    - This keeps D1 decision 12: the API speaks Revenact label ids only.
+    - This keeps D1 decision 12: the API speaks Alfred label ids only.
 22. **One notification per action per reason.** A request's rows share an `action_id` (UUID). When rows fail, the tick sends one `mail_action_failed` notification per `(action_id, reason)`, counting conversations, never one per row. A bulk archive of 400 conversations that all fail sends one notice.
 23. **`sync_issue` on a message:** the sentence of the newest `failed` row on it within `MAIL_OUTBOX_ISSUE_DAYS` (7), unless a later row was made on that message since. On a thread it is the newest issue among its messages. Failed rows are pruned after 7 days and sent rows after 24 hours, in the nightly `run_health_maintenance`.
 24. **Enqueueing wakes the mailbox.** An action sets `wake_at = LEAST(wake_at, now)` on commit, so the flush runs within one tick (≤ 5 s). Retries are not timed: a row due at `next_attempt_at` goes in the next tick that claims the mailbox, the 60-second check at the latest. `wake_at` stays a "now" flag, as push uses it.
@@ -75,10 +75,10 @@ The spec leaves these open, or the code forced them. Each one is the owner's to 
 - **The existing download route cannot serve a preview.** `files.attachment_response` is always `as_attachment=True`, and its ids are `customers.Attachment` ids. The spec's "served by the existing authenticated attachment route" becomes a sibling route reusing the same headers, `mail/attachments/<id>/download/` (decisions 27 and 30).
 - **The API authenticates with a JWT bearer, not a cookie.** An `<img src>` in the sandboxed iframe, or a plain `<a href>`, cannot reach an authenticated route. The frontend fetches with the bearer into a blob. For `cid:` images it inlines them as `data:` URLs, which D1's iframe CSP (`img-src cid: data:`) already allows.
 - **Trash has no batch call** (`messages.trash`/`untrash` are per message). The spec's "bulk actions use batchModify" holds for everything else (decision 7).
-- **A conversation action in Gmail also touches messages Revenact never imported.** Ours touches held messages only (decision 9).
+- **A conversation action in Gmail also touches messages Alfred never imported.** Ours touches held messages only (decision 9).
 - **Prune and history deletions leave cached files on disk.** Cascades skip `FieldFile` deletion, and `MailAttachment` has no delete hook (decision 32).
 - **`MailReplyView` marks the original read locally only**, with `message.save(update_fields=["is_read"])`. D2 routes that through the outbox for two-way Google (decision 25).
-- **`labels_by_gmail_id` excludes labels with a blank `gmail_id`**, so a Revenact-made label would not render until Gmail created it. D2 keys pending labels as `pending:<pk>` (decision 21).
+- **`labels_by_gmail_id` excludes labels with a blank `gmail_id`**, so an Alfred-made label would not render until Gmail created it. D2 keys pending labels as `pending:<pk>` (decision 21).
 - **`MailMessage`'s docstring and API_CONTRACTS say "D1 writes nothing back"** and "PATCH … here only". D2 makes both untrue for two-way Google.
 - **The spec's outbox statuses are pending, sent and failed.** D2 adds an internal `sending` (decision 4), as `ReplyDraft` has.
 - **The spec's outbox row holds "message (or draft, or label)".** D2 has message and label. The draft link is D3's (§1, "Room for D3").
@@ -135,7 +135,7 @@ The spec leaves these open, or the code forced them. Each one is the owner's to 
 | `label_add` | +`<label>` | 〃 |
 | `label_remove` | −`<label>` | 〃 |
 | `label_create` | (none: a label row) | `labels.create` |
-| `mute`, `unmute` | **no row**: Revenact-only | none |
+| `mute`, `unmute` | **no row**: Alfred-only | none |
 
 A change that is already true locally makes no row. Archiving a message without `INBOX` changes nothing. After a `trash` or `untrash` is sent, whatever else Gmail does to the labels arrives by history, and Gmail is the truth.
 
@@ -375,7 +375,7 @@ Outlook and IMAP accept `read`, `unread`, `star`, `unstar`, `archive` (`state=do
 
 ### Muted
 
-`muted` stays Revenact-only for every provider: no outbox row, no Gmail call. It is allowed while paused, read-only or disconnected. Sync never touches it (D1). `unmute` re-derives `state` from the labels for Gmail, and sets `open` for Outlook and IMAP.
+`muted` stays Alfred-only for every provider: no outbox row, no Gmail call. It is allowed while paused, read-only or disconnected. Sync never touches it (D1). `unmute` re-derives `state` from the labels for Gmail, and sets `open` for Outlook and IMAP.
 
 ## 4. Labels
 

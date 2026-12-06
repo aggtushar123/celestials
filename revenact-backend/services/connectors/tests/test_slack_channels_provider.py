@@ -157,3 +157,17 @@ class ProviderChannelTests(SimpleTestCase):
             CREDS, CONFIG, "C0SUPPORT", {"ts": "1.1", "user": "U0FAIZ", "text": "Hi"}, timeout=2
         )
         self.assertIn(("users.info", 2), self.slack.timeouts)
+
+    def test_a_person_is_found_by_email_never_a_bot_or_a_deactivated_account(self):
+        self.slack.users.update(
+            {
+                "U0EVE": {"real_name": "Eve", "profile": {"email": "eve@acme.io"}},
+                "U0GONE": {"deleted": True, "profile": {"email": "gone@acme.io"}},
+                "U0BOT": {"is_bot": True, "profile": {"email": "bot@acme.io"}},
+            }
+        )
+        found = [
+            self.provider.user_by_email(CREDS, email)
+            for email in ("eve@acme.io", "gone@acme.io", "bot@acme.io", "nobody@acme.io", "")
+        ]
+        self.assertEqual(found, ["U0EVE", "", "", "", ""])

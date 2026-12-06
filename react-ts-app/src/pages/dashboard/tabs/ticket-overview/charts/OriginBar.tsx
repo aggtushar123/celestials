@@ -16,9 +16,9 @@ const NAME_CHARS = 18;
 const CHAR_PX = 6;
 
 /** One distinct display name per origin. Connector names are the user's
- *  own, so two can match each other, or match the "Revenact" bucket for
+ *  own, so two can match each other, or match the "Alfred" bucket for
  *  tickets raised here: a clashing connector gets its provider appended
- *  (the Revenact bucket keeps its bare name), and anything still clashing
+ *  (the Alfred bucket keeps its bare name), and anything still clashing
  *  is numbered. Otherwise two targets would read "Support 9" and "Support
  *  7" with nothing to tell them apart. */
 function originLabels(rows: TicketOrigin[]): string[] {
@@ -87,7 +87,7 @@ export function OriginBar({
     );
   };
 
-  // Every origin drills, including the null-connector "Revenact" bucket —
+  // Every origin drills, including the null-connector "Alfred" bucket —
   // the backend's own `origin:none` segment.
   const drillItems = ranked.filter(canDrill).map((row) => ({
     key: String(row.connector_id ?? 'none'),

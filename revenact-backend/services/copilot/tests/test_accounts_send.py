@@ -174,7 +174,7 @@ class SharedReaderTests(AccountsSendFixture):
         self.globex.refresh_from_db()
         self.colleague = self.globex.owner
         self.conversation = Conversation.objects.create(
-            organisation=self.org, user=self.admin, title="Ask Revenact"
+            organisation=self.org, user=self.admin, title="Ask Alfred"
         )
 
     def ask(self, context, *, author=None, question="What is going on?"):

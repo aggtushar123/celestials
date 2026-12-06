@@ -1,4 +1,4 @@
-# Ask Revenact on the Brain (frontend) Implementation Plan
+# Ask Alfred on the Brain (frontend) Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
@@ -214,7 +214,7 @@ export type SurfaceOrigin =
 Create `src/features/brain/askContext.ts`:
 
 ```ts
-// Ask Revenact on the Brain (brain ask spec 2026-10-06 §2): which of the four
+// Ask Alfred on the Brain (brain ask spec 2026-10-06 §2): which of the four
 // questions a path shows, the context a question carries, its chip, and the
 // page a History pick reopens. Kept free of React so the rules are
 // unit-tested on their own.
@@ -459,7 +459,7 @@ Append inside `describe('CopilotRail', …)` in `src/components/copilot/CopilotR
     const { spy } = stubCopilot();
     renderRail({ context: null, unavailable: 'Ask opens once this view loads.' });
     expect(screen.getByText('Ask opens once this view loads.')).toHaveClass('text-[13px]', 'text-ink-muted');
-    await userEvent.type(screen.getByPlaceholderText('Ask Revenact'), 'Hello?{enter}');
+    await userEvent.type(screen.getByPlaceholderText('Ask Alfred'), 'Hello?{enter}');
     expect(screen.getByRole('button', { name: 'Send' })).toBeDisabled();
     expect(postedBodies(spy)).toEqual([]);
   });
@@ -494,7 +494,7 @@ Make the first statement of `async function send(text: string) {`:
     if (unavailable) return;
 ```
 
-Insert immediately above `<AskRevenactBox`:
+Insert immediately above `<AskAlfredBox`:
 
 ```tsx
           {unavailable ? <p className="px-1 pb-1.5 text-[13px] text-ink-muted">{unavailable}</p> : null}
@@ -618,7 +618,7 @@ const RAIL_GUTTER = 'sm:[&>:not([data-brain-frame])]:mr-4 sm:[&>:not([data-brain
  *  column under the transparent Brain bar that owns its scroll, a 16px
  *  gutter, no centred column and no max width, as OrganizationsFrame lays
  *  out the Organizations list. BrainAskLayout draws it once above every
- *  Brain route, with Ask Revenact in `rail` beside the column and outside
+ *  Brain route, with Ask Alfred in `rail` beside the column and outside
  *  its scroll (brain ask spec §2.2), so a tab change never remounts the
  *  rail. A page's own frame inside passes its content through; on its own
  *  (a page rendered alone) it draws the frame without a rail. `scrollKey`
@@ -702,8 +702,8 @@ import { stubBrainAsk } from './testBrainAsk';
 
 // Integration tier: the real Brain pages under BrainAskLayout, the real
 // store and router; only fetch is stubbed (stubBrainAsk).
-const rail = () => screen.getByRole('complementary', { name: 'Ask Revenact' });
-const composer = () => screen.getByPlaceholderText('Ask Revenact');
+const rail = () => screen.getByRole('complementary', { name: 'Ask Alfred' });
+const composer = () => screen.getByPlaceholderText('Ask Alfred');
 const where = () => screen.getByTestId('where').textContent;
 const asked = (spy: Parameters<typeof postedBodies>[0]) => postedBodies(spy).map((body) => [body.content, body.context]);
 const settled = () => waitFor(() => expect(within(rail()).queryByText(ASK_AFTER_SCOPE)).toBeNull());
@@ -780,7 +780,7 @@ describe('BrainAskLayout (brain ask spec §2.2)', () => {
 - [ ] **Step 10: Run them to make sure they fail**
 
 Run: `npx vitest run src/pages/brain/ask/BrainAskLayout.test.tsx --maxWorkers=2`
-Expected: FAIL. `ASK_AFTER_SCOPE` is not exported, and once it is, there is no `complementary` named "Ask Revenact".
+Expected: FAIL. `ASK_AFTER_SCOPE` is not exported, and once it is, there is no `complementary` named "Ask Alfred".
 
 - [ ] **Step 11: Add the copy, the preference key, the report context and the layout**
 
@@ -953,7 +953,7 @@ Expected: no errors.
 ```bash
 git add src/pages/brain src/components/brain/BrainFrame.tsx src/components/brain/BrainFrame.test.tsx src/components/brain/BrainControls.tsx src/components/brain/BrainControls.test.tsx src/pages/dashboard/ask/askPreference.ts src/pages/dashboard/ask/context.ts src/pages/dashboard/ask/AskRail.tsx src/components/copilot/CopilotRail.tsx src/components/copilot/CopilotRail.test.tsx src/features/brain/askContext.ts
 git commit -m "$(cat <<'EOF'
-feat(brain): Ask Revenact beside the Brain, grounded in tab and scope
+feat(brain): Ask Alfred beside the Brain, grounded in tab and scope
 
 BrainAskLayout wraps every Brain page once: one AskProvider
 (revenact_brain_ask), BrainFrame with AskRail in its rail, the page's
@@ -1014,8 +1014,8 @@ import { stubBrainAsk } from './testBrainAsk';
 
 // Integration tier: the rail's chip and states on the real Brain pages
 // (brain ask spec §2.2, §2.4, §3). Only fetch is stubbed.
-const rail = () => screen.getByRole('complementary', { name: 'Ask Revenact' });
-const composer = () => screen.getByPlaceholderText('Ask Revenact');
+const rail = () => screen.getByRole('complementary', { name: 'Ask Alfred' });
+const composer = () => screen.getByPlaceholderText('Ask Alfred');
 const where = () => screen.getByTestId('where').textContent;
 
 describe('Ask on the Brain: the chip and the states', () => {
@@ -1068,9 +1068,9 @@ describe('Ask on the Brain: the chip and the states', () => {
     stubBrainAsk();
     renderBrain('/brain?scope=team', { width: 375 });
     await screen.findByText('Since 30 Sep month-end');
-    expect(screen.queryByRole('complementary', { name: 'Ask Revenact' })).toBeNull();
+    expect(screen.queryByRole('complementary', { name: 'Ask Alfred' })).toBeNull();
     await userEvent.click(within(screen.getByTestId('nav-actions')).getByRole('button', { name: 'Show Copilot' }));
-    const sheet = screen.getByRole('dialog', { name: 'Ask Revenact' });
+    const sheet = screen.getByRole('dialog', { name: 'Ask Alfred' });
     expect(sheet).toHaveClass('fixed', 'inset-0');
     expect(within(sheet).getByText('Brain · What changed · My team')).toBeInTheDocument();
   });
@@ -1336,7 +1336,7 @@ import { renderBrain } from '../testPages';
 import { stubBrainAsk } from './testBrainAsk';
 
 // Integration tier: the starters on the real Brain pages (brain ask spec §2.3).
-const rail = () => screen.getByRole('complementary', { name: 'Ask Revenact' });
+const rail = () => screen.getByRole('complementary', { name: 'Ask Alfred' });
 const starters = () => within(rail()).queryByRole('list', { name: 'Suggested questions' });
 const texts = (list: HTMLElement) => within(list).getAllByRole('button').map((button) => button.textContent);
 
@@ -1459,7 +1459,7 @@ import { ASK_AFTER_SCOPE, ASK_FROM_A_TAB, BRAIN_STARTERS, VIEW_CHANGED } from '.
 Append at the end of the file:
 
 ```ts
-describe('brain: Ask Revenact copy (brain ask spec §2)', () => {
+describe('brain: Ask Alfred copy (brain ask spec §2)', () => {
   const copy = [...Object.values(BRAIN_STARTERS).flat(), ASK_AFTER_SCOPE, ASK_FROM_A_TAB, VIEW_CHANGED];
 
   it('has three starters on each of the four tabs', () => {
@@ -1504,15 +1504,15 @@ import { resetViewport } from '../test/viewport';
 // BrainAskLayout, the rail and its pill, the store and the router. Only fetch
 // is stubbed (stubBrainAsk), in the backend's shapes (brain ask spec §1.1:
 // context {surface:'brain', scope, tab}; the origin is that context).
-const rail = () => screen.getByRole('complementary', { name: 'Ask Revenact' });
-const composer = () => screen.getByPlaceholderText('Ask Revenact');
+const rail = () => screen.getByRole('complementary', { name: 'Ask Alfred' });
+const composer = () => screen.getByPlaceholderText('Ask Alfred');
 const where = () => screen.getByTestId('where').textContent;
 const MY_TEAM_CHANGED = { surface: 'brain', scope: 'team', tab: 'changed' };
 
 // The conversation as History lists it after the journey below.
 const ASKED = { id: 21, title: 'Why did these numbers move?', created_at: '', updated_at: '', origin: MY_TEAM_CHANGED };
 
-describe('Ask Revenact on the Brain, end to end (brain ask spec §2, §3)', () => {
+describe('Ask Alfred on the Brain, end to end (brain ask spec §2, §3)', () => {
   beforeEach(() => {
     Element.prototype.scrollIntoView = vi.fn();
   });
@@ -1610,13 +1610,13 @@ Insert this bullet immediately above the line `- **Chips.**`:
 In the `### Brain: the frame` paragraph, change:
 
 ```
-column, with a `rail` slot kept for Ask Revenact. No Brain page draws a DM
+column, with a `rail` slot kept for Ask Alfred. No Brain page draws a DM
 ```
 
 to:
 
 ```
-column, with Ask Revenact's rail beside it (Ask rail, Brain shape). No Brain page draws a DM
+column, with Ask Alfred's rail beside it (Ask rail, Brain shape). No Brain page draws a DM
 ```
 
 - [ ] **Step 6: Update the app-flow doc**
@@ -1624,7 +1624,7 @@ column, with Ask Revenact's rail beside it (Ask rail, Brain shape). No Brain pag
 In `docs/04-app-flow.md`, insert this paragraph, followed by one blank line, immediately above the line `### 4.12 Builders`:
 
 ```markdown
-Ask Revenact on the Brain (spec `docs/superpowers/specs/2026-10-06-brain-ask-design.md`
+Ask Alfred on the Brain (spec `docs/superpowers/specs/2026-10-06-brain-ask-design.md`
 §2). `BrainAskLayout` wraps every Brain page in `BrainRoutes` (the
 redirects sit outside it) with one `AskProvider` (surface `brain`,
 preference key `revenact_brain_ask`), so the conversation survives every

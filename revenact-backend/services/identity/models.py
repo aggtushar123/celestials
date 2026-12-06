@@ -350,7 +350,7 @@ class AccessRequest(models.Model):
 
     The point is that authenticating is not joining. Proving you control
     `john@accenture.com` proves you work at Accenture; it does not prove
-    Accenture wants you in their Revenact tenant, and it certainly does not say
+    Accenture wants you in their Alfred tenant, and it certainly does not say
     which role or department. An administrator there decides that.
 
     So a request holds the person in a waiting state: they have a `User` and a

@@ -164,7 +164,7 @@ class Command(BaseCommand):
 
         # Org-wide, so it covers every company — Call.clean()'s invariant holds
         # for any parent. None when connectors haven't been seeded, which makes
-        # the calls "logged in Revenact" rather than invalid.
+        # the calls "logged in Alfred" rather than invalid.
         recorder = Connector.objects.filter(
             organisation=org, provider=Connector.Provider.ZOOM
         ).first()

@@ -273,7 +273,7 @@ class SyncTests(Fixture):
             ("resolved", date(2026, 9, 12), "Agent B"),
         )
 
-    def test_an_issue_revenact_made_wakes_no_agent(self):
+    def test_an_issue_alfred_made_wakes_no_agent(self):
         from services.agents.models import SignalThread
 
         FakeProvider.queued = [remote(extra={"made_here": True})]
@@ -543,7 +543,7 @@ class InboundWebhookTests(Fixture):
             f"/api/v1/connectors/{hook.id}/inbound/",
             body,
             format="json",
-            HTTP_X_REVENACT_TOKEN=token,
+            HTTP_X_ALFRED_TOKEN=token,
         )
         self.assertEqual(response.status_code, status.HTTP_202_ACCEPTED, response.data)
         self.assertEqual(response.data, {"created": 1, "updated": 0, "unmatched": 1})
@@ -553,6 +553,7 @@ class InboundWebhookTests(Fixture):
             (self.pizza, "engineering", "WH-77"),
         )
 
+        # The pre-rename header still authenticates existing sources.
         again = self.client.post(
             f"/api/v1/connectors/{hook.id}/inbound/",
             {"external_id": "77", "title": "Export broken", "status": "resolved"},
@@ -573,7 +574,7 @@ class InboundWebhookTests(Fixture):
             f"/api/v1/connectors/{hook.id}/inbound/",
             raw,
             content_type="application/json",
-            HTTP_X_REVENACT_SIGNATURE=f"sha256={signature}",
+            HTTP_X_ALFRED_SIGNATURE=f"sha256={signature}",
         )
         self.assertEqual(response.status_code, status.HTTP_202_ACCEPTED, response.data)
 

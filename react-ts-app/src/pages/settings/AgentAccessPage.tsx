@@ -1,4 +1,4 @@
-// Settings > Developers > Agent access: keys for an agent that reads Revenact as you.
+// Settings > Developers > Agent access: keys for an agent that reads Alfred as you.
 //
 // The key is you. An agent holding it reads your book, your mail and your
 // department's tickets, never more (see revenact-backend services/mcp).
@@ -112,7 +112,7 @@ export function AgentAccessPage() {
   return (
     <SettingsFrame
       title={settingsTitle('/settings/developers/agent-access')}
-      intro="Let an agent read Revenact as you, over MCP. It sees exactly what you see in the app: your book, your mail, your department's tickets. It cannot change anything."
+      intro="Let an agent read Alfred as you, over MCP. It sees exactly what you see in the app: your book, your mail, your department's tickets. It cannot change anything."
       note={
         <SettingsNote>
           Point the agent at <code className={`${CODE} text-ink`}>/api/v1/mcp/</code> and give it the key as a bearer token.

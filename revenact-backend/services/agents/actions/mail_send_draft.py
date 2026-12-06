@@ -1,11 +1,13 @@
 """mail.send_draft ("Send it", guided agent spec §2.3): send the draft the
-bundle's `mail.compose` wrote, from its owner's own Gmail, through the draft
-send path (`services/mail/draft_send.py`: the claim before Gmail is called,
-the sent copy, the filing on the record, `mailbox.sent`). Its owner may
+bundle's `mail.compose` wrote, from its owner's own mailbox: a Gmail draft
+through the draft send path (`services/mail/draft_send.py`), an Outlook one
+through Microsoft's send (`services/mail/local_send.py`); both claim the
+draft before the provider is called, file the sent copy on the record and
+write `mailbox.sent`. Its owner may
 change who of the record's contacts it goes to, the subject and the body
 first: an edit rewrites the draft before it is sent. The mailbox has no
 delayed send, so it can't be undone. Once sent, the filed email is added to
-Revenact (`sharing.set_shared`): it is a customer email the agent wrote on
+Alfred (`sharing.set_shared`): it is a customer email the agent wrote on
 the record's behalf, and it shows on the record's timeline."""
 
 import logging
@@ -157,7 +159,7 @@ def _rewrite(actor, draft, payload, connection):
 
 
 def _share(actor, email):
-    """Add the sent email to Revenact: its record's readers see it. Best effort."""
+    """Add the sent email to Alfred: its record's readers see it. Best effort."""
     from services.mail import sharing
 
     if email is None or email.mailbox_owner_id != actor.pk:
@@ -240,7 +242,19 @@ def apply(action, actor, **_):
         # A Retry after it went (or it was sent from Communications): done, never twice.
         return _done(action, actor, connection, draft, draft.sent_email)
     if draft.status == MailDraft.Status.SENDING:
-        raise StepFailed(UNCONFIRMED)
+        if connection is None or connection.is_google:
+            raise StepFailed(UNCONFIRMED)
+        # An Alfred-only draft: Sent mail says whether it went (by its key), never twice.
+        try:
+            settled = tools.current().mail.settle_unconfirmed(connection, draft=draft, actor=actor)
+        except tools.Refused as exc:
+            raise StepFailed(exc.sentence, result=keys.attempt(action, actor)) from None
+        if settled is not None:
+            email = Email.objects.filter(pk=settled.email_id).first() if settled.email_id else None
+            return _done(
+                action, actor, connection, draft, email, settled.provider_id, settled.message_id
+            )
+        draft.refresh_from_db()
     stop = compose_blocked(connection)
     if stop:
         raise StepFailed(stop)

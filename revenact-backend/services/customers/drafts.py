@@ -102,7 +102,7 @@ def _source(draft):
         "id": ticket.pk,
         "number": ticket.ticket_number,
         "title": ticket.title,
-        # A ticket raised in Revenact has no source system.
+        # A ticket raised in Alfred has no source system.
         "external_url": None if connector is None else (ticket.external_url or None),
         "source_name": None if connector is None else connector.name,
     }

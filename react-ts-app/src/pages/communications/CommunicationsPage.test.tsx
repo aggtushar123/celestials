@@ -205,7 +205,7 @@ describe('CommunicationsPage', () => {
     mockApi();
     renderPage();
     const copilot = await screen.findByRole('complementary', { name: /copilot/i });
-    await userEvent.type(within(copilot).getByPlaceholderText('Ask Revenact'), 'What is waiting?{enter}');
+    await userEvent.type(within(copilot).getByPlaceholderText('Ask Alfred'), 'What is waiting?{enter}');
     expect(await within(copilot).findByText('Two tickets and one reply.')).toBeInTheDocument();
     await userEvent.click(within(screen.getByTestId('nav-actions')).getByRole('button', { name: /hide copilot/i }));
     expect(screen.queryByRole('complementary', { name: /copilot/i })).not.toBeInTheDocument();
@@ -267,7 +267,7 @@ describe('CommunicationsPage', () => {
     const copilot = await screen.findByRole('complementary', { name: /copilot/i });
     expect(await within(copilot).findByText('Jira')).toBeInTheDocument();
     expect(within(copilot).getByText('Nothing scheduled.')).toBeInTheDocument();
-    await userEvent.type(within(copilot).getByPlaceholderText('Ask Revenact'), 'What is waiting?{enter}');
+    await userEvent.type(within(copilot).getByPlaceholderText('Ask Alfred'), 'What is waiting?{enter}');
     expect(await within(copilot).findByText('Two tickets and one reply.')).toBeInTheDocument();
     const call = spy.mock.calls.find(([url, init]) => String(url).includes('/copilot/messages/') && init?.method === 'POST');
     expect(JSON.parse(String(call?.[1]?.body))).toEqual({ content: '[About: Jira] What is waiting?' });

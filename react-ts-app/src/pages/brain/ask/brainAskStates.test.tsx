@@ -9,8 +9,8 @@ import { stubBrainAsk } from './testBrainAsk';
 
 // Integration tier: the rail's chip and states on the real Brain pages
 // (brain ask spec §2.2, §2.4, §3). Only fetch is stubbed.
-const rail = () => screen.getByRole('complementary', { name: 'Ask Revenact' });
-const composer = () => screen.getByPlaceholderText('Ask Revenact');
+const rail = () => screen.getByRole('complementary', { name: 'Ask Alfred' });
+const composer = () => screen.getByPlaceholderText('Ask Alfred');
 const where = () => screen.getByTestId('where').textContent;
 
 describe('Ask on the Brain: the chip and the states', () => {
@@ -82,9 +82,9 @@ describe('Ask on the Brain: the chip and the states', () => {
     stubBrainAsk();
     renderBrain('/brain?scope=team', { width: 375 });
     await screen.findByText('Since 30 Sep month-end');
-    expect(screen.queryByRole('complementary', { name: 'Ask Revenact' })).toBeNull();
+    expect(screen.queryByRole('complementary', { name: 'Ask Alfred' })).toBeNull();
     await userEvent.click(within(screen.getByTestId('nav-actions')).getByRole('button', { name: 'Show Copilot' }));
-    const sheet = screen.getByRole('dialog', { name: 'Ask Revenact' });
+    const sheet = screen.getByRole('dialog', { name: 'Ask Alfred' });
     expect(sheet).toHaveClass('fixed', 'inset-0');
     expect(within(sheet).getByText('Brain · What changed · My team')).toBeInTheDocument();
   });

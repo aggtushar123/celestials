@@ -29,7 +29,7 @@ describe('"Ask about these" in the drill panel', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Ask about these' }));
 
     expect(screen.queryByRole('dialog', { name: /At risk/ })).not.toBeInTheDocument();
-    const input = screen.getByPlaceholderText('Ask Revenact');
+    const input = screen.getByPlaceholderText('Ask Alfred');
     expect(input).toHaveValue('Why are these in At risk?');
     expect(input).toHaveFocus();
     expect(screen.getByText('Revenue › Forecast · 2 accounts')).toBeInTheDocument();
@@ -40,7 +40,7 @@ describe('"Ask about these" in the drill panel', () => {
     expect(postedBodies(spy)[0].context).toMatchObject({ area: 'revenue', view: 'forecast', focus: { kind: 'companies', ids: [3, 7] } });
 
     // The focus was for that one question.
-    await userEvent.type(screen.getByPlaceholderText('Ask Revenact'), 'And overall?{enter}');
+    await userEvent.type(screen.getByPlaceholderText('Ask Alfred'), 'And overall?{enter}');
     await screen.findByText('Answer to: And overall?');
     expect(postedBodies(spy)[1].context).toMatchObject({ focus: null });
   });

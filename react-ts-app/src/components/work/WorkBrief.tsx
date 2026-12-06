@@ -4,7 +4,7 @@ import { BRIEF, briefCounts, briefSummary, overdueCountText } from '../../featur
 import type { FeedPayload } from '../../features/work/workTypes';
 import { TYPE, Tile } from '../ui';
 
-/** How many bundles Revenact finished for the reader: null while it reads
+/** How many bundles Alfred finished for the reader: null while it reads
  *  or when it could not (the tile shows a dash; the page never waits). */
 function useDoneCount(): number | null {
   const [count, setCount] = useState<number | null>(null);
@@ -23,7 +23,7 @@ function useDoneCount(): number | null {
 }
 
 /** Work home's summary line and three tiles (owner, 2026-10-17): Needs you
- *  and Due today jump to their sections; Done with Revenact opens History. */
+ *  and Due today jump to their sections; Done with Alfred opens History. */
 export function WorkBrief({ data, onJump, summary = true }: { data: FeedPayload; onJump: (to: 'ready' | 'todos') => void; summary?: boolean }) {
   const done = useDoneCount();
   const { waiting, overdue, today } = briefCounts(data);

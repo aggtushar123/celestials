@@ -322,6 +322,29 @@ class TaskDetailView(APIView):
             tell_assignees(task.plan, [task], actor=request.user)
 
 
+class TaskAskAlfredView(APIView):
+    """POST: ask Alfred to work on a task the caller reads (Ask Alfred on a
+    task, TA-1). Makes the caller's own waiting item for it, or returns the
+    one already waiting: `{bundle_id, title, question}`, 201 when made now."""
+
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request, pk):
+        from services.agents import task_bundles
+
+        from .task_payloads import agent_item
+
+        task = _readable(request.user, pk)
+        try:
+            _, made = task_bundles.ask(task, request.user)
+        except task_bundles.Refused as refused:
+            raise ValidationError({"detail": str(refused)}) from None
+        return Response(
+            agent_item(task, request.user),
+            status=status.HTTP_201_CREATED if made else status.HTTP_200_OK,
+        )
+
+
 class TaskCommentView(APIView):
     """POST `{body}`: a `comment` event on a task the caller reads."""
 

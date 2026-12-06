@@ -2251,7 +2251,7 @@ Expected: import errors.
 """The task kinds (spec §1.3). A change goes through the task's own write
 path (`snapshot` -> save -> `record_changes`), so its events, re-arming and
 notices are a person's. Plan tasks never reach the evidence (Decision 3).
-`actor` None is the agent acting on its own: events show Revenact."""
+`actor` None is the agent acting on its own: events show Alfred."""
 
 from datetime import date, timedelta
 
@@ -5450,7 +5450,7 @@ def _visible_action(request, pk):
 
 def _already(action):
     who = action.undone_by if action.status == "undone" else action.decided_by
-    name = who.name if who is not None else "Revenact"
+    name = who.name if who is not None else "Alfred"
     return _code(
         "ALREADY_DECIDED",
         f"{name} already {VERB.get(action.status, action.status)} this.",

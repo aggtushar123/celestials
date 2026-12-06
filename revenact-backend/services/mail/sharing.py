@@ -1,6 +1,6 @@
-"""Add to Revenact (owner decision 2, 2026-10-17).
+"""Add to Alfred (owner decision 2, 2026-10-17).
 
-Mail is its owner's alone. Adding a conversation to Revenact shares every
+Mail is its owner's alone. Adding a conversation to Alfred shares every
 filed message of that thread in the owner's mailbox with whoever can open
 its customer or account; removing it takes them all back. A mailbox message
 not filed yet (nobody matched it at sync, or it predates the customer) is

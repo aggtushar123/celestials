@@ -16,7 +16,7 @@
 
    The palette: a warm off-white canvas, white surfaces, near-black
    ink, and a MONOCHROME primary — `accent` is ink-black in light mode
-   and white in dark mode. Revenact Rose survives as `brand`, used by
+   and white in dark mode. Alfred Rose survives as `brand`, used by
    the mark alone. Semantic colours (success/warning/danger/info) are
    the only other colour on the page, and they mean status, never
    decoration.
@@ -39,7 +39,7 @@
   --color-accent-hover: #000000;
   --color-on-accent:    #FFFFFF; /* text and icons sitting on `accent` */
 
-  /* Brand — Revenact Rose. The mark only; never a button, never a state.
+  /* Brand — Alfred Rose. The mark only; never a button, never a state.
      `brand` is a fixed rose chip in both themes (unlike `accent`, it is
      never overridden under `html.dark` below), so its text token is a
      fixed white in both themes too — `on-brand` must not borrow

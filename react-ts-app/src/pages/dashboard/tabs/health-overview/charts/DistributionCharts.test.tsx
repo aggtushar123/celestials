@@ -203,6 +203,54 @@ describe('HealthChangeOverTimeStacked legend and axes', () => {
     expect(ticks).toEqual(["Jan '26", "Feb '26"]);
     expectReadableTicks(container);
   });
+
+  // HR-7: a step in the line should be explained rather than investigated.
+  describe('the scorecard marker', () => {
+    const withVersions = (...versions: (number | null)[]) => [
+      healthRow({
+        id: '1',
+        history: [
+          { month: 'Jan 31, 2026', status: 'Good', rubricVersion: versions[0] },
+          { month: 'Feb 28, 2026', status: 'Poor', rubricVersion: versions[1] },
+          { month: 'Mar 31, 2026', status: 'Good', rubricVersion: versions[2] },
+        ],
+      }),
+    ];
+    const markers = (container: HTMLElement) =>
+      [...container.querySelectorAll('.recharts-reference-line')].length;
+
+    it('draws one where the version changed', () => {
+      const { container } = render(<HealthChangeOverTimeStacked data={withVersions(1, 2, 2)} />);
+      expect(markers(container)).toBe(1);
+      expect(screen.getByText('Scorecard changed')).toBeInTheDocument();
+    });
+
+    it('draws none where it never changed', () => {
+      const { container } = render(<HealthChangeOverTimeStacked data={withVersions(1, 1, 1)} />);
+      expect(markers(container)).toBe(0);
+      expect(screen.queryByText('Scorecard changed')).not.toBeInTheDocument();
+    });
+
+    it('draws none across null versions', () => {
+      const { container } = render(<HealthChangeOverTimeStacked data={withVersions(null, null, null)} />);
+      expect(markers(container)).toBe(0);
+    });
+
+    it('renders the chart unchanged when no snapshot carries a version at all', () => {
+      // What an older backend sends: the chart is exactly as it was.
+      const { container } = render(<HealthChangeOverTimeStacked data={book} />);
+      expect(markers(container)).toBe(0);
+      expect([...container.querySelectorAll('.recharts-xAxis-tick-labels text')].map((t) => t.textContent)).toEqual([
+        "Jan '26",
+        "Feb '26",
+      ]);
+    });
+
+    it('draws one per change when there are two', () => {
+      const { container } = render(<HealthChangeOverTimeStacked data={withVersions(1, 2, 3)} />);
+      expect(markers(container)).toBe(2);
+    });
+  });
 });
 
 describe('AccountHealthDetailTable', () => {

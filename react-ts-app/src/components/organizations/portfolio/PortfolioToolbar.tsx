@@ -10,7 +10,7 @@ import { BUTTON, PRIMARY, SearchInput, Toolbar, type UiAction } from '../../ui';
 import { FiltersTrigger, SelectToggle } from './toolbarParts';
 import { useSearchText } from './useSearchText';
 
-const LABEL = 'Search by name or Revenact ID';
+const LABEL = 'Search by name or Alfred ID';
 
 function activeFilters(p: PortfolioParams): number {
   return (

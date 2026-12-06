@@ -36,7 +36,7 @@ describe('FeedRow and the suggestion row (spec §5 rows)', () => {
     const p = props({});
     renderPage(<ul><FeedRow {...p} /></ul>, '/work/mine');
     const article = screen.getByRole('article', { name: "Prepare Pizza Hut's renewal" });
-    expect(article.querySelector('[data-part="meta"]')).toHaveTextContent('Pizza Hut · Revenact');
+    expect(article.querySelector('[data-part="meta"]')).toHaveTextContent('Pizza Hut · Alfred');
     expect(within(article).getByRole('list')).toHaveTextContent('Renews in 9 days');
     await userEvent.dblClick(within(article).getByRole('button', { name: 'Add to my work' }));
     await vi.waitFor(() => expect(p.onSettled).toHaveBeenCalledTimes(1));

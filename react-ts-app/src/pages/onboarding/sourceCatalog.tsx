@@ -34,7 +34,7 @@ export const SOURCES: SourceDefinition[] = [
   {
     id: 'webhook',
     name: 'Webhook',
-    blurb: 'Anything else, pushed to Revenact',
+    blurb: 'Anything else, pushed to Alfred',
     icon: <Webhook className="w-5 h-5 text-ink-muted" />,
   },
 ];

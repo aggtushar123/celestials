@@ -63,7 +63,7 @@ Read the spec sections, the contract and this plan before starting.
 6. **Callback refusals are shown in this app's words, keyed by `code`.** The words are the contract's sentences verbatim (`mailText.ts`). The URL's `detail` is used only for `WRONG_DOMAIN`, because only the server knows the verified domains, and only when it has the contract's shape (`Connect your <domain>[, <domain>| or <domain>]... account.`, up to three); anything else falls back to "Connect a Google account on your workspace's verified domain.", so a crafted link cannot put its own sentence on the page. `?mailbox=error&detail=` keeps today's behaviour.
 7. **`MailboxSection` reads the outcome through `useLocation()`,** not `window.location`. `/integrations` redirects to `/settings/connections` with its query (`KeepLocation`), and the router's location is the one that redirect changes; tests drive it with `MemoryRouter`. `Integrations.test.tsx` gains a `MemoryRouter` because of it.
 8. **Sync now for Google is queued (202), so the screen waits for the tick.** On `queued: true` the slice remembers `last_synced_at` and `useMailboxPolling` reads `GET mail/connection/` every 5 s until `last_synced_at` moves, the connection errors or pauses, or two minutes pass. The button reads "Syncing…" meanwhile. Outlook and IMAP stay inline (200), as today. While the import runs, the Connections card reads the connection every 15 s so "Importing mail: N of about M" moves; `done` is final and polling stops.
-9. **`409 MAILBOX_PAUSED` shows the server's sentence plus the next step** ("Ask Revenact support to turn Gmail back on.", "Ask an admin.", "Ask an admin for a seat.", "Reconnect Google in Settings › Connections."), on every send path: compose (`sendEmail`), the mailbox reply, the queue reply and a draft's Send. The draft form also shows its existing "Open Connections" link for it. The contract gives the `workspace_off` sentence only; the others come from the server as they are.
+9. **`409 MAILBOX_PAUSED` shows the server's sentence plus the next step** ("Ask Alfred support to turn Gmail back on.", "Ask an admin.", "Ask an admin for a seat.", "Reconnect Google in Settings › Connections."), on every send path: compose (`sendEmail`), the mailbox reply, the queue reply and a draft's Send. The draft form also shows its existing "Open Connections" link for it. The contract gives the `workspace_off` sentence only; the others come from the server as they are.
 10. **The portal switch is a card with a required reason,** not a bare toggle: the reason is required (contract §1), as on Suspend. "Turn on" is the card's `PRIMARY`, "Turn off" is `DANGER`. The card shows this workspace's connected and paused counts and the platform-wide "Google test users, all workspaces: N of 100" (from `GET platform/overview/`, read by the card). The overview gains a "Google mailboxes" tile; the organisations list gains a "Gmail" column ("Off", or the connected count with paused in brackets).
 11. **Attachments are text chips** (Paperclip, name, extension, size), not controls, and inline parts are left out. No "Download comes soon" copy: nothing invites a click, so nothing needs explaining.
 12. **The callback refusals for the pre-OAuth gates appear twice by design:** `providers[].gate` replaces the "Connect Google" button with the gate's sentence before anyone clicks, and a `403` from `POST mail/connect/google/` (the gate changed since the page loaded) shows the server's `detail` in the card's alert.
@@ -219,11 +219,11 @@ import {
 
 describe('refusalCopy (contract §1)', () => {
   it('says each callback refusal in the contract words', () => {
-    expect(refusalCopy('GOOGLE_DENIED', null)).toBe("Google didn't grant access. Either you cancelled, or this Google account isn't on Revenact's test-user list yet: ask Revenact support.");
-    expect(refusalCopy('SCOPES_MISSING', null)).toBe('Revenact needs all the Gmail permissions on the consent screen. Connect again and leave them all ticked.');
-    expect(refusalCopy('ADDRESS_IN_USE', null)).toBe('This Google account is already connected by someone else in Revenact.');
+    expect(refusalCopy('GOOGLE_DENIED', null)).toBe("Google didn't grant access. Either you cancelled, or this Google account isn't on Alfred's test-user list yet: ask Alfred support.");
+    expect(refusalCopy('SCOPES_MISSING', null)).toBe('Alfred needs all the Gmail permissions on the consent screen. Connect again and leave them all ticked.');
+    expect(refusalCopy('ADDRESS_IN_USE', null)).toBe('This Google account is already connected by someone else in Alfred.');
     expect(refusalCopy('NO_SEAT', null)).toBe('You need a seat in this workspace to connect Gmail. Ask an admin.');
-    expect(refusalCopy('GMAIL_NOT_ENABLED', null)).toBe("Your workspace isn't enabled for Gmail yet: ask Revenact support.");
+    expect(refusalCopy('GMAIL_NOT_ENABLED', null)).toBe("Your workspace isn't enabled for Gmail yet: ask Alfred support.");
   });
 
   it('shows the server WRONG_DOMAIN sentence only in its own shape', () => {
@@ -242,7 +242,7 @@ describe('refusalCopy (contract §1)', () => {
 
 describe('the connection words', () => {
   it('says why sync is paused, leaving token_revoked to the banner', () => {
-    expect(pausedLine('workspace_off')).toBe("Sync is paused: your workspace isn't enabled for Gmail. Ask Revenact support.");
+    expect(pausedLine('workspace_off')).toBe("Sync is paused: your workspace isn't enabled for Gmail. Ask Alfred support.");
     expect(pausedLine('suspended')).toBe('Sync is paused: your access to this workspace is suspended. Ask an admin.');
     expect(pausedLine('no_seat')).toBe('Sync is paused: you no longer hold a seat in this workspace. Ask an admin.');
     expect(pausedLine('token_revoked')).toBeNull();
@@ -279,7 +279,7 @@ describe('pausedSendMessage (contract §3)', () => {
     new ApiError(409, { code: 'MAILBOX_PAUSED', detail, paused_reason: reason }, detail);
 
   it('adds the next step to the server sentence', () => {
-    expect(pausedSendMessage(paused('workspace_off'))).toBe("Your Gmail connection is paused: your workspace isn't enabled for Gmail. Ask Revenact support to turn Gmail back on.");
+    expect(pausedSendMessage(paused('workspace_off'))).toBe("Your Gmail connection is paused: your workspace isn't enabled for Gmail. Ask Alfred support to turn Gmail back on.");
     expect(pausedSendMessage(paused('token_revoked', 'Paused.'))).toBe('Paused. Reconnect Google in Settings › Connections.');
     expect(pausedSendMessage(paused('no_seat', 'Paused.'))).toBe('Paused. Ask an admin for a seat.');
     expect(pausedSendMessage(paused('suspended', 'Paused.'))).toBe('Paused. Ask an admin.');
@@ -290,7 +290,7 @@ describe('pausedSendMessage (contract §3)', () => {
     expect(pausedSendMessage(new Error('x'))).toBeNull();
     expect(sendFailure(new ApiError(502, { detail: 'Gmail is down.' }, 'Gmail is down.'), 'fallback')).toBe('Gmail is down.');
     expect(sendFailure(new Error('x'), 'Could not send.')).toBe('Could not send.');
-    expect(sendFailure(paused('workspace_off'), 'x')).toContain('Ask Revenact support');
+    expect(sendFailure(paused('workspace_off'), 'x')).toContain('Ask Alfred support');
   });
 });
 ```
@@ -312,7 +312,7 @@ Add after `MailAccount`:
 
 ```ts
 /** A Gmail user label, resolved by the server (contract §6). `id` is
- *  Revenact's MailLabel id; `color` is Gmail's pair, or null. */
+ *  Alfred's MailLabel id; `color` is Gmail's pair, or null. */
 export interface MailLabel {
   id: number;
   name: string;
@@ -545,7 +545,7 @@ import type { DisconnectedMailbox, GmailGate, MailboxConnection, MailImport, Pau
 
 /** The pre-OAuth gates (contract §1), shown instead of Connect Google. */
 export const GATE_COPY: Record<GmailGate, string> = {
-  GMAIL_NOT_ENABLED: "Your workspace isn't enabled for Gmail yet: ask Revenact support.",
+  GMAIL_NOT_ENABLED: "Your workspace isn't enabled for Gmail yet: ask Alfred support.",
   MEMBER_SUSPENDED: "Your access to this workspace is suspended, so Gmail can't be connected.",
   NO_SEAT: 'You need a seat in this workspace to connect Gmail. Ask an admin.',
   NO_VERIFIED_DOMAIN: 'Your workspace has no verified domain yet, so no Google account can connect. An admin can verify one in Settings.',
@@ -553,9 +553,9 @@ export const GATE_COPY: Record<GmailGate, string> = {
 
 const CALLBACK_COPY: Record<string, string> = {
   ...GATE_COPY,
-  SCOPES_MISSING: 'Revenact needs all the Gmail permissions on the consent screen. Connect again and leave them all ticked.',
-  ADDRESS_IN_USE: 'This Google account is already connected by someone else in Revenact.',
-  GOOGLE_DENIED: "Google didn't grant access. Either you cancelled, or this Google account isn't on Revenact's test-user list yet: ask Revenact support.",
+  SCOPES_MISSING: 'Alfred needs all the Gmail permissions on the consent screen. Connect again and leave them all ticked.',
+  ADDRESS_IN_USE: 'This Google account is already connected by someone else in Alfred.',
+  GOOGLE_DENIED: "Google didn't grant access. Either you cancelled, or this Google account isn't on Alfred's test-user list yet: ask Alfred support.",
 };
 
 export const REFUSED_FALLBACK = 'Google refused the connection.';
@@ -571,7 +571,7 @@ export function refusalCopy(code: string | null, detail: string | null): string 
 }
 
 const PAUSED_COPY: Record<Exclude<PausedReason, 'token_revoked'>, string> = {
-  workspace_off: "Sync is paused: your workspace isn't enabled for Gmail. Ask Revenact support.",
+  workspace_off: "Sync is paused: your workspace isn't enabled for Gmail. Ask Alfred support.",
   suspended: 'Sync is paused: your access to this workspace is suspended. Ask an admin.',
   no_seat: 'Sync is paused: you no longer hold a seat in this workspace. Ask an admin.',
 };
@@ -612,15 +612,15 @@ export const twoWayText = (on: boolean) => (on ? 'On' : 'Off: read-only');
 export const pushText = (on: boolean) => (on ? 'On: new mail arrives within seconds' : 'Off: checked every minute');
 
 export const DISCONNECT_GOOGLE =
-  'Revenact stops syncing and gives up its access to this Google account. Mail already filed on customers stays. Your own copies of this mailbox are deleted after 30 days, unless you reconnect the same account before then.';
-export const DISCONNECT_OTHER = 'Revenact stops syncing this mailbox and deletes your own copies of it now. Mail already filed on customers stays.';
+  'Alfred stops syncing and gives up its access to this Google account. Mail already filed on customers stays. Your own copies of this mailbox are deleted after 30 days, unless you reconnect the same account before then.';
+export const DISCONNECT_OTHER = 'Alfred stops syncing this mailbox and deletes your own copies of it now. Mail already filed on customers stays.';
 
 export function disconnectedLine(d: DisconnectedMailbox): string {
   return `${d.address} was disconnected on ${formatDate(d.disconnected_at.slice(0, 10))}. Your copies of its mail are kept until ${formatDate(d.delete_after.slice(0, 10))}: reconnect the same account before then to keep them.`;
 }
 
 const PAUSED_NEXT: Record<PausedReason, string> = {
-  workspace_off: 'Ask Revenact support to turn Gmail back on.',
+  workspace_off: 'Ask Alfred support to turn Gmail back on.',
   suspended: 'Ask an admin.',
   no_seat: 'Ask an admin for a seat.',
   token_revoked: 'Reconnect Google in Settings › Connections.',
@@ -1039,7 +1039,7 @@ describe('MailboxSection: a Google mailbox', () => {
   it('says why sync is paused and offers no Sync now', async () => {
     stubMail({ connection: { ...GOOGLE, paused_reason: 'workspace_off' } });
     renderSection();
-    await waitFor(() => expect(fact('Status')).toBe("Sync is paused: your workspace isn't enabled for Gmail. Ask Revenact support."));
+    await waitFor(() => expect(fact('Status')).toBe("Sync is paused: your workspace isn't enabled for Gmail. Ask Alfred support."));
     expect(screen.getByRole('button', { name: 'Sync now' })).toBeDisabled();
   });
 
@@ -1082,9 +1082,9 @@ describe('MailboxSection: connecting', () => {
   it.each([
     ['WRONG_DOMAIN', 'Connect your pizzahut.com account.', 'Connect your pizzahut.com account.'],
     ['WRONG_DOMAIN', 'Call +1 555 0100 to unlock your account.', "Connect a Google account on your workspace's verified domain."],
-    ['GOOGLE_DENIED', '', "Google didn't grant access. Either you cancelled, or this Google account isn't on Revenact's test-user list yet: ask Revenact support."],
-    ['SCOPES_MISSING', '', 'Revenact needs all the Gmail permissions on the consent screen. Connect again and leave them all ticked.'],
-    ['ADDRESS_IN_USE', '', 'This Google account is already connected by someone else in Revenact.'],
+    ['GOOGLE_DENIED', '', "Google didn't grant access. Either you cancelled, or this Google account isn't on Alfred's test-user list yet: ask Alfred support."],
+    ['SCOPES_MISSING', '', 'Alfred needs all the Gmail permissions on the consent screen. Connect again and leave them all ticked.'],
+    ['ADDRESS_IN_USE', '', 'This Google account is already connected by someone else in Alfred.'],
     ['NO_SEAT', '', 'You need a seat in this workspace to connect Gmail. Ask an admin.'],
   ])('says why Google refused (%s)', async (code, detail, words) => {
     stubMail({ connection: null });
@@ -1101,7 +1101,7 @@ describe('MailboxSection: connecting', () => {
   it('shows the gate instead of Connect Google, and still offers Outlook', async () => {
     stubMail({ connection: null, providers: PROVIDERS.map((p) => (p.key === 'google' ? { ...p, gate: 'GMAIL_NOT_ENABLED' as const } : p)) });
     renderSection();
-    expect(await screen.findByText("Your workspace isn't enabled for Gmail yet: ask Revenact support.")).toBeInTheDocument();
+    expect(await screen.findByText("Your workspace isn't enabled for Gmail yet: ask Alfred support.")).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Connect Google Workspace / Gmail' })).toBeNull();
     expect(screen.getByRole('button', { name: 'Connect Microsoft 365 / Outlook' })).toBeInTheDocument();
   });
@@ -2168,7 +2168,7 @@ describe('MailboxView: two-way Gmail D1', () => {
     stubMail({ summary: { ...MAIL_SUMMARY, paused_reason: 'workspace_off' } });
     renderMailbox();
     const mailbox = await screen.findByRole('region', { name: 'Mailbox' });
-    const notice = await within(mailbox).findByText("Sync is paused: your workspace isn't enabled for Gmail. Ask Revenact support.");
+    const notice = await within(mailbox).findByText("Sync is paused: your workspace isn't enabled for Gmail. Ask Alfred support.");
     expect(notice.closest('[role="status"]')).toHaveTextContent('Importing mail: 4,210 of about 18,000');
   });
 
@@ -2319,7 +2319,7 @@ import communicationsReducer, { replyToEmail } from '../communications/communica
 // Integration tier for the three send thunks: the real reducers, fetch
 // answering contract §3's 409 MAILBOX_PAUSED.
 
-const WORDS = "Your Gmail connection is paused: your workspace isn't enabled for Gmail. Ask Revenact support to turn Gmail back on.";
+const WORDS = "Your Gmail connection is paused: your workspace isn't enabled for Gmail. Ask Alfred support to turn Gmail back on.";
 
 function answer(status: number, body: unknown) {
   vi.stubGlobal('fetch', vi.fn(async () => ({ ok: false, status, json: async () => body })));
@@ -2375,7 +2375,7 @@ Append to `src/components/agents/DraftForm.test.tsx`, inside `describe('DraftFor
     mount(DRAFT_EMAIL);
     await userEvent.click(screen.getByRole('button', { name: 'Send' }));
     const alert = await screen.findByRole('alert');
-    expect(alert).toHaveTextContent("Your Gmail connection is paused: your workspace isn't enabled for Gmail. Ask Revenact support to turn Gmail back on.");
+    expect(alert).toHaveTextContent("Your Gmail connection is paused: your workspace isn't enabled for Gmail. Ask Alfred support to turn Gmail back on.");
     expect(within(alert).getByRole('link', { name: 'Open Connections' })).toHaveAttribute('href', '/settings/connections');
   });
 ```
@@ -2383,7 +2383,7 @@ Append to `src/components/agents/DraftForm.test.tsx`, inside `describe('DraftFor
 - [ ] **Step 2: Run them to make sure they fail**
 
 Run: `npx vitest run src/features/mail/pausedSend.test.ts src/components/agents/DraftForm.test.tsx --maxWorkers=2`
-Expected: FAIL (the server sentence arrives without "Ask Revenact support to turn Gmail back on.").
+Expected: FAIL (the server sentence arrives without "Ask Alfred support to turn Gmail back on.").
 
 - [ ] **Step 3: Use the paused words in the three thunks**
 
@@ -2841,19 +2841,19 @@ describe('Two-way Gmail D1 journeys', () => {
   it('a workspace switched off pauses the mailbox: Connections, the inbox and a reply all say why', { timeout: 30000 }, async () => {
     stubMail({ connection: { ...GOOGLE, paused_reason: 'workspace_off' }, summary: { ...MAIL_SUMMARY, paused_reason: 'workspace_off' } });
     const { store } = app('/settings/connections');
-    await waitFor(() => expect(fact('Status')).toBe("Sync is paused: your workspace isn't enabled for Gmail. Ask Revenact support."));
+    await waitFor(() => expect(fact('Status')).toBe("Sync is paused: your workspace isn't enabled for Gmail. Ask Alfred support."));
     expect(screen.getByRole('button', { name: 'Sync now' })).toBeDisabled();
 
     cleanup();
     app('/communications?source=mailbox:google', store);
     const mailbox = await screen.findByRole('region', { name: 'Mailbox' });
-    expect(await within(mailbox).findByText("Sync is paused: your workspace isn't enabled for Gmail. Ask Revenact support.")).toBeInTheDocument();
+    expect(await within(mailbox).findByText("Sync is paused: your workspace isn't enabled for Gmail. Ask Alfred support.")).toBeInTheDocument();
     await userEvent.click(await within(mailbox).findByRole('button', { name: 'Ann Lee' }));
     const message = await within(mailbox).findByRole('region', { name: 'Message' });
     await userEvent.type(within(message).getByLabelText('Reply'), 'Thanks, Ann.');
     await userEvent.click(within(message).getByRole('button', { name: 'Send reply' }));
     expect(await within(message).findByRole('alert')).toHaveTextContent(
-      "Your Gmail connection is paused: your workspace isn't enabled for Gmail. Ask Revenact support to turn Gmail back on.",
+      "Your Gmail connection is paused: your workspace isn't enabled for Gmail. Ask Alfred support to turn Gmail back on.",
     );
   });
 

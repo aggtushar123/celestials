@@ -1,8 +1,8 @@
-# Organizations portfolio, frontend (delivery 3: Ask Revenact on Organizations) Implementation Plan
+# Organizations portfolio, frontend (delivery 3: Ask Alfred on Organizations) Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Put the Dashboard's Ask Revenact rail and ✦ pill on `/organizations/list` and `/organizations/board`. Questions are grounded on the server in the filtered portfolio (`surface: "organizations"`). An opened row or card focuses one question on that account. History reopens an Organizations conversation on its view with its filters, and the Dashboard stays byte-for-byte the same.
+**Goal:** Put the Dashboard's Ask Alfred rail and ✦ pill on `/organizations/list` and `/organizations/board`. Questions are grounded on the server in the filtered portfolio (`surface: "organizations"`). An opened row or card focuses one question on that account. History reopens an Organizations conversation on its view with its filters, and the Dashboard stays byte-for-byte the same.
 
 **Architecture:** `AskProvider` stops calling `useDashboardContext()` itself. It takes an `AskSurface` value (`{name, context, chipLabel}`) and a `preferenceKey` instead.
 - The Dashboard passes its surface through a thin `DashboardAskProvider`.
@@ -15,7 +15,7 @@
 
 **Tech Stack:** React 19, TypeScript, react-router 7 (`useLocation().state`, pathless layout routes), Redux Toolkit (existing `auth`/`customers`/`notifications` slices only), Tailwind v4 tokens and container queries (`@container`, `@min-[…]:`), lucide-react, Vitest + Testing Library + user-event (jsdom).
 
-**Spec:** `docs/superpowers/specs/2026-09-25-organizations-portfolio-design.md`. This plan covers §3 "Ask Revenact on Organizations" (binding), the Ask parts of §1 (decisions table "Ask Revenact", the page anatomy's rail and pill, "Glass only on the Ask rail", "Phones: Ask Revenact is a full-screen sheet opened from ✦"), §4 item 3 (frontend half) and the Ask parts of §5. Deliveries 1 and 2 (List and Board) are merged into `feat/organizations-board`, which this branch is cut from.
+**Spec:** `docs/superpowers/specs/2026-09-25-organizations-portfolio-design.md`. This plan covers §3 "Ask Alfred on Organizations" (binding), the Ask parts of §1 (decisions table "Ask Alfred", the page anatomy's rail and pill, "Glass only on the Ask rail", "Phones: Ask Alfred is a full-screen sheet opened from ✦"), §4 item 3 (frontend half) and the Ask parts of §5. Deliveries 1 and 2 (List and Board) are merged into `feat/organizations-board`, which this branch is cut from.
 
 **Branch:** `feat/organizations-ask` (already checked out; cut from `feat/organizations-board`). Do not switch branches. The companion backend plan (`revenact-backend`, same branch name) adds the surface, grounding, `origin.labels` and metering; per spec §4 the backend merges and deploys first.
 
@@ -530,7 +530,7 @@ and replace `    rerenderRail({ names, context: { kind: 'surface', context: move
       chipLabel: (asked) => (asked.surface === 'organizations' ? 'Organizations · Owner: Carl CSM' : 'elsewhere'),
       context: { kind: 'surface', context: ORG, label: 'Organizations · Owner: Carl CSM' },
     });
-    await userEvent.type(screen.getByPlaceholderText('Ask Revenact'), 'Who renews first?{enter}');
+    await userEvent.type(screen.getByPlaceholderText('Ask Alfred'), 'Who renews first?{enter}');
     await screen.findByText('Answer to: Who renews first?');
     expect(postedBodies(spy)).toEqual([{ content: 'Who renews first?', context: ORG }]);
     expect(within(screen.getByRole('log', { name: 'Copilot messages' })).getByText('Organizations · Owner: Carl CSM')).toBeInTheDocument();
@@ -1044,7 +1044,7 @@ import { createContext } from 'react';
 import type { CopilotThread } from '../../../components/copilot/useCopilotThread';
 import type { Conversation, DashboardFocus, SurfaceContext, SurfaceName } from '../../copilot/types';
 
-/** One page's side of Ask Revenact: which surface it is, where the person is
+/** One page's side of Ask Alfred: which surface it is, where the person is
  *  on it now (null off a real view, e.g. mid-redirect), and how it words a
  *  question's context as a chip. */
 export interface AskSurface {
@@ -1838,11 +1838,11 @@ import { stubOrganizationsAsk } from './testOrganizationsAsk';
 // real rail and pill, store and router; fetch answers the portfolio and the
 // Copilot with contract-shaped bodies. `filters` below carry only the set
 // keys (backend ruling): a view's own default group is never sent.
-const rail = () => screen.queryByRole('complementary', { name: 'Ask Revenact' });
-const composer = () => screen.getByPlaceholderText('Ask Revenact');
+const rail = () => screen.queryByRole('complementary', { name: 'Ask Alfred' });
+const composer = () => screen.getByPlaceholderText('Ask Alfred');
 const views = () => screen.getByRole('navigation', { name: 'Organizations views' });
 
-describe('Ask Revenact on Organizations', () => {
+describe('Ask Alfred on Organizations', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
     resetViewport();
@@ -1853,7 +1853,7 @@ describe('Ask Revenact on Organizations', () => {
     renderOrganizations('/organizations/list', { ask: true });
     await screen.findByRole('link', { name: 'Pizza Hut' });
     expect(rail()).toHaveClass('w-[320px]');
-    expect(within(rail()!).getByRole('region', { name: 'Ask Revenact conversation' })).toHaveClass('rv-card-glass');
+    expect(within(rail()!).getByRole('region', { name: 'Ask Alfred conversation' })).toHaveClass('rv-card-glass');
     const bar = within(screen.getByTestId('nav-actions'));
     expect(bar.getByRole('button', { name: 'New chat' })).toBeInTheDocument();
     expect(bar.getByRole('button', { name: 'History' })).toBeInTheDocument();
@@ -1874,7 +1874,7 @@ describe('Ask Revenact on Organizations', () => {
       content: 'Who renews first?',
       context: { surface: 'organizations', view: 'list', filters: { owner: '2', lifecycle: 'live' }, focus: null },
     });
-    const log = screen.getByRole('log', { name: 'Ask Revenact messages' });
+    const log = screen.getByRole('log', { name: 'Ask Alfred messages' });
     expect(within(log).getByText('Organizations · Owner: Carl CSM · Lifecycle: Live')).toBeInTheDocument();
   });
 
@@ -1922,7 +1922,7 @@ describe('Ask Revenact on Organizations', () => {
     await screen.findByRole('link', { name: 'Pizza Hut' });
     expect(rail()).not.toBeInTheDocument();
     await userEvent.click(within(screen.getByTestId('nav-actions')).getByRole('button', { name: 'Show Copilot' }));
-    const sheet = await screen.findByRole('dialog', { name: 'Ask Revenact' });
+    const sheet = await screen.findByRole('dialog', { name: 'Ask Alfred' });
     expect(sheet).toHaveAttribute('aria-modal', 'true');
     // The sheet is a visit, not a saved choice.
     expect(localStorage.getItem(ORGANIZATIONS_ASK_KEY)).toBeNull();
@@ -1962,7 +1962,7 @@ with:
 ```ts
   const currency = portfolio.data?.currency ?? orgCurrency;
   const options = portfolio.data?.filters ?? null;
-  // Ask Revenact (spec §3): the chips name owners and products from this
+  // Ask Alfred (spec §3): the chips name owners and products from this
   // read's options, and an opened row narrows the next question to it.
   useReportPortfolioOptions(options);
   useAskFocusOnOpen(openRow?.id ?? null);
@@ -1986,7 +1986,7 @@ with:
 ```ts
   const options = portfolio.data?.filters ?? null;
   const failed = !portfolio.data && portfolio.error !== null;
-  // Ask Revenact (spec §3): chips named from this read's options; an opened
+  // Ask Alfred (spec §3): chips named from this read's options; an opened
   // card (side panel or sheet) narrows the next question to it.
   useReportPortfolioOptions(options);
   useAskFocusOnOpen(openRow?.id ?? null);
@@ -2028,7 +2028,7 @@ Expected: PASS (6 new tests). Every existing List and Board test is unchanged, b
 
 ```bash
 git add src/pages/organizations src/components/layout/Navbar.tsx
-git commit -m "feat(organizations): Ask Revenact rail and pill on the list and the board
+git commit -m "feat(organizations): Ask Alfred rail and pill on the list and the board
 
 Co-Authored-By: Claude Opus 5.5 (1M context) <noreply@anthropic.com>"
 ```
@@ -2132,7 +2132,7 @@ import { stubOrganizationsAsk } from './testOrganizationsAsk';
 
 // Integration tier: the rail wins its 320px (plan pre-flight 11–13).
 const column = (key: string) => document.querySelector(`[data-column="${key}"]`) as HTMLElement;
-const askRail = () => screen.getByRole('complementary', { name: 'Ask Revenact' });
+const askRail = () => screen.getByRole('complementary', { name: 'Ask Alfred' });
 
 describe('the Ask rail beside the list and the board', () => {
   afterEach(() => {
@@ -2166,7 +2166,7 @@ describe('the Ask rail beside the list and the board', () => {
     expect(screen.getByRole('complementary', { name: 'Pizza Hut' })).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('button', { name: 'Show Copilot' }));
-    expect(await screen.findByRole('complementary', { name: 'Ask Revenact' })).toBeInTheDocument();
+    expect(await screen.findByRole('complementary', { name: 'Ask Alfred' })).toBeInTheDocument();
     expect(screen.queryByRole('complementary', { name: 'Pizza Hut' })).not.toBeInTheDocument();
     expect(screen.queryByRole('dialog', { name: 'Pizza Hut' })).not.toBeInTheDocument();
     // The card's focus outlived its panel.
@@ -2410,7 +2410,7 @@ import { renderOrganizations } from '../testList';
 import { stubOrganizationsAsk } from './testOrganizationsAsk';
 
 const where = () => screen.getByTestId('where').textContent;
-const log = () => screen.getByRole('log', { name: 'Ask Revenact messages' });
+const log = () => screen.getByRole('log', { name: 'Ask Alfred messages' });
 
 // filters carry only the set keys; group is sent only when it differs from
 // the view's own default (backend ruling), and labels are server-built.
@@ -2552,14 +2552,14 @@ import { resetViewport } from '../test/viewport';
 // the view's own default (backend ruling).
 const where = () => new URL(`http://x${screen.getByTestId('where').textContent}`);
 const views = () => screen.getByRole('navigation', { name: 'Organizations views' });
-const rail = () => screen.getByRole('complementary', { name: 'Ask Revenact' });
-const composer = () => screen.getByPlaceholderText('Ask Revenact');
+const rail = () => screen.getByRole('complementary', { name: 'Ask Alfred' });
+const composer = () => screen.getByPlaceholderText('Ask Alfred');
 
 // lifecycle is the Board's own default group, so it is left out here.
 const origin = { surface: 'organizations', view: 'board', filters: { owner: '2' }, labels: ['Owner: Carl CSM'] };
 const earlier = { id: 9, title: 'Which renewals slipped?', created_at: '', updated_at: '', origin };
 
-describe('Ask Revenact on Organizations', () => {
+describe('Ask Alfred on Organizations', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
     resetViewport();
@@ -2652,7 +2652,7 @@ Co-Authored-By: Claude Opus 5.5 (1M context) <noreply@anthropic.com>"
 **Files:**
 - Modify: `docs/04-app-flow.md` (§4.2, and the Dashboard Ask section)
 - Modify: `docs/03-ui-ux-design.md` ("Ask rail", "Portfolio rows and board", §10, §11 item 4, standing-violations row 8)
-- Modify: `.agents/workflows/repo-architecture.md` (Ask Revenact table, Organizations section, dependency tree)
+- Modify: `.agents/workflows/repo-architecture.md` (Ask Alfred table, Organizations section, dependency tree)
 - Modify: `.claude/skills/revenact-design/SKILL.md` (rule 4's exception)
 
 **Interfaces:** docs only. They describe what Tasks 1–8 built, in the same PR (the product-docs rule).
@@ -2671,7 +2671,7 @@ with:
 that jumps to one. The board has no selection mode; bulk work stays on the
 list.
 
-**Ask Revenact** is on both routes (spec §3). `OrganizationsAskLayout`, a
+**Ask Alfred** is on both routes (spec §3). `OrganizationsAskLayout`, a
 pathless layout route above the list and the board, holds one conversation
 (the shared `AskProvider` with the `organizations` surface), so it survives
 the tab switch and every filter. Each page puts `AskRail` in
@@ -2707,12 +2707,12 @@ and shows it for that visit (and the reverse).
 ```
 Replace:
 ```markdown
-- **Ask Revenact.** `DashboardFrame` mounts `FilterNamesProvider` →
+- **Ask Alfred.** `DashboardFrame` mounts `FilterNamesProvider` →
   `AskProvider` → `DrillProvider` around `[scroll area][AskRail]`
 ```
 with:
 ```markdown
-- **Ask Revenact.** `DashboardFrame` mounts `FilterNamesProvider` →
+- **Ask Alfred.** `DashboardFrame` mounts `FilterNamesProvider` →
   `DashboardAskProvider` (the shared `AskProvider` with the dashboard
   surface) → `DrillProvider` around `[scroll area][AskRail]`
 ```
@@ -2809,7 +2809,7 @@ with:
 ```
 Replace:
 ```markdown
-  `DashboardFrame`'s body with an empty `rail` slot that Ask Revenact on
+  `DashboardFrame`'s body with an empty `rail` slot that Ask Alfred on
   Organizations fills later.
 ```
 with:
@@ -2858,7 +2858,7 @@ with:
 
 - [ ] **Step 3: `.agents/workflows/repo-architecture.md`**
 
-- Replace `#### Ask Revenact (\`pages/dashboard/ask/\`, \`components/copilot/\`)` with `#### Ask Revenact (\`pages/dashboard/ask/\`, \`pages/organizations/ask/\`, \`components/copilot/\`)`.
+- Replace `#### Ask Alfred (\`pages/dashboard/ask/\`, \`components/copilot/\`)` with `#### Ask Alfred (\`pages/dashboard/ask/\`, \`pages/organizations/ask/\`, \`components/copilot/\`)`.
 - Replace ``or `{kind:'dashboard'}` (structured `context` field). Props for `variant`, `top`, `thread`, `names`, `suggestions`, `draft`, `onSent`.`` with ``or `{kind:'surface'}` (the Dashboard's or Organizations' structured `context` field). Props for `variant`, `top`, `thread`, `chipLabel` (per-question chips; absent in Communications), `draft`, `onSent`. `HistoryPopover` tags a conversation with `originTag`.``
 - Replace the row `| \`components/copilot/dashboardLabels.ts\`, \`suggestions.ts\` | Chip text (\`viewLabel\` for the history tag, \`contextLabel\` for a message's own chip), three questions per area |` with:
 ```markdown
@@ -2896,7 +2896,7 @@ Expected: `docs current`.
 
 ```bash
 git add docs/04-app-flow.md docs/03-ui-ux-design.md .agents/workflows/repo-architecture.md .claude/skills/revenact-design/SKILL.md
-git commit -m "docs(organizations): Ask Revenact on Organizations; glass exception covers the rail there
+git commit -m "docs(organizations): Ask Alfred on Organizations; glass exception covers the rail there
 
 Co-Authored-By: Claude Opus 5.5 (1M context) <noreply@anthropic.com>"
 ```

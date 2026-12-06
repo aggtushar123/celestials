@@ -1,7 +1,7 @@
 // "Search older mail in Gmail" (contract §6, decision 28; Decision 12): the
 // person's search run live in Gmail, 20 at a time, newest first, with More
-// from Gmail. Nothing is stored until a result is opened: one Revenact
-// already holds says "In Revenact" and opens its stored copy; any other is
+// from Gmail. Nothing is stored until a result is opened: one Alfred
+// already holds says "In Alfred" and opens its stored copy; any other is
 // stored first (POST open), then opened.
 
 import { useEffect, useState } from 'react';

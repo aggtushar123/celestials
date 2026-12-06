@@ -487,7 +487,7 @@ def _connector_for(rng, connectors, *, customer=None, account=None):
     Not a random connector — attributing an Apple ticket to Kraft
     Heinz's Jira would violate the same invariant Ticket.clean()
     enforces, and would make the origin chart a lie. A small share are
-    left unattached on purpose, representing tickets raised in Revenact
+    left unattached on purpose, representing tickets raised in Alfred
     itself."""
 
     covering = [c for c in connectors if c.covers(customer=customer, account=account)]

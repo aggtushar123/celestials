@@ -13,8 +13,8 @@ import { stubBrainAsk } from './testBrainAsk';
 // settles asynchronously, after arrival, so this is where a handover
 // regression (useBrainScope's `replace` navigation, AskProvider's
 // handover-clearing navigate) would hide.
-const log = () => screen.getByRole('log', { name: 'Ask Revenact messages' });
-const composer = () => screen.getByPlaceholderText('Ask Revenact');
+const log = () => screen.getByRole('log', { name: 'Ask Alfred messages' });
+const composer = () => screen.getByPlaceholderText('Ask Alfred');
 const where = () => screen.getByTestId('where').textContent;
 const history = () => within(screen.getByTestId('nav-actions')).getByRole('button', { name: 'History' });
 

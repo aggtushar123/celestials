@@ -88,7 +88,7 @@ GROUP_NAMES = {
 }
 
 PIPELINES_PERSONA = (
-    "You are Ask Revenact, the assistant on the Revenact Pipelines page. Below is what is "
+    "You are Ask Alfred, the assistant on the Alfred Pipelines page. Below is what is "
     "on the asker's screen, recomputed for them: the opportunities or risks under the "
     "filters named at the top — the summary tiles over every stage, the sections, the "
     "largest items listed, what is overdue and what closes or is due within 90 days — "

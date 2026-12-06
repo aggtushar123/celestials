@@ -61,7 +61,7 @@ named.
 }
 ```
 
-`actor` is `null` when Revenact did it (a rule, a recommendation). `data` by `kind`:
+`actor` is `null` when Alfred did it (a rule, a recommendation). `data` by `kind`:
 
 | kind | data | body |
 |---|---|---|
@@ -320,7 +320,7 @@ New kind `task_assigned` on `GET /notifications/`:
 
 - Sent when a task is created for someone else (a person, a rule or the AI agent), and when a
   task is reassigned through `PATCH /tasks/<id>/`. Plans keep their own `plan_task_assigned`.
-- `actor` is `null` and the message starts "Revenact assigned you" for a rule's task.
+- `actor` is `null` and the message starts "Alfred assigned you" for a rule's task.
 - A recipient who cannot open the record reads
   "<who> assigned you a task on an account you can't open." (or "an organisation"), with no
   title or record name.

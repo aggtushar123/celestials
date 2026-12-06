@@ -418,7 +418,7 @@ describe('MailboxView: two-way Gmail D1', () => {
     stubMail({ summary: { ...MAIL_SUMMARY, paused_reason: 'workspace_off' } });
     renderMailbox();
     const mailbox = await screen.findByRole('region', { name: 'Mailbox' });
-    const notice = await within(mailbox).findByText("Sync is paused: your workspace isn't enabled for Gmail. Ask Revenact support.");
+    const notice = await within(mailbox).findByText("Sync is paused: your workspace isn't enabled for Gmail. Ask Alfred support.");
     expect(notice.closest('[role="status"]')).toHaveTextContent('Importing mail: 4,210 of about 18,000');
     expect(within(mailbox).getByRole('button', { name: 'Sync now' })).toBeDisabled();
   });

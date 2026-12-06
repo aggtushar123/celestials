@@ -1,5 +1,5 @@
 """End-to-end tier: real server, real HTTP, real test DB. A CSM asks Ask
-Revenact about one person on Contacts, then about his filtered list; the
+Alfred about one person on Contacts, then about his filtered list; the
 history tags each conversation with where it was asked. A peer who cannot
 open the person's account cannot ask about them. The model call is stubbed
 in-process."""

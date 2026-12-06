@@ -10,14 +10,14 @@ import { stubAccountsAsk } from './testAccountsAsk';
 // Integration tier: the real account page under AccountsAskLayout, the real
 // rail and pill, store and router; fetch answers the page (backend #75) and
 // the Copilot (feat/accounts-ask).
-const rail = () => screen.queryByRole('complementary', { name: 'Ask Revenact' });
-const composer = () => screen.getByPlaceholderText('Ask Revenact') as HTMLInputElement;
-const log = () => screen.getByRole('log', { name: 'Ask Revenact messages' });
+const rail = () => screen.queryByRole('complementary', { name: 'Ask Alfred' });
+const composer = () => screen.getByPlaceholderText('Ask Alfred') as HTMLInputElement;
+const log = () => screen.getByRole('log', { name: 'Ask Alfred messages' });
 const landed = () => screen.findByRole('heading', { level: 1, name: 'Pizza EMEA' });
 const column = () => document.querySelector('[data-part="column"]') as HTMLElement;
 const page = { surface: 'accounts', view: 'detail', account: 12 };
 
-describe('Ask Revenact on an account page', () => {
+describe('Ask Alfred on an account page', () => {
   beforeEach(() => {
     Element.prototype.scrollIntoView = vi.fn();
   });
@@ -77,9 +77,9 @@ describe('Ask Revenact on an account page', () => {
     renderAccounts('/accounts/12', { ask: true, realPage: true, width: 375 });
     await landed();
     await userEvent.click(await screen.findByRole('button', { name: 'Ask about this: EMEA check-in' }));
-    const sheet = await screen.findByRole('dialog', { name: 'Ask Revenact' });
+    const sheet = await screen.findByRole('dialog', { name: 'Ask Alfred' });
     expect(within(sheet).getByText('Pizza EMEA · This call')).toBeInTheDocument();
-    expect(within(sheet).getByPlaceholderText('Ask Revenact')).toHaveValue('What should I know about this call?');
+    expect(within(sheet).getByPlaceholderText('Ask Alfred')).toHaveValue('What should I know about this call?');
   });
 
   it('refuses an account the asker can no longer open, with no Retry', async () => {

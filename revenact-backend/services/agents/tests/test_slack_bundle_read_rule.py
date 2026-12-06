@@ -1,5 +1,5 @@
 """A Slack message's bundle is its sender's alone (Slack bundles, owner
-2026-10-17): the person who sent the message to Revenact reads, runs and
+2026-10-17): the person who sent the message to Alfred reads, runs and
 undoes it, while they may open its record. Anyone else (the record's owner,
 their manager, view-all, Leadership) gets 404, is never offered it and never
 has it counted in `hidden`: they don't know it exists."""

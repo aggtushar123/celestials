@@ -209,9 +209,7 @@ class AccountsGroundingTests(AccountsAskFixture):
     def test_the_prompt_confines_the_answer_and_names_the_screen(self):
         list_prompt = accounts_system_prompt("Be concise.", self.ground(self.context()).summary)
 
-        self.assertIn(
-            "You are Ask Revenact, the assistant on the Revenact Accounts page", list_prompt
-        )
+        self.assertIn("You are Ask Alfred, the assistant on the Alfred Accounts page", list_prompt)
         self.assertIn("Answer only from that data", list_prompt)
         self.assertIn(LIST_FENCE, list_prompt)
 

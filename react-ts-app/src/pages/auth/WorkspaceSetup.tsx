@@ -98,7 +98,7 @@ export function WorkspaceSetup({ setup, onUnusable }: WorkspaceSetupProps) {
         Set up your workspace
       </h1>
       <p className="text-[13px] text-ink-muted text-center leading-relaxed mb-6 max-w-[22rem]">
-        Nobody at <strong className="text-ink font-medium">{preview.domain}</strong> uses Revenact yet.
+        Nobody at <strong className="text-ink font-medium">{preview.domain}</strong> uses Alfred yet.
         You will be its first administrator, signed in as{' '}
         <span className="text-ink">{preview.email}</span>.
       </p>

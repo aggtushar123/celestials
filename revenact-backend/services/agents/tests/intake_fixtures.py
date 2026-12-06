@@ -37,6 +37,20 @@ def _routed_user(thread, record):
     return record.owner
 
 
+def diagnosis_off(organisation):
+    """Switch the diagnosis off for the workspace (Actions & approvals: Never),
+    for tests about placing the agent's own steps: with it on, a thread's
+    bundle also opens with the choice and ends with the diagnosis (CH-6)."""
+    from services.agents.models import AgentPolicy
+    from services.agents.policy import policy_for
+
+    policy = policy_for(organisation)
+    levels = dict(policy.levels or {})
+    for agent in ("cs", "sales"):
+        levels[agent] = {**(levels.get(agent) or {}), "record.diagnose": "never"}
+    AgentPolicy.objects.filter(pk=policy.pk).update(levels=levels)
+
+
 class IntakeFixture(BundleFixture):
     @classmethod
     def setUpTestData(cls):

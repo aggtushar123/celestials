@@ -1266,7 +1266,7 @@ Co-Authored-By: Claude Opus 5.5 (1M context) <noreply@anthropic.com>"
 ### Task 8: Remove `/brain/waiting/` and its count; carry their tests to the queue
 
 **Files:**
-- Modify: `services/brain/urls.py` (delete the two `waiting` paths), `services/brain/views.py` (delete `WaitingView`, `WaitingCountView`; drop `waiting` from the `from . import` line), `services/brain/waiting.py` (delete `count`; module docstring: "Kept for Ask Revenact's grounding (`copilot.brain_grounding`); the page and its routes are gone (Work in one place, delivery 2).")
+- Modify: `services/brain/urls.py` (delete the two `waiting` paths), `services/brain/views.py` (delete `WaitingView`, `WaitingCountView`; drop `waiting` from the `from . import` line), `services/brain/waiting.py` (delete `count`; module docstring: "Kept for Ask Alfred's grounding (`copilot.brain_grounding`); the page and its routes are gone (Work in one place, delivery 2).")
 - Delete: `services/brain/tests/test_api_waiting.py`, `services/brain/tests/test_waiting_e2e.py`
 - Create: `services/work/tests/test_feed_team_e2e.py` (the Waiting journeys, re-pointed)
 - Modify: `services/work/tests/test_feed_api.py` (the badge's sessions cost), `services/agents/tests/test_waiting.py`, `services/agents/tests/test_builder_access.py`, `services/agents/tests/test_builder_e2e.py`, `services/agents/tests/test_draft_privacy.py`, `services/agents/tests/test_queries.py`, `services/metrics/proposal_access.py` (docstring references only)
@@ -1455,7 +1455,7 @@ In `services/work/models.py`:
 - after the class, add
 
 ```python
-#: Kinds Revenact still recommends (Work in one place, delivery 2 §2).
+#: Kinds Alfred still recommends (Work in one place, delivery 2 §2).
 LIVE_KINDS = ("renewal_due", "health_drop", "urgent_tickets", "anomaly")
 #: Kinds kept only for history: an overdue task, a question and an agent
 #: action are on Work as themselves, so their recommendations were retired.
@@ -1485,7 +1485,7 @@ and append `migrations.RunPython(close_retired, migrations.RunPython.noop)` afte
 
 - [ ] **Step 4: Stop producing them**
 
-- `services/work/sources.py`: delete `overdue_tasks`, `open_questions` and `agent_action` and their three `SOURCES` entries; update the module docstring's "an `agent` recommendation's title is the AI agent's task title, and the one-item notice quotes it" sentence to describe only Revenact's own titles. Remove imports the deletions leave unused (`ruff check` lists them). `Signal.agent_action` stays until Task 10.
+- `services/work/sources.py`: delete `overdue_tasks`, `open_questions` and `agent_action` and their three `SOURCES` entries; update the module docstring's "an `agent` recommendation's title is the AI agent's task title, and the one-item notice quotes it" sentence to describe only Alfred's own titles. Remove imports the deletions leave unused (`ruff check` lists them). `Signal.agent_action` stays until Task 10.
 - `services/work/recommend.py`: import `LIVE_KINDS` from `.models`; in `refresh`, `for kind in kinds or LIVE_KINDS:`; delete `SOURCE_KEYS` and `source_key`, and read `params[kind]` directly (`key = kind`).
 - `services/work/routing.py`: drop `K.OPEN_QUESTIONS: CS` from `FUNCTION_FOR`, and "questions" from the module docstring's list.
 - `services/work/defaults.py`: drop the `OVERDUE_TASKS` and `OPEN_QUESTIONS` entries from `PRIORITY`.
@@ -1810,7 +1810,7 @@ Co-Authored-By: Claude Opus 5.5 (1M context) <noreply@anthropic.com>"
 - [ ] **Step 2: The product docs and the controls**
 
 - `docs/product/01-prd.md`, Work: "Work › Team shows what waits on your team (My team, or Company for view-all and Leadership): decisions, overdue tasks and suggestions for the people below you, with the actions today's rules allow, and Ask the agent (Company, view-all). Brain › Waiting on you, Work › Today and the overdue-task, open-question and agent-action recommendations are gone: each of those things shows on Work as itself."
-- `docs/product/02-trd.md`, `services/work/` row, append: "Delivery 2 (2026-10-12): `feed_team.py` serves `GET /work/feed/team/` from `feed_team_decide` (Brain's desk at the scope minus the reader's Me desk), `feed_team_tasks` (overdue tasks with a record, read-only) and `feed_team_suggest` (recommendations the reader may decide, recipient in scope), with `team_scope.resolve_team`; one savepoint per source, the feed's cursors. `today.py` and Brain's Waiting routes are gone; `brain.waiting.build` stays only for Ask Revenact's grounding. The recommender makes the four live kinds only; no code settles a recommendation from an agent action or the reverse."
+- `docs/product/02-trd.md`, `services/work/` row, append: "Delivery 2 (2026-10-12): `feed_team.py` serves `GET /work/feed/team/` from `feed_team_decide` (Brain's desk at the scope minus the reader's Me desk), `feed_team_tasks` (overdue tasks with a record, read-only) and `feed_team_suggest` (recommendations the reader may decide, recipient in scope), with `team_scope.resolve_team`; one savepoint per source, the feed's cursors. `today.py` and Brain's Waiting routes are gone; `brain.waiting.build` stays only for Ask Alfred's grounding. The recommender makes the four live kinds only; no code settles a recommendation from an agent action or the reverse."
 - `docs/product/05-backend-schema.md`, `Recommendation` row: append "`dismiss_reason` may be `retired` (set only by `work.0006_retire_recommendation_kinds`, which dismissed every open `overdue_tasks`, `open_questions` and `agent_action` row); those three kinds are no longer made."
 - `docs/product/06-implementation-plan.md`: after the delivery 1 line add "Work in one place, delivery 2 (2026-10-12, backend): the Team queue (`GET /work/feed/team/`), the three retired recommendation kinds, links into My work, and the removal of `/work/today/` and `/brain/waiting/*`."
 - `docs/data-classification.md`, `work.Recommendation` row: append "Kinds `overdue_tasks`, `open_questions`, `agent_action` are history only (retired in Work in one place, delivery 2)."

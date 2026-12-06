@@ -441,7 +441,7 @@ class DashboardReplyRedactionTests(ChartFixture):
     """A dashboard-sourced reply carries aggregates and company names from
     the asker's whole filtered book, not just the records it cites.
 
-    Fix round 1 on the dashboard Ask Revenact backend (task-8-report.md):
+    Fix round 1 on the dashboard Ask Alfred backend (task-8-report.md):
     `_reply_readable_by` requires the asker's whole filtered book to be
     inside the viewer's own visible customers.
 
@@ -473,7 +473,7 @@ class DashboardReplyRedactionTests(ChartFixture):
             organisation=self.org, name="Secret Corp", owner=self.carl
         )
         self.conversation = Conversation.objects.create(
-            organisation=self.org, user=self.carl, title="Ask Revenact"
+            organisation=self.org, user=self.carl, title="Ask Alfred"
         )
         dashboard_context = {
             "surface": "dashboard",

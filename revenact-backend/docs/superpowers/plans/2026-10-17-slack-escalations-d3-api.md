@@ -88,7 +88,7 @@ asks for a channel (the server's `setup.fields` drive it); the new `slack_channe
 | SC3-11 | **Migration** (`connectors.0010_slack_channels_from_config`, forwards only, noop backwards). For each Slack connection with `config["channel"]`: one `SlackChannel` (the id, `config["channel_name"]`, `is_member` true, `included` true, `is_private` when the id starts with `G`, `external_shared` from config, `read_at` = the migration's time so the catch-up does not re-read 7 days it already read); when the connection is set to exactly one customer or account (D1's "Choose its customer"), that record moves onto the channel and the connection's own list is cleared. Every Slack `SignalThread` of that connection gets the `"<id>:<channel>:<ts>"` key; every Slack `UnmatchedItem` gets the `"<channel>:<ts>"` key. `config["channel"]` stays (unused). In Alfiee: connection 7, `#all-alfiee` C0CA7PPRP7A. | Low: undoing D3 needs a hand-written reverse. |
 | SC3-12 | **Slack Connect channels** (spec §16.1 item 8): listed with `shared` true (`is_ext_shared` in the listing; `is_ext_shared_channel` on an event's envelope for a row an event makes), **excluded by default**, never joined unless an admin includes one; a conversation in one has `external_shared` true (its channel's flag, refreshed whenever it is filed), so a reply there never carries a Jira key or link (decision 11; D4's rule). | Low: an escalation in a shared channel is not seen until an admin includes it. |
 | SC3-13 | **Connect without a channel.** The Slack setup form is the bot token alone (or Sign in with Slack); `connect` checks the token (`auth.test`) and stores its scopes; the first pass lists the channels. Sign in with Slack asks for `SCOPES` (now with `channels:join`), plus `chat:write` when the connection already holds it (so approving the app again never drops posting). A `channel` sent by an old client is ignored. | Low. |
-| SC3-14 | **Before the owner approves the app again** (`channels:join` missing): `can_join` false; the pass lists every public channel; events and the catch-up cover the channels the bot is already in (`#all-alfiee` for connection 7); Settings says "Slack hasn't let Revenact join channels yet. Approve the app again so it can; until then it reads only the channels it is already in." | None. |
+| SC3-14 | **Before the owner approves the app again** (`channels:join` missing): `can_join` false; the pass lists every public channel; events and the catch-up cover the channels the bot is already in (`#all-alfiee` for connection 7); Settings says "Slack hasn't let Alfred join channels yet. Approve the app again so it can; until then it reads only the channels it is already in." | None. |
 | SC3-15 | **The channel list and the channel PATCH** (§3.1, §3.2), `manage_integrations` only, as every connection setting. | Low. |
 | SC3-16 | **Audit** `slack_channel.update` (§5): ids and codes only, never a channel name. The listing, joins, events and catch-up reads are not audited (the sync's own work). | None. |
 | SC3-17 | **The connection's payload** gains `slack_channels` (§2.1) from three subquery annotations (no join): the page still costs one query. | None. |
@@ -104,7 +104,7 @@ asks for a channel (the server's `setup.fields` drive it); the new `slack_channe
 | SC3-27 | **Replies merge.** A stored thread's replies are merged by ts with what a read brings (a new ts is added, a known ts takes the new text); they are no longer replaced wholesale. `latest_reply` only moves forward. A reply deleted while no event arrived stays until an event says so. | Low. |
 | SC3-28 | **Ours.** A message is ours when its `bot_id` or `user` is the connection's bot (`config.bot_id`, `bot_user_id`, from `auth.test`), when its `metadata.event_type` is `revenact_step`, or when its `app_id` is the envelope's `api_app_id` and it has no `bot_id` (a person's post made through our app). | Low: if Slack sends neither metadata nor `app_id` on a person's post through our app, that reply wakes the agent once (D4's intake already reads it as our answer). |
 | SC3-29 | **Throttle**: per source IP, scope `slack_events`, `THROTTLE_SLACK_EVENTS` (default `1200/min`; Slack may send up to 30,000 events an hour per workspace, from few addresses). The only new setting; it has a default. | Low. |
-| SC3-30 | **Events health.** `SlackChannel.event_at` is set by every event that reaches an included row; the connection's `slack_channels.events_at` is the newest one (a subquery). Settings shows "Events: receiving. The last one arrived 5 minutes ago." or "Events: not set up. Revenact checks one channel at each sync until they are." | Low. |
+| SC3-30 | **Events health.** `SlackChannel.event_at` is set by every event that reaches an included row; the connection's `slack_channels.events_at` is the newest one (a subquery). Settings shows "Events: receiving. The last one arrived 5 minutes ago." or "Events: not set up. Alfred checks one channel at each sync until they are." | Low. |
 | SC3-31 | **Not changed here:** a Slack step's Retry looks its post up with `conversations.history` / `.replies` (`SlackProvider.find_message`, D3-11), now 15 objects and 1 a minute for a new install. Rare (a lost answer only); follow-up. | Low. |
 
 ## 1. Data
@@ -151,7 +151,7 @@ not null. No column changes.
 
 `null` for any other provider. `total`: public rows not archived (a kept private channel, `private: true`, is listed in §3.1 but never counted); `synced`: those included; `can_join`:
 `channels:join` is in the granted scopes; `events_at`: the newest `event_at` of its rows, `null` when no event
-ever arrived. `setup.fields` for Slack is the bot token alone; `setup.help` reads "Revenact reads every public
+ever arrived. `setup.fields` for Slack is the bot token alone; `setup.help` reads "Alfred reads every public
 channel and joins new ones itself once Slack allows it. Leave the token blank to sign in with Slack when it is set up on
 this deployment."
 
@@ -263,7 +263,7 @@ local by-eye check posts signed fake events instead (frontend plan Task 5).
 2. **Subscribe to bot events**: `message.channels` (needs `channels:history`, already granted) and
    `channel_created` (needs `channels:read`, already granted). Save Changes.
 3. **OAuth & Permissions** › Bot Token Scopes: add `channels:join`.
-4. **Reinstall the app** to the workspace (Slack asks after a scope change), then in Revenact: Settings ›
+4. **Reinstall the app** to the workspace (Slack asks after a scope change), then in Alfred: Settings ›
    Connections › Slack › Reconnect › Sign in with Slack (or paste the new bot token) so the connection holds
    the new scope.
 
@@ -304,7 +304,7 @@ frontend controller.
 - **Task 8, options pin measured:** `SLACK_OPTIONS_QUERIES` 4 to 5 (the one `SlackChannel` read for the included channels), warm or cold cache, same for any number of channels. Options route is `/steps/{}/options/slack_channels/`; option ids `<connection>` (this thread) and `<connection>:<channel>`; a `connector_id` edit to a connection other than the source is refused 400 `Choose a Slack channel from the list.`. A `slack.reply` payload gains `source_channel` and `source_channel_name`. No frontend impact.
 - **Task 8b, counts and help copy (frontend PR by-eye check):** `slack_channels.total` / `synced` in §2.1 and
   `total` / `synced` in §3.1 count public rows only (`is_private=False`); a kept private channel still appears in
-  the §3.1 `channels` list but is in neither count. `setup.help` now reads "Revenact reads every public channel
+  the §3.1 `channels` list but is in neither count. `setup.help` now reads "Alfred reads every public channel
   and joins new ones itself once Slack allows it. Leave the token blank to sign in with Slack when it is set up
   on this deployment." No query pin moved. Frontend impact: its copy and counts already expect this.
 - **Task 9, schema and the journey:** `SlackEventsView` and `SlackInteractivityView` are described for the

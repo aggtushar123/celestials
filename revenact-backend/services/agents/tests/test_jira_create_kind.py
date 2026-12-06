@@ -104,7 +104,7 @@ class JiraCreateTests(OutsideFixture):
             fields["description"]["content"][-1],
             {
                 "type": "paragraph",
-                "content": [{"type": "text", "text": "Created by Carl CSM from Revenact."}],
+                "content": [{"type": "text", "text": "Created by Carl CSM from Alfred."}],
             },
         )
         self.assertEqual(

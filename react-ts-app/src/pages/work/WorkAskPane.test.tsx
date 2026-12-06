@@ -7,18 +7,18 @@ import { resetViewport } from '../../test/viewport';
 import { renderWork, where } from './testPages';
 
 // Owner, 2026-10-16: on a wide screen Work has a right pane, Add a to-do in
-// its upper half and Ask Revenact in the rest. Narrower, the to-do box stays
+// its upper half and Ask Alfred in the rest. Narrower, the to-do box stays
 // above the list and there is no pane.
 
 afterEach(() => resetViewport());
 
 describe('Work: the right pane', () => {
-  it('holds Add a to-do above Ask Revenact from lg, and the list has no box of its own', async () => {
+  it('holds Add a to-do above Ask Alfred from lg, and the list has no box of its own', async () => {
     stubFeed();
     renderWork('/work?queue=mine', { width: 1440 });
-    const pane = await screen.findByRole('complementary', { name: 'Ask Revenact' });
+    const pane = await screen.findByRole('complementary', { name: 'Ask Alfred' });
     const add = within(pane).getByRole('form', { name: 'Quick add' });
-    const ask = within(pane).getByRole('log', { name: 'Ask Revenact messages' });
+    const ask = within(pane).getByRole('log', { name: 'Ask Alfred messages' });
     expect(add.compareDocumentPosition(ask) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     const queue = document.querySelector('[data-part="queue"]') as HTMLElement;
     expect(within(queue).queryByRole('form', { name: 'Quick add' })).toBeNull();
@@ -28,7 +28,7 @@ describe('Work: the right pane', () => {
   it('a to-do added in the pane lands in the list, as from the box', async () => {
     const { spy } = stubFeed();
     renderWork('/work?queue=mine', { width: 1440 });
-    const pane = await screen.findByRole('complementary', { name: 'Ask Revenact' });
+    const pane = await screen.findByRole('complementary', { name: 'Ask Alfred' });
     await userEvent.type(within(pane).getByRole('textbox', { name: 'Add a to-do' }), 'Call Twilio about SSO{Enter}');
     await waitFor(() => expect(sent(spy, 'POST', '/work/todos/')).toEqual([expect.objectContaining({ title: 'Call Twilio about SSO' })]));
     const queue = document.querySelector('[data-part="queue"]') as HTMLElement;
@@ -38,14 +38,14 @@ describe('Work: the right pane', () => {
   it('keeps the pane on every queue, Team included', async () => {
     stubFeed({ offered: ['me', 'team'] });
     renderWork('/work?queue=team', { width: 1440 });
-    expect(await screen.findByRole('complementary', { name: 'Ask Revenact' })).toBeInTheDocument();
+    expect(await screen.findByRole('complementary', { name: 'Ask Alfred' })).toBeInTheDocument();
   });
 
   it('below lg there is no pane and the box sits above the list', async () => {
     stubFeed();
     renderWork('/work?queue=mine', { width: 900 });
     expect(await screen.findByLabelText('Add a to-do')).toBeInTheDocument();
-    expect(screen.queryByRole('complementary', { name: 'Ask Revenact' })).toBeNull();
+    expect(screen.queryByRole('complementary', { name: 'Ask Alfred' })).toBeNull();
   });
 });
 
@@ -98,13 +98,13 @@ describe('Work: the Scheduled card', () => {
     expect(within(card).queryByRole('list', { name: 'Meetings' })).toBeNull();
   });
 
-  it('puts Scheduled, then Add a to-do, then Ask Revenact in the pane', async () => {
+  it('puts Scheduled, then Add a to-do, then Ask Alfred in the pane', async () => {
     stubFeed();
     renderWork('/work?queue=mine', { width: 1440 });
-    const pane = await screen.findByRole('complementary', { name: 'Ask Revenact' });
+    const pane = await screen.findByRole('complementary', { name: 'Ask Alfred' });
     const scheduled = within(pane).getByRole('region', { name: 'Scheduled' });
     const add = within(pane).getByRole('region', { name: 'Add a to-do' });
-    const ask = within(pane).getByRole('log', { name: 'Ask Revenact messages' });
+    const ask = within(pane).getByRole('log', { name: 'Ask Alfred messages' });
     expect(scheduled.compareDocumentPosition(add) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(add.compareDocumentPosition(ask) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(within(add).getByRole('textbox', { name: 'Add a to-do' })).toBeInTheDocument();

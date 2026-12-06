@@ -1,1 +1,1 @@
-"""Agent steps that act outside Revenact (agent bundles delivery 3)."""
+"""Agent steps that act outside Alfred (agent bundles delivery 3)."""

@@ -40,6 +40,10 @@ export type ActionKind =
   | 'mail.compose'
   | 'mail.send_draft'
   | 'report.sales'
+  | 'report.portfolio'
+  | 'message.choose'
+  | 'report.onepager'
+  | 'record.summary'
   | 'initiative.create';
 /** The contract's order (deliveries 2 and 3 put their kinds before initiative.create). */
 export const ACTION_KINDS: readonly ActionKind[] = [
@@ -73,10 +77,14 @@ export const ACTION_KINDS: readonly ActionKind[] = [
   'mail.compose',
   'mail.send_draft',
   'report.sales',
+  'report.portfolio',
+  'message.choose',
+  'report.onepager',
+  'record.summary',
   'initiative.create',
 ];
 
-/** Agent bundles D3: the kinds that act outside Revenact (contract §2). */
+/** Agent bundles D3: the kinds that act outside Alfred (contract §2). */
 export const OUTSIDE_KINDS: readonly ActionKind[] = ['mail.send_reply', 'slack.reply', 'jira.create', 'jira.assign', 'jira.comment'];
 
 /** contract §2.1: `from` is the reader's own mailbox while waiting, the sender once sent. */
@@ -95,7 +103,7 @@ export interface SlackPreview {
   in_thread: boolean;
   as: string;
   excerpt: string;
-  /** Round 2 D2: whether the channel is one Revenact syncs (optional: an older backend omits it). */
+  /** Round 2 D2: whether the channel is one Alfred syncs (optional: an older backend omits it). */
   synced?: boolean;
   /** SE4-15: the reader posts as themselves; then `as` is their name. */
   as_you?: boolean;
@@ -121,6 +129,21 @@ export interface JiraPreview {
   as: string;
   as_you?: boolean;
   link?: JiraLinkHint;
+  /** Jira project choice (2026-10-18): the step has no project and the
+   *  runner has none or several. Absent from an older backend. */
+  needs_project?: boolean;
+  /** The runner's projects, sorted by name, at most 20. */
+  project_choices?: JiraProjectChoice[];
+  /** Only with no projects: whether the runner looks able to make one. */
+  can_create_project?: boolean;
+  /** Only when `can_create_project`: the name and a free key to offer. */
+  suggested_project?: JiraProjectChoice | null;
+}
+
+/** A Jira project as the preview names it: its key and name. */
+export interface JiraProjectChoice {
+  key: string;
+  name: string;
 }
 
 /** contract §2.4. */
@@ -223,7 +246,7 @@ export interface ActionKindSpec {
   agents: AgentKind[];
   /** Can't be undone once it ran (agent bundles D1 §2). */
   irreversible: boolean;
-  /** Acts outside Revenact; always Ask (D21). */
+  /** Acts outside Alfred; always Ask (D21). */
   outside: boolean;
   /** The grid shows Ask, disabled (an outside kind). */
   locked: boolean;
@@ -340,10 +363,33 @@ export interface ScenarioRunPreview {
 
 /** Guided agent (2026-10-18): where a diagnosis finding came from. `url` is
  *  the tool's own https page, the record's app path, or null. */
-export type FindingSourceKind = 'ticket' | 'call' | 'email' | 'slack' | 'health' | 'contact';
+export type FindingSourceKind = 'ticket' | 'call' | 'email' | 'slack' | 'health' | 'contact' | 'note' | 'contribution' | 'news';
 export interface DiagnoseFinding {
   text: string;
   source: { kind: FindingSourceKind; label: string; url: string | null };
+}
+/** Guided diagnose demo D1 (backend contract 2026-10-18-guided-diagnose-d1-api §1.3): a related item. */
+export type RelatedKind = 'ticket' | 'slack' | 'call' | 'email' | 'note' | 'contribution';
+export interface RelatedItem {
+  kind: RelatedKind;
+  id: number;
+  label: string;
+  url: string | null;
+  at: string | null;
+  named: boolean;
+  unanswered: boolean;
+}
+export interface DiagnoseRelated {
+  tickets: RelatedItem[];
+  conversations: RelatedItem[];
+  emails: RelatedItem[];
+  notes: RelatedItem[];
+}
+export interface DiagnoseFacts {
+  jira: { needed: boolean; covered_by: { key: string; url: string | null } | null; reason: string };
+  engineering: { id: number; name: string; via: 'team' | 'head' } | null;
+  unanswered_email: { id: number; from_name: string; address: string; subject: string; sent_at: string } | null;
+  health: { line: string | null; renewal_date: string | null; renews_soon: boolean };
 }
 /** `record.diagnose`: `summary` is null before it runs; `""` with
  *  `summary_hidden` when it rests on mail only its runner may read. */
@@ -354,6 +400,11 @@ export interface DiagnosePreview {
   summary: string | null;
   summary_hidden: boolean;
   findings: DiagnoseFinding[];
+  /** Ticket-led only: the health sentence shown under "Should I diagnose?". */
+  context?: string | null;
+  /** Ticket-led only, after it ran. */
+  related?: DiagnoseRelated | null;
+  facts?: DiagnoseFacts | null;
 }
 /** A guided email's person: `address` is null for anyone but the draft's owner. */
 export interface MailPerson {
@@ -442,6 +493,146 @@ export interface SalesReportPreview {
   download_url: string | null;
 }
 
+/** Portfolio review deck (2026-10-18): a reason with the record it comes from. */
+export interface PortfolioReason {
+  text: string;
+  source: { type: string; id?: number; label: string };
+}
+export type PortfolioRecord = { type: 'customer' | 'account'; id: number; name: string };
+export type HealthCategory = 'good' | 'average' | 'poor';
+export interface PortfolioHealthRow {
+  record: PortfolioRecord;
+  /** Scores, decimal strings out of 10. */
+  from: string;
+  to: string;
+  change: string;
+  direction: 'up' | 'down';
+  category_from: HealthCategory | null;
+  category_to: HealthCategory | null;
+  since: string;
+  reasons: PortfolioReason[];
+}
+export interface PortfolioRenewalRow {
+  record: PortfolioRecord;
+  renews_on: string;
+  days: number;
+  /** ARR in the workspace currency; null when it can't be converted. */
+  arr: string | null;
+  health: string | null;
+  category: HealthCategory | null;
+  owner: string | null;
+  reasons: PortfolioReason[];
+}
+export interface PortfolioOutcomeRow {
+  id: number;
+  name: string;
+  record: PortfolioRecord;
+  type: 'renewal' | 'expansion';
+  result: 'won' | 'lost';
+  /** MRR. */
+  amount: string;
+  closed_on: string;
+}
+export interface PortfolioAttentionRow {
+  record: PortfolioRecord;
+  score: number;
+  arr: string | null;
+  kinds: string[];
+  reasons: PortfolioReason[];
+}
+export interface PortfolioTotals {
+  accounts: number;
+  book_arr: string;
+  declined: number;
+  improved: number;
+  renewals_count: number;
+  renewals_arr: string;
+  renewals_at_risk: number;
+  won_count: number;
+  won_amount: string;
+  lost_count: number;
+  lost_amount: string;
+  attention_count: number;
+}
+/** "Portfolio Health & Renewals Brief", for the person who ran the step only. */
+export interface PortfolioBrief {
+  title: string;
+  currency: string;
+  generated_at: string;
+  prepared_for: string;
+  back: { from: string; to: string };
+  ahead: { from: string; to: string };
+  totals: PortfolioTotals;
+  summary: string;
+  health: PortfolioHealthRow[];
+  renewals: PortfolioRenewalRow[];
+  won: PortfolioOutcomeRow[];
+  lost: PortfolioOutcomeRow[];
+  attention: PortfolioAttentionRow[];
+}
+/** `report.portfolio`: the counts before it runs; `report` and `download_url`
+ *  (the .pptx) once it ran, for its runner only. */
+export interface PortfolioDeckPreview {
+  meeting: { title: string; starts_at: string };
+  back: { from: string; to: string };
+  ahead: { from: string; to: string };
+  counts: { accounts: number; renewals: number; outcomes: number };
+  report: PortfolioBrief | null;
+  download_url: string | null;
+}
+
+/** `message.choose` (Slack message choices, 2026-10-19): "What should I do?",
+ *  the tracks placed after it, the likeliest first, and what was chosen. */
+export interface ChoosePreview {
+  options: { key: 'task' | 'diagnose'; label: string }[];
+  primary: 'task' | 'diagnose' | 'chat';
+  chosen: 'task' | 'diagnose' | null;
+}
+
+/** `report.onepager` (meeting one pager, 2026-10-19): the customer's page, as
+ *  its preparer read it. Money as decimal strings. */
+export interface OnePager {
+  title: string;
+  currency: string;
+  generated_at: string;
+  prepared_for: string;
+  record: PortfolioRecord;
+  empty: boolean;
+  summary: string;
+  owner?: string | null;
+  health?: { score: string | null; category: string | null; from: string | null; direction: 'up' | 'down' | 'flat' };
+  arr?: string | null;
+  renewal?: { on: string; label: string; days: number } | null;
+  seats?: { active: number | null; contracted: number | null };
+  last_contact?: string | null;
+  last_contact_days?: number | null;
+  tickets?: { id: number; number: string; title: string; priority: string; days_open: number | null }[];
+  deals?: { id: number; title: string; stage: string; mrr: string | null }[];
+  closed?: { id: number; title: string; result: 'won' | 'lost'; mrr: string | null; closed_on: string }[];
+  risks?: PortfolioReason[];
+  talking_points?: string[];
+}
+/** `report.onepager`: what a run reads, counted, before; the page and its
+ *  .pptx once run, for its runner only. */
+export interface OnePagerPreview {
+  meeting: { title: string; starts_at: string };
+  record: string;
+  counts: { tickets: number; deals: number };
+  report: OnePager | null;
+  download_url: string | null;
+}
+
+/** `record.summary` (2026-12-06): the summary a colleague asked for in Slack.
+ *  `text` is its runner's alone, once written; `in_reply` when it was put
+ *  into the Slack reply that follows. */
+export interface SummaryPreview {
+  name: string;
+  record: string;
+  text: string | null;
+  written: boolean;
+  in_reply: boolean;
+}
+
 /** Shaped by the kind (contract "preview"); `from` and `to` are display strings. */
 export interface ActionPreview {
   mail?: MailPreview;
@@ -471,6 +662,10 @@ export interface ActionPreview {
   compose?: ComposePreview;
   send?: SendPreview;
   sales_report?: SalesReportPreview;
+  portfolio_deck?: PortfolioDeckPreview;
+  choose?: ChoosePreview;
+  one_pager?: OnePagerPreview;
+  summary?: SummaryPreview;
 }
 
 export type UndoReason = 'expired' | 'cant_decide' | 'changed_since' | 'irreversible';

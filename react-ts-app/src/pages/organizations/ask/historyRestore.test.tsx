@@ -6,7 +6,7 @@ import { renderOrganizations } from '../testList';
 import { stubOrganizationsAsk } from './testOrganizationsAsk';
 
 const where = () => screen.getByTestId('where').textContent;
-const log = () => screen.getByRole('log', { name: 'Ask Revenact messages' });
+const log = () => screen.getByRole('log', { name: 'Ask Alfred messages' });
 
 // filters carry only the set keys, and group is sent only when it differs from
 // the view's own default (backend ruling), and labels are server-built.

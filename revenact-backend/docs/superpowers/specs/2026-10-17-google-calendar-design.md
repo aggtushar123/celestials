@@ -6,7 +6,7 @@ already exist; Calendar is new. Workspace: Alfred on `tryalfred.onworkspace.com`
 
 ## Owner decisions (2026-10-17)
 
-1. **Read + create.** Sync each person's meetings, and book meetings from Revenact with a Meet link.
+1. **Read + create.** Sync each person's meetings, and book meetings from Alfred with a Meet link.
 2. **Visibility.** A meeting with a customer's people is shown on that customer's timeline to anyone who can see the customer: title, time, organizer, attendee count, Meet link. Never the description or invite notes. Every other meeting stays visible only to its owner (their Scheduled card).
 3. **Invites.** Booking picks contacts of the customer; Google Calendar emails them the invite (sendUpdates=all) from the booker's own calendar.
 
@@ -67,4 +67,4 @@ Owner console step (all deliveries): enable **Google Calendar API** in the OAuth
 
 ## Out of scope
 
-Push channels (`events.watch`), other calendars, editing or cancelling from Revenact, room booking, Outlook calendars, agents booking meetings.
+Push channels (`events.watch`), other calendars, editing or cancelling from Alfred, room booking, Outlook calendars, agents booking meetings.

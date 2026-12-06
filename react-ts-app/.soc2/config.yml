@@ -1,9 +1,9 @@
-# SOC 2 configuration for react-ts-app (Revenact web frontend).
+# SOC 2 configuration for react-ts-app (Alfred web frontend).
 # The API and data controls live in revenact-backend/.soc2/; this file covers
 # the browser client only. Organisational policies deferred (product in development).
 
-company: "Revenact"
-system_name: "Revenact web app (React/Vite SPA)"
+company: "Alfred"
+system_name: "Alfred web app (React/Vite SPA)"
 owner: "@aggtushar123"
 
 tsc:

@@ -982,7 +982,7 @@ Expected: every test passes (write the count into the hand-off), `tsc` clean, li
 
 Nothing real is sent and no model is called.
 
-1. **Copy the dev database, read only:** `createdb revenact_slackd2 && pg_dump --no-owner revenact | psql -q revenact_slackd2` (`pg_dump` only reads `revenact`). Migrate the copy only, from the backend worktree `slackd2-be` at its head: `DATABASE_URL=postgres:///revenact_slackd2 venv/bin/python manage.py migrate`.
+1. **Copy the dev database, read only:** `createdb revenact_slackd2 && pg_dump --no-owner alfred | psql -q revenact_slackd2` (`pg_dump` only reads `revenact`). Migrate the copy only, from the backend worktree `slackd2-be` at its head: `DATABASE_URL=postgres:///revenact_slackd2 venv/bin/python manage.py migrate`.
 2. **Make it safe**, as the D1 plan's by-eye step did, in a `manage.py shell` against the copy: blank every `MailboxConnection` credential, fake every `Connector` credential, delete every `JiraLink`; run the backend with `HTTPS_PROXY=http://127.0.0.1:9` and no usable AI provider. Never run `sync_tickets` or `run_agent_signals` against the copy.
 3. **Seed in the copy** (Alfee workspace, `tushar@alfee.io` admin; Faiz `faiz@alfee.io`, Jesh `jesh@alfee.io`): a QA password on the three users (copy only); Jesh's function Engineering, Faiz's Customer Success.
 4. **Servers:** backend on :8018 (`slackd2-be`, `DATABASE_URL` the copy), Vite on :5188 (`VITE_API_URL=http://localhost:8018`).

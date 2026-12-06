@@ -59,24 +59,24 @@ describe('Work home: the daily brief (2026-10-17)', () => {
     renderPage(<MyWorkPage />, '/work?queue=mine');
     await screen.findByRole('region', { name: 'Ready to run 4' });
     const summary = document.querySelector('[data-part="brief-summary"]') as HTMLElement;
-    expect(summary).toHaveTextContent('Revenact prepared 1 plan of action · 4 wait on you · 2 due today');
+    expect(summary).toHaveTextContent('Alfred prepared 1 plan of action · 4 wait on you · 2 due today');
     expect(tile(/^Needs you/)).toHaveTextContent('Needs you4');
     expect(tile(/^Due today/)).toHaveTextContent('Due today21 overdue');
-    await waitFor(() => expect(tile(/^Done with Revenact/)).toHaveTextContent('Done with Revenact12'));
-    expect(tile(/^Done with Revenact/)).toHaveAttribute('href', '/work?queue=history');
+    await waitFor(() => expect(tile(/^Done with Alfred/)).toHaveTextContent('Done with Alfred12'));
+    expect(tile(/^Done with Alfred/)).toHaveAttribute('href', '/work?queue=history');
   });
 
-  it('shows a dash for Done with Revenact when History cannot be read, and the page still renders', async () => {
+  it('shows a dash for Done with Alfred when History cannot be read, and the page still renders', async () => {
     stubFeed({ recommendations: [], passThrough: history('fail') });
     renderPage(<MyWorkPage />, '/work?queue=mine');
     await screen.findByRole('region', { name: 'Ready to run 4' });
-    expect(tile(/^Done with Revenact/)).toHaveTextContent(`Done with Revenact${BRIEF.NO_FIGURE}`);
+    expect(tile(/^Done with Alfred/)).toHaveTextContent(`Done with Alfred${BRIEF.NO_FIGURE}`);
   });
 
   it('says the reader is clear when nothing waits', async () => {
     stubFeed({ decide: [], tasks: [], todos: [], recommendations: [] });
     renderPage(<MyWorkPage />, '/work?queue=mine');
-    expect(await screen.findByText("You're clear. Revenact will put new work here as it comes in.")).toBeInTheDocument();
+    expect(await screen.findByText("You're clear. Alfred will put new work here as it comes in.")).toBeInTheDocument();
     expect(screen.getByText('Nothing waits on you.')).toBeInTheDocument();
     expect(screen.getByText('Nothing on your list.')).toBeInTheDocument();
     expect(screen.getByLabelText('Add a to-do')).toBeInTheDocument();
@@ -170,7 +170,7 @@ describe('Work home: the daily brief (2026-10-17)', () => {
     // The same figures as the unchipped brief (see the test above): Tasks alone has no decisions.
     await waitFor(() => expect(tile(/^Needs you/)).toHaveTextContent('Needs you4'));
     expect(tile(/^Due today/)).toHaveTextContent('Due today2');
-    await waitFor(() => expect(tile(/^Done with Revenact/)).toHaveTextContent('Done with Revenact12'));
+    await waitFor(() => expect(tile(/^Done with Alfred/)).toHaveTextContent('Done with Alfred12'));
   });
 
   it('with a chip on, Needs you clears the chip and jumps to Ready to run', async () => {

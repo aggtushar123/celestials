@@ -49,7 +49,13 @@ UNKNOWN_SOURCE = "Unknown source."
 UNKNOWN_SETTING = "Unknown setting."
 ON_OR_OFF = "Choose on or off."
 #: (lowest, highest) for each number a source takes; `drop` is a decimal.
-LIMITS = {"days": (1, 120), "window_days": (1, 120), "min": (1, 50), "drop": (0.1, 5)}
+LIMITS = {
+    "days": (1, 120),
+    "window_days": (1, 120),
+    "quiet_days": (7, 365),
+    "min": (1, 50),
+    "drop": (0.1, 5),
+}
 COOLDOWN_LIMITS = (0, 120)
 CHOOSE_TIMEZONE = "Choose a timezone from the list."
 CHOOSE_WORKING_DAYS = "Choose at least one working day."

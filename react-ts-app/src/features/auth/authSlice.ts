@@ -50,7 +50,11 @@ export type Capability =
   | 'manage_custom_objects'
   | 'manage_integrations'
   | 'manage_fx_rates'
-  // Unlike the five above, this one gates no UI: every customer/account
+  // Editing a tenant's health scorecards. Reads are open to every member —
+  // a CSM has to be able to see why a customer scores what it does — so this
+  // gates the writes inside Settings › Health scoring, never the page.
+  | 'manage_health_rubric'
+  // Unlike the six above, this one gates no UI: every customer/account
   // page stays reachable and what changes is how many rows come back.
   // Nothing calls useCapability with it — it's here because the union
   // has to accept what /auth/me/ sends, and because the Roles tab
@@ -98,7 +102,7 @@ export interface User {
   tour_completed_at?: string | null;
   /** Only `/auth/me/` carries this; login and list rows do not. */
   sign_in_providers?: string[];
-  /** Revenact's own staff: belongs to no tenant, administers all of them. */
+  /** Alfred's own staff: belongs to no tenant, administers all of them. */
   is_superuser?: boolean;
   /** `/auth/me/` only: whether an authenticator app is enrolled. */
   mfa_enrolled?: boolean;
@@ -297,6 +301,27 @@ function mfaErrorMessage(err: unknown, fallback: string): string {
 // code; this trades that code for the same {user, access, refresh} the
 // password login returns, so the session is stored identically and nothing
 // downstream needs to know which door was used.
+/** One-click sign-in as a demo seat (prototype link); settles exactly like
+ *  `login`. Only seats the backend lists can sign in. */
+export const loginAsDemo = createAsyncThunk<LoginPayload, string, { rejectValue: string }>(
+  'auth/loginAsDemo',
+  async (email, { rejectWithValue }) => {
+    try {
+      const data = await apiFetch<AuthResponse>('/auth/demo-login/', {
+        method: 'POST',
+        body: { email },
+        accessToken: null,
+        skipAuthRetry: true,
+      });
+      return { user: data.user, accessToken: data.access, refreshToken: data.refresh };
+    } catch (err) {
+      return rejectWithValue(
+        err instanceof ApiError ? err.message : 'Could not reach the server. Please try again.'
+      );
+    }
+  }
+);
+
 export const loginWithHandoff = createAsyncThunk<LoginPayload, string, { rejectValue: string }>(
   'auth/loginWithHandoff',
   async (handoff, { rejectWithValue }) => {
@@ -588,6 +613,23 @@ const authSlice = createSlice({
         }
       })
       .addCase(login.rejected, (state, action) => {
+        state.isLoading = false;
+        state.error = action.payload ?? 'An unexpected error occurred';
+      })
+      // Demo seat sign-in — the same settled state as `login`.
+      .addCase(loginAsDemo.pending, (state) => {
+        state.isLoading = true;
+        state.error = null;
+      })
+      .addCase(loginAsDemo.fulfilled, (state, action: PayloadAction<LoginPayload>) => {
+        state.isLoading = false;
+        state.user = action.payload.user;
+        state.accessToken = action.payload.accessToken;
+        state.refreshToken = action.payload.refreshToken;
+        state.isAuthenticated = true;
+        persistAuth(action.payload);
+      })
+      .addCase(loginAsDemo.rejected, (state, action) => {
         state.isLoading = false;
         state.error = action.payload ?? 'An unexpected error occurred';
       })

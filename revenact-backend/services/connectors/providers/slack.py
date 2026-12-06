@@ -154,7 +154,7 @@ class SlackProvider(TicketProvider):
         SetupField("bot_token", "Bot token", secret=True, placeholder="xoxb-…", required=False),
     ]
     help = (
-        "Revenact reads every public channel and joins new ones itself once Slack allows "
+        "Alfred reads every public channel and joins new ones itself once Slack allows "
         "it. Leave the token blank to sign in with Slack when it is set up on this deployment."
     )
 
@@ -384,6 +384,24 @@ class SlackProvider(TicketProvider):
                 "email": (profile.get("email") or "").lower(),
             }
         return people[user_id]
+
+    def user_by_email(self, creds, email, *, timeout=30):
+        """The Slack user id of the workspace's person with `email`
+        (users.lookupByEmail, Tier 3; the bot holds users:read.email), or ""
+        for nobody, a deactivated account or a bot. ProviderError otherwise."""
+        if not email:
+            return ""
+        try:
+            user = self._call(creds, "users.lookupByEmail", timeout=timeout, email=email).get(
+                "user", {}
+            )
+        except ProviderError as exc:
+            if exc.code == "users_not_found":
+                return ""
+            raise
+        if user.get("deleted") or user.get("is_bot") or user.get("is_app_user"):
+            return ""
+        return str(user.get("id") or "")[:32]
 
     def list_channels(self, creds):
         """SC3-3: the workspace's public channels, unarchived, at most

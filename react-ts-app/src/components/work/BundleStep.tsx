@@ -1,4 +1,4 @@
-import { useId } from 'react';
+import { useEffect, useId, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { ShieldAlert } from 'lucide-react';
 import { previewText } from '../../features/agents/agentsText';
@@ -13,6 +13,8 @@ import { LINK } from '../brain/styles';
 import { BundleStepFields } from './BundleStepFields';
 import { PlaceholderText } from './PlaceholderText';
 import { BundleStepText } from './BundleStepText';
+import { JiraProjectChoice } from './JiraProjectChoice';
+import { needsProject } from '../../features/agents/jiraProject';
 
 export interface BundleStepProps {
   bundle: Bundle;
@@ -35,13 +37,27 @@ export interface BundleStepProps {
   saving?: 'saving' | 'saved' | null;
   /** Slack escalations D4 Decision 1: an escalation's reply, listed first, says it runs last. */
   runsLast?: string;
+  /** Jira project choice: a project was made for this step; the bundle as it is now. */
+  onBundle?: (bundle: Bundle) => void;
+  /** Jira project choice: the bundle is gone for this reader. */
+  onLost?: () => void;
+  /** Jira project choice: a create was refused as stale; read the bundle again. */
+  onStale?: () => void;
 }
 
 /** One step (spec §8.2; frontend Decisions 7 to 10): tick, kind, title,
  *  "Can't be undone", why it is disabled, its preview, its fields while it
  *  is ticked, then after a run its state, its links and its Undo. */
-export function BundleStep({ bundle, step, entry, errors, ticking, editing, onToggle, onField, onUndone, retry, onLeave, saving, runsLast }: BundleStepProps) {
+export function BundleStep({ bundle, step, entry, errors, ticking, editing, onToggle, onField, onUndone, retry, onLeave, saving, runsLast, onBundle, onLost, onStale }: BundleStepProps) {
   const id = useId();
+  const root = useRef<HTMLLIElement>(null);
+  // Jira project choice: the made project replaces the form, so focus moves to the step's tick.
+  const made = useRef(false);
+  useEffect(() => {
+    if (!made.current) return;
+    made.current = false;
+    root.current?.querySelector<HTMLElement>('input[type="checkbox"], [data-focus]')?.focus();
+  });
   const live = ticking && step.status === 'proposed';
   const action = stepAsAction(bundle, step);
   // The server keeps placeholders in the payload (a task's title, say), so
@@ -61,7 +77,7 @@ export function BundleStep({ bundle, step, entry, errors, ticking, editing, onTo
   const limit = survey?.limit ?? step.preview.campaign?.limit;
   const heading = `${step.position}. ${step.label}`;
   return (
-    <li data-step={step.id} data-testid={`step-${step.id}`} className="flex flex-col gap-2 px-4 py-3">
+    <li ref={root} data-step={step.id} data-testid={`step-${step.id}`} className="flex flex-col gap-2 px-4 py-3">
       <div className="flex min-w-0 flex-col gap-1">
         {live ? (
           <label className={`${CHOICE} font-semibold`}>
@@ -129,6 +145,29 @@ export function BundleStep({ bundle, step, entry, errors, ticking, editing, onTo
           <span className="sr-only">{`${BUNDLE.AUDIENCE}: `}</span>
           <span className={NUM}>{audienceText(audience, limit)}</span>
         </p>
+      ) : null}
+      {needsProject(step) && step.can_run && (live || (editing && step.status === 'failed')) ? (
+        <div
+          data-part="project-choice"
+          onBlur={(event) => {
+            if (!event.currentTarget.contains(event.relatedTarget as Node | null)) onLeave?.();
+          }}
+        >
+          <JiraProjectChoice
+            bundle={bundle}
+            step={step}
+            mode="panel"
+            value={typeof entry.fields.project === 'string' ? entry.fields.project : ''}
+            error={errors.project}
+            onChoose={(key) => onField('project', key)}
+            onCreated={(next) => {
+              onBundle?.(next);
+              made.current = true;
+            }}
+            onLost={onLost}
+            onStale={onStale}
+          />
+        </div>
       ) : null}
       {(live && entry.selected && step.can_run) || (editing && step.status === 'failed') ? (
         <div

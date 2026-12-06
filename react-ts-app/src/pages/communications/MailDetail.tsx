@@ -32,7 +32,7 @@ import { labelState } from '../../features/mail/mailOptimistic';
 import { LabelMenu } from './LabelMenu';
 import { LabelChips } from './MailLabels';
 import { ThreadMessage } from './ThreadMessage';
-import { ShareToRevenact } from '../../components/mail/ShareToRevenact';
+import { ShareToAlfred } from '../../components/mail/ShareToAlfred';
 
 export function MailDetail({
   thread,
@@ -145,7 +145,7 @@ export function MailDetail({
             {thread.account && current.shared !== undefined ? (
               // Remounts per conversation: its shared state is the thread's own.
               <div className="mt-2">
-                <ShareToRevenact key={thread.thread_id} messageId={current.id} shared={thread.messages.some((m) => m.shared)} customerName={thread.account.name} />
+                <ShareToAlfred key={thread.thread_id} messageId={current.id} shared={thread.messages.some((m) => m.shared)} customerName={thread.account.name} />
               </div>
             ) : null}
           </div>

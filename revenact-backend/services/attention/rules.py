@@ -383,7 +383,7 @@ KEY_PATTERN = re.compile(rf"^({'|'.join(KINDS)}):([1-9][0-9]*)$")
 
 def current_item(user, key, *, today=None):
     """The viewer's item under `key` right now, or None — the one check both
-    snoozing and the dashboard's Ask Revenact apply to a key a client sends.
+    snoozing and the dashboard's Ask Alfred apply to a key a client sends.
 
     Only the key's own kind is built, and for a company's kind only that
     company — through the filters' `customer` param, so it still has to be in

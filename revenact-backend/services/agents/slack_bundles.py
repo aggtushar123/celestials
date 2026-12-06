@@ -1,4 +1,4 @@
-"""Slack bundles (owner, 2026-10-17): "Send to Revenact" becomes an agent
+"""Slack bundles (owner, 2026-10-17): "Send to Alfred" becomes an agent
 bundle. The Slack shortcut makes the Work card at once (Slack waits 3
 seconds); the per-minute `deliver` tick then proposes one bundle for it
 (`propose_pending`): the steps that fit, in a fixed order, all on the one
@@ -35,7 +35,7 @@ from services.customers.models import Account, Contact, Survey
 from services.customers.scoping import can_open
 from services.metrics.models import AgentAction
 
-from . import evidence, guided, placeholders
+from . import diagnose_related, evidence, guided, placeholders
 from .kinds import NEVER, Invalid
 from .models import AgentBundle
 from .policy import level, policy_for, profiles_for
@@ -53,11 +53,15 @@ FRESH = timedelta(hours=1)
 #: Guided agent (2026-10-18): one answer key for the three steps
 #: `record.diagnose -> mail.compose -> mail.send_draft`, placed whole and first.
 RESCUE = "rescue"
+#: Slack message choices (CH-2): each placed step's track.
+TASK, DIAGNOSE, CHAT = "task", "diagnose", "chat"
 TRIO = (K.RECORD_DIAGNOSE, K.MAIL_COMPOSE, K.MAIL_SEND_DRAFT)
 #: The order the steps run in, at most one of each.
 ORDER = (
     RESCUE,
     K.JIRA_CREATE,
+    # The summary is written before the reply that carries it (2026-12-06).
+    K.RECORD_SUMMARY,
     K.SLACK_REPLY,
     K.TASK_CREATE,
     K.PLAN_START,
@@ -69,6 +73,7 @@ ORDER = (
 KEYS = {
     RESCUE: "rescue",
     K.JIRA_CREATE: "jira",
+    K.RECORD_SUMMARY: "summary",
     K.SLACK_REPLY: "reply",
     K.TASK_CREATE: "task",
     K.PLAN_START: "plan",
@@ -180,10 +185,22 @@ def context_for(row, person, record, agent=None):
     ids = [record.pk]
     evidence._open_plans(ctx, [] if kind == "account" else ids, ids if kind == "account" else [])
     ctx.jira_connector = _jira(ctx)
-    ctx.slack_message = _message(row)
+    # A thread's bundle has no Slack message: its plan is on the thread's record.
+    ctx.slack_message = _message(row) if row is not None else None
+    if row is None:
+        ctx.thread_ref = line["ref"]
     ctx.editable_segments = _segments(person, record)
     ctx.scenarios = _scenarios(organisation, record)
     return ctx
+
+
+def offered(row, prefs, agent, ctx):
+    """The kinds this message's bundle may hold: `allowed`, less a to-do for a
+    tagged colleague's copy, who got the to-do with the tag (owner, 2026-10-19)."""
+    kinds = allowed(prefs, agent, ctx)
+    if row.handed_from_id is not None:
+        kinds = [kind for kind in kinds if kind != K.TASK_CREATE]
+    return kinds
 
 
 def allowed(prefs, agent, ctx):
@@ -222,7 +239,7 @@ def allowed(prefs, agent, ctx):
 
 
 SYSTEM = """You are the {label} inside a customer platform. A person sent one \
-Slack message to their own Revenact to-do list. Propose the steps that fit, \
+Slack message to their own Alfred to-do list. Propose the steps that fit, \
 all on the one customer named below. Nothing runs until that person reviews \
 it, and only they run it.
 
@@ -245,8 +262,14 @@ STEP_LINES = {
     'that stopped working: {"use", "summary": <a Jira title under 120 characters, the '
     'customer first>, "description": <two to five plain sentences for the engineer: what '
     'is broken, for whom, since when, what is known>, "priority": "high"|"medium"|"low"}.',
+    K.RECORD_SUMMARY: '  "summary": the message asks the person to prepare, write, send or '
+    "share a summary, brief, overview, status or update of this customer (a renewal "
+    'summary, an account summary): {"use", "name": <what the message calls it, two or '
+    'three words, such as "renewal summary">}. The platform writes it from the '
+    "customer's record and puts it into the reply, so use the reply step with it.",
     K.SLACK_REPLY: '  "reply": the person\'s short, friendly Slack reply to the sender: '
-    '{"use", "text": <first person, one or two sentences, no promises of dates>, '
+    '{"use", "text": <first person, one or two sentences, no promises of dates and '
+    "no promise of work that none of the other steps here does>, "
     '"text_with_issue": <the same once a Jira issue exists, with the literal placeholder '
     "{issue} where the issue goes>}.",
     K.TASK_CREATE: '  "task": other work someone must do: {"use", "title": <a task title>, '
@@ -265,11 +288,25 @@ STEP_LINES = {
 }
 
 _TEXT = {"type": "string"}
+
+
+def _text(most):
+    """A string the model may not run on in (2026-12-06, measured against the
+    live model: with no order and no limit, 3 answers in 8 for one bug report
+    looped inside the Jira title until the token limit; with both, 0 in 16)."""
+    return {"type": "string", "maxLength": most}
+
+
 _INT = {"type": "integer"}
 STEP_SCHEMAS = {
     RESCUE: {},
-    K.JIRA_CREATE: {"summary": _TEXT, "description": _TEXT, "priority": _TEXT},
-    K.SLACK_REPLY: {"text": _TEXT, "text_with_issue": _TEXT},
+    K.JIRA_CREATE: {
+        "summary": _text(120),
+        "description": _text(1200),
+        "priority": {"type": "string", "enum": ["high", "medium", "low"]},
+    },
+    K.RECORD_SUMMARY: {"name": _text(60)},
+    K.SLACK_REPLY: {"text": _text(600), "text_with_issue": _text(600)},
     K.TASK_CREATE: {
         "title": _TEXT,
         "assignee_id": {"type": "integer", "nullable": True},
@@ -291,15 +328,25 @@ STEP_SCHEMAS = {
 
 def schema(kinds):
     """The answer's shape, enforced by Gemini (Google's "output schemas"):
-    only the allowed kinds' keys."""
-    properties = {"title": _TEXT, "reason": _TEXT, "urgent": {"type": "boolean"}}
+    only the allowed kinds' keys, each required with its `use`. A step left
+    optional was left out: the model wrote "create a task" in its reason and
+    named no step (owner report, 2026-10-19)."""
+    properties = {"title": _text(160), "reason": _text(500), "urgent": {"type": "boolean"}}
     for kind in kinds:
         properties[KEYS[kind]] = {
             "type": "object",
             "properties": {"use": {"type": "boolean"}, **STEP_SCHEMAS[kind]},
             "required": ["use"],
+            # Written in this order: left to itself Gemini orders keys by
+            # name, so a Jira title came after its description and priority.
+            "propertyOrdering": ["use", *STEP_SCHEMAS[kind]],
         }
-    return {"type": "object", "properties": properties, "required": ["title", "reason"]}
+    return {
+        "type": "object",
+        "properties": properties,
+        "required": ["title", "reason", *(KEYS[kind] for kind in kinds)],
+        "propertyOrdering": list(properties),
+    }
 
 
 def system(agent, kinds, tone):
@@ -352,19 +399,32 @@ def ask(organisation, person, agent, row, ctx, kinds):
     """One model call for the message: its answer (a dict). Raises
     BudgetExceeded, CopilotNotConfigured, CopilotRequestFailed or ValueError
     (an answer that is not one)."""
-    raw = get_completion(
-        system(agent, kinds, organisation.ai_agent_tone),
-        [{"role": "user", "content": render(row, person, ctx, kinds)}],
-        max_tokens=OUTPUT_TOKENS,
-        purpose=PURPOSE,
-        organisation=organisation,
-        user=person,
-        response_schema=schema(kinds),
-    )
-    answer = json.loads(_FENCE.sub("", str(raw).strip()))
-    if not isinstance(answer, dict):
-        raise ValueError("not an object")
-    return answer
+    prompt, user = system(agent, kinds, organisation.ai_agent_tone), render(row, person, ctx, kinds)
+    # Asked twice at most (2026-12-06): in production one answer was not JSON,
+    # the message was left with no item, and nothing asked again.
+    for attempt in (1, 2):
+        raw = get_completion(
+            prompt,
+            [{"role": "user", "content": user}],
+            max_tokens=OUTPUT_TOKENS,
+            purpose=PURPOSE,
+            organisation=organisation,
+            user=person,
+            response_schema=schema(kinds),
+        )
+        try:
+            answer = json.loads(_FENCE.sub("", str(raw).strip()))
+        except ValueError:
+            # Its size only, never its words: empty, or cut off at the limit.
+            logger.warning(
+                "slack bundle: answer %s of 2 was not JSON (%s characters)", attempt, len(str(raw))
+            )
+            if attempt == 2:
+                raise
+            continue
+        if not isinstance(answer, dict):
+            raise ValueError("not an object")
+        return answer
 
 
 def _said(value, limit):
@@ -409,8 +469,49 @@ def _items(answer, kinds, person):
             continue
         if kind == K.TASK_CREATE and raw.get("assignee_id") is None:
             raw["assignee_id"] = person.pk
+        if kind == K.JIRA_CREATE:
+            raw = _tidy_issue(raw)
         out.append((kind, raw))
     return out
+
+
+#: What is kept of a description that ran on (the model is asked for two to
+#: five sentences).
+ISSUE_DESCRIPTION = 1500
+_SENTENCE_END = re.compile(r"(?<=[.!?])\s+")
+
+
+def _tidy_issue(raw):
+    """A Jira answer that broke a limit is mended, not dropped (2026-12-06: a
+    bug report in production lost its Jira step, and its item had only a
+    reply). A priority that is not one of the three is left out; a summary or
+    description that ran on is cut at a word or a sentence. What was mended
+    is logged by its field, never its words."""
+    from .actions import jira_issues
+
+    raw, mended = dict(raw), []
+    priority = str(raw.get("priority") or "").strip().lower()
+    if priority != (raw.get("priority") or ""):
+        mended.append("priority")
+    raw["priority"] = priority if priority in jira_issues.PRIORITIES else ""
+    summary = " ".join(str(raw.get("summary") or "").split())
+    if len(summary) > jira_issues.MODEL_SUMMARY:
+        summary = summary[: jira_issues.MODEL_SUMMARY].rsplit(" ", 1)[0]
+        mended.append("summary")
+    raw["summary"] = summary
+    description = str(raw.get("description") or "").strip()
+    if len(description) > ISSUE_DESCRIPTION:
+        kept = ""
+        for sentence in _SENTENCE_END.split(description):
+            if len(kept) + len(sentence) + 1 > ISSUE_DESCRIPTION:
+                break
+            kept = f"{kept} {sentence}".strip()
+        description = kept or description[:ISSUE_DESCRIPTION].rsplit(" ", 1)[0]
+        mended.append("description")
+    raw["description"] = description
+    if mended:
+        logger.warning("slack bundle: mended the Jira answer's %s", ", ".join(mended))
+    return raw
 
 
 def _title(kind, payload, record, row):
@@ -423,6 +524,8 @@ def _title(kind, payload, record, row):
         return "Send the email"
     if kind == K.JIRA_CREATE:
         return f"Create a Jira issue: {payload['summary']}"
+    if kind == K.RECORD_SUMMARY:
+        return f"Write the {payload['name']} for {name}"
     if kind == K.SLACK_REPLY:
         return f"Reply to {_first(row.sender_name)} in Slack"
     if kind == K.TASK_CREATE:
@@ -459,34 +562,53 @@ def place(row, person, agent, record, answer, ctx, prefs):
     on = {kind_of: record}
     ref = f"{kind_of}:{record.pk}"
     line = ctx.records[ref]
-    kinds = allowed(prefs, agent, ctx)
+    kinds = offered(row, prefs, agent, ctx)
+    # GD-2: a ticket the sender may read, named by its key, titles the bundle.
+    named = diagnose_related.named_ticket(record, person, row.text)
     batch = uuid.uuid4().hex
     reason = _said(answer.get("reason"), REASON_LIMIT)
     made, dropped, kinds_by_position = [], 0, {}
     bundle = None
     with transaction.atomic():
         ctx.issue_step = None
-        for kind, raw in _items(answer, kinds, person):
+        rescue = (
+            isinstance(answer.get(KEYS[RESCUE]), dict) and answer[KEYS[RESCUE]].get("use") is True
+        )
+        asked = rescue or diagnose_related.asks_to_diagnose(row.text)
+        # Slack message choices (CH-2): the model's steps are the task track; the
+        # diagnosis, whenever the workspace offers it, the diagnose track (GD-1: the
+        # ticket-led diagnosis alone when the message names a visible ticket).
+        items = [
+            (kind, raw, TASK) for kind, raw in _items(answer, kinds, person) if kind not in TRIO
+        ]
+        if RESCUE in kinds:
+            # The diagnosis stands alone: what follows it is planned from what it
+            # finds (`diagnose_plan`), never fixed here.
+            led = {"named_ticket_id": named.pk} if named is not None else {"message_led": True}
+            items.append((K.RECORD_DIAGNOSE, led, DIAGNOSE))
+        for kind, raw, track in items:
             spec = REGISTRY[kind]
             if kind == K.SLACK_REPLY:
                 raw = {"text": _reply_text(row, raw, ctx.issue_step)}
             try:
-                payload = spec.validate(raw, line, ctx, [])
-                position = len(made) + 1
+                payload = {**spec.validate(raw, line, ctx, []), "track": track}
+                # The choice step is first (CH-1).
+                position = len(made) + 2
                 opened = spec.open_keys(payload) if spec.open_keys else ()
                 placeholders.check(
                     payload, position, kinds_by_position, spec.customer_facing, open_keys=opened
                 )
                 texts = spec.texts(payload) if spec.texts else [payload.get("title")]
                 title = _title(kind, payload, record, row)[:255]
-                # SOC2:AUTH-02 text that leaves Revenact never names a plan or a task (D3-19)
+                # SOC2:AUTH-02 text that leaves Alfred never names a plan or a task (D3-19)
                 if spec.outside and evidence.internal_mentions(ctx, ref, texts, "slack"):
                     raise Invalid("names something internal")
                 target = spec.target(payload)
                 if _open_twin(organisation, kind, on, target):
                     raise Invalid("a step like it is already waiting on this record")
             except (Invalid, KeyError, TypeError, ValueError, AttributeError) as exc:
-                logger.info("slack bundle: dropped a step: %s", type(exc).__name__)
+                # Which kind, never its words: to tell a twin from a bad answer.
+                logger.info("slack bundle: dropped a %s step: %s", kind, type(exc).__name__)
                 dropped += 1
                 continue
             try:
@@ -542,7 +664,12 @@ def place(row, person, agent, record, answer, ctx, prefs):
                     bundle = None
         if bundle is None:
             return None
-        title = _said(answer.get("title"), TITLE_LIMIT) or bundle_title(made[0].title, len(made))
+        chooser = _choose(bundle, made, asked, agent, batch, reason, on)
+        title = (
+            diagnose_related.ticket_title(record, named)
+            if named is not None
+            else _said(answer.get("title"), TITLE_LIMIT) or bundle_title(made[0].title, len(made))
+        )
         AgentBundle.objects.filter(pk=bundle.pk).update(
             title=title[:255],
             # Guided agent: urgent when asked so, or a guided bundle on a record in poor health.
@@ -566,13 +693,53 @@ def place(row, person, agent, record, answer, ctx, prefs):
             metadata={
                 "by_run": True,
                 "source": AgentBundle.Source.SLACK_MESSAGE,
-                "added": len(made),
+                "added": len(made) + 1,
                 "dropped": dropped,
-                "kinds": [action.kind for action in made],
+                "kinds": [chooser.kind, *(action.kind for action in made)],
             },
         )
     bundle.refresh_from_db()
     return bundle
+
+
+def _choose(bundle, made, asked, agent, batch, reason, on):
+    """CH-1: "What should I do?" at position 1, offering the tracks placed.
+    The likeliest first: diagnosing when the message asks for it, else doing
+    what was asked, else chatting."""
+    from .actions.message_choose import CHOOSE_KIND, DIAGNOSE_LABEL, TITLE, task_label
+
+    tracks = {}
+    for action in made:
+        tracks.setdefault(action.payload.get("track"), action)
+    options = []
+    if TASK in tracks:
+        options.append({"key": TASK, "label": task_label(tracks[TASK].kind)})
+    if DIAGNOSE in tracks:
+        options.append({"key": DIAGNOSE, "label": DIAGNOSE_LABEL})
+    if asked and DIAGNOSE in tracks:
+        primary = DIAGNOSE
+    elif TASK in tracks:
+        primary = TASK
+    else:
+        primary = CHAT
+    payload = {"key": bundle.pk, "options": options, "primary": primary}
+    action = AgentAction(
+        organisation=bundle.organisation,
+        agent=agent,
+        batch=batch,
+        kind=CHOOSE_KIND.key,
+        target=CHOOSE_KIND.target(payload),
+        title=TITLE,
+        rationale=reason,
+        evidence=[],
+        payload=payload,
+        bundle=bundle,
+        position=1,
+        **on,
+    )
+    action.before = None
+    action.save()
+    return action
 
 
 def propose(row, person):
@@ -600,7 +767,7 @@ def propose(row, person):
         return Outcome(state=S.NONE)
     prefs = policy_for(organisation)
     ctx = context_for(row, person, record, agent)
-    kinds = allowed(prefs, agent, ctx)
+    kinds = offered(row, prefs, agent, ctx)
     if not kinds:
         return Outcome(state=S.NONE)
     try:

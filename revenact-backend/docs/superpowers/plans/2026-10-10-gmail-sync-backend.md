@@ -31,7 +31,7 @@ The code forced each of these choices, and the contract does not state them. The
    `getProfile` also accepts `gmail.compose`. Nothing needs another scope, so the plan does not stop.
 2. **Outlook and IMAP backoff.** Under the contract's due rule, a legacy mailbox in `error` stays due, because a failed pass never moves `last_synced_at`. It would be retried every 5 s instead of every 600 s. After a failed legacy pass, the loop sets `backoff_until = now + MAIL_LEGACY_SYNC_INTERVAL_SECONDS`. The due rule already honours `backoff_until`.
 3. **The reconcile window is anchored on `reconcile_started_at`, not on "now".** Gmail page tokens only work with the identical `q`, so every page lists `after:<reconcile_started_at − MAIL_RECONCILE_DAYS>`.
-4. **The reconcile's final delete spares rows made after it began.** A row Revenact stored after the reconcile started (a message sent from Revenact, via `store_message`) has `refreshed_at` null. The delete therefore also requires `synced_at < reconcile_started_at`.
+4. **The reconcile's final delete spares rows made after it began.** A row Alfred stored after the reconcile started (a message sent from Alfred, via `store_message`) has `refreshed_at` null. The delete therefore also requires `synced_at < reconcile_started_at`.
 5. **A history event may leave out `labelIds`.** Gmail documents history messages as "typically" `id` and `threadId` only. A held message whose event has no `labelIds` is fetched with `format=minimal`.
 6. **`exchange_code` no longer reads the profile.** Today it calls `getProfile` straight after the token exchange. If the person unticked every Gmail scope, that call fails with 403 before the scope check can refuse and revoke. The plan's order is: the exchange (which returns the granted scopes), then the scope check, then `getProfile`.
 7. **The pause messages.** The contract gives only the `workspace_off` sentence. The other three are in `gates.PAUSED_MESSAGES` (Task 6).
@@ -471,7 +471,7 @@ Expected: `services/accounts/migrations/0015_organisation_gmail_two_way.py` with
 Create `services/mail/scopes.py`:
 
 ```python
-"""The Google scopes Revenact asks for, and what they allow.
+"""The Google scopes Alfred asks for, and what they allow.
 
 `gmail.modify` reads and changes mail but cannot delete it permanently
 (no `https://mail.google.com/`); with `gmail.send` and `gmail.compose` it is
@@ -638,7 +638,7 @@ At the end of the file, add:
 class MailLabel(models.Model):
     """A Gmail label, mirrored from labels.list on every Google tick. Read by
     its mailbox's owner only. `gmail_id` is blank only for a label made in
-    Revenact that the outbox has not created in Gmail yet (D2)."""
+    Alfred that the outbox has not created in Gmail yet (D2)."""
 
     class Type(models.TextChoices):
         SYSTEM = "system", "System"
@@ -2696,7 +2696,7 @@ For a Google mailbox, Gmail's labels are the truth: the folder, read,
 starred and important are derived from `label_ids` at every store and at
 every label change, and an archived message (no INBOX, SENT, DRAFT, SPAM or
 TRASH) is `done` until Gmail puts it back in a folder. `muted` is
-Revenact's own and never touched; `locally_changed_at` does not freeze a
+Alfred's own and never touched; `locally_changed_at` does not freeze a
 Google row (decision 11). The category is decided once, at first store.
 Only mail whose folder is inbox or sent at first store is filed against a
 customer, and a filed `customers.Email` is never moved or deleted by a later
@@ -3225,7 +3225,7 @@ ADDRESS_IN_USE = "ADDRESS_IN_USE"
 GOOGLE_DENIED = "GOOGLE_DENIED"
 
 MESSAGES = {
-    GMAIL_NOT_ENABLED: "Your workspace isn't enabled for Gmail yet: ask Revenact support.",
+    GMAIL_NOT_ENABLED: "Your workspace isn't enabled for Gmail yet: ask Alfred support.",
     MEMBER_SUSPENDED: "Your access to this workspace is suspended, so Gmail can't be connected.",
     NO_SEAT: "You need a seat in this workspace to connect Gmail. Ask an admin.",
     NO_VERIFIED_DOMAIN: (
@@ -3233,13 +3233,13 @@ MESSAGES = {
         "An admin can verify one in Settings."
     ),
     SCOPES_MISSING: (
-        "Revenact needs all the Gmail permissions on the consent screen. "
+        "Alfred needs all the Gmail permissions on the consent screen. "
         "Connect again and leave them all ticked."
     ),
-    ADDRESS_IN_USE: "This Google account is already connected by someone else in Revenact.",
+    ADDRESS_IN_USE: "This Google account is already connected by someone else in Alfred.",
     GOOGLE_DENIED: (
         "Google didn't grant access. Either you cancelled, or this Google account isn't on "
-        "Revenact's test-user list yet: ask Revenact support."
+        "Alfred's test-user list yet: ask Alfred support."
     ),
 }
 
@@ -3584,7 +3584,7 @@ class ConnectGoogleTests(GmailFixture):
         self.client.force_authenticate(User.objects.get(pk=self.dana.pk))
 
     def back(self, query="code=xyz", user=None):
-        """Google sends the browser back; where Revenact then sends it."""
+        """Google sends the browser back; where Alfred then sends it."""
         state = signing.dumps(
             {"user": (user or self.dana).id, "provider": "google"}, salt=STATE_SALT
         )
@@ -4752,7 +4752,7 @@ class RecoveryTests(TickFixture):
         order = [where.rsplit("/", 1)[-1] for _, where, _ in self.fake.calls]
         self.assertLess(order.index("profile"), order.index("messages"))
         self.assertTrue(MailMessage.objects.filter(provider_message_id="new1").exists())
-        # Sent from Revenact after the reconcile began: never mistaken for a deletion.
+        # Sent from Alfred after the reconcile began: never mistaken for a deletion.
         MailMessage.objects.create(
             connection=connection,
             owner=self.dana,
@@ -4847,7 +4847,7 @@ class ErrorTests(TickFixture):
         self.assertEqual(self.tick(connection).outcome, "revoked")
         self.assertEqual(
             (connection.status, connection.paused_reason, connection.error),
-            ("error", "token_revoked", "Revenact is missing a Gmail permission. Reconnect Google."),
+            ("error", "token_revoked", "Alfred is missing a Gmail permission. Reconnect Google."),
         )
 
     def test_a_message_gone_between_list_and_get_is_skipped(self):
@@ -4893,7 +4893,7 @@ After `WATCH_RENEW_BEFORE`, add:
 
 ```python
 REVOKED_MESSAGE = "Google access was revoked. Reconnect Google."
-PERMISSION_MESSAGE = "Revenact is missing a Gmail permission. Reconnect Google."
+PERMISSION_MESSAGE = "Alfred is missing a Gmail permission. Reconnect Google."
 RATE_LIMITED = "Gmail is rate-limiting this mailbox; retrying at {at} UTC"
 UNAVAILABLE = "Gmail isn't answering; retrying at {at} UTC"
 ```
@@ -6391,7 +6391,7 @@ Before `MailMessageSerializer`, add:
 
 ```python
 def label_payload(label):
-    """A user label as the API shows it: Revenact's id, never Gmail's
+    """A user label as the API shows it: Alfred's id, never Gmail's
     (a label made here in D2 has no Gmail id until the outbox sends it)."""
     has_color = label.color_background or label.color_text
     color = {"background": label.color_background, "text": label.color_text} if has_color else None
@@ -7498,7 +7498,7 @@ to ([[name, address]…]), cc, bcc (same shape; [] outside Gmail), subject,
 snippet (≤300 chars), sent_at, folder, category, state, is_read, is_starred,
 is_important, priority, account ({id, name, type: customer|account} from the
 filed copy, else null), labels ([{id, name, color: {background, text} | null}],
-the message's Gmail user labels by name, `id` Revenact's MailLabel id; unknown
+the message's Gmail user labels by name, `id` Alfred's MailLabel id; unknown
 ids ignored), has_attachments (a non-inline file part)`. No body: that is the
 detail's. The page reads the owner's labels in one query (≤ 4 queries a page,
 whatever its size).
@@ -7943,14 +7943,14 @@ Do this once, for the one Google Cloud project that serves every workspace. It t
 2. **Gmail API.** Go to **APIs & Services → Library**, search "Gmail API", and click **Enable**.
 3. **OAuth consent screen.** Go to **APIs & Services → OAuth consent screen** (or **Google Auth Platform → Branding / Audience**).
    - **User type: External.** Leave **Publishing status: Testing**. Google's verification (CASA) waits for paying customers.
-   - App name `Revenact`. Add a support email and a developer contact.
+   - App name `Alfred`. Add a support email and a developer contact.
    - **Data access / Scopes → Add or remove scopes.** Add:
      - `https://www.googleapis.com/auth/gmail.modify`
      - `https://www.googleapis.com/auth/gmail.send`
      - `https://www.googleapis.com/auth/gmail.compose`
      - `openid`, `.../auth/userinfo.email`, `.../auth/userinfo.profile`
-   - **Audience → Test users → Add users.** Add every pilot person's Google address: the team first, then each pilot workspace's users. Google refuses anyone not on this list (Revenact shows `GOOGLE_DENIED`), and caps it at 100 (`GMAIL_TEST_USER_CAP`, which the portal counts against).
-4. **OAuth client.** Go to **APIs & Services → Credentials → Create credentials → OAuth client ID**, application type **Web application**, name `Revenact web`.
+   - **Audience → Test users → Add users.** Add every pilot person's Google address: the team first, then each pilot workspace's users. Google refuses anyone not on this list (Alfred shows `GOOGLE_DENIED`), and caps it at 100 (`GMAIL_TEST_USER_CAP`, which the portal counts against).
+4. **OAuth client.** Go to **APIs & Services → Credentials → Create credentials → OAuth client ID**, application type **Web application**, name `Alfred web`.
    - **Authorised redirect URIs** must match exactly, trailing slash included. These are the paths the code builds (`services/mail/views._redirect_uri`, and `services/identity/login.py` for sign-in):
      - local: `http://localhost:8000/api/v1/mail/oauth/google/callback/`
      - prod: `https://revenact.20-219-7-222.sslip.io/api/v1/mail/oauth/google/callback/`

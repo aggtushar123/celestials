@@ -236,7 +236,40 @@ def _flattened(messages, found):
     return contents
 
 
-def _gemini_call(system, messages, max_tokens, purpose, tools=None, response_schema=None):
+def _grounding(response):
+    """What Google Search grounding ties the answer to: for each supported
+    stretch of the text (byte offsets), the pages it rests on."""
+    candidates = getattr(response, "candidates", None) or []
+    meta = getattr(candidates[0], "grounding_metadata", None) if candidates else None
+    chunks = getattr(meta, "grounding_chunks", None) or []
+    pages = []
+    for chunk in chunks:
+        web = getattr(chunk, "web", None)
+        pages.append(
+            {
+                "title": str(getattr(web, "title", "") or ""),
+                "url": str(getattr(web, "uri", "") or ""),
+            }
+        )
+    spans = []
+    for support in getattr(meta, "grounding_supports", None) or []:
+        segment = getattr(support, "segment", None)
+        picked = [pages[i] for i in (support.grounding_chunk_indices or []) if 0 <= i < len(pages)]
+        if segment is None or not picked:
+            continue
+        spans.append(
+            {
+                "start": int(segment.start_index or 0),
+                "end": int(segment.end_index or 0),
+                "sources": picked,
+            }
+        )
+    return spans
+
+
+def _gemini_call(
+    system, messages, max_tokens, purpose, tools=None, response_schema=None, grounding=None
+):
     """Gemini on Vertex AI. Translates the Anthropic message shape (an
     "assistant" turn is a "model" turn; the system prompt is the system
     instruction). Thinking tokens share Gemini's output budget, so the
@@ -268,6 +301,9 @@ def _gemini_call(system, messages, max_tokens, purpose, tools=None, response_sch
         # Google's "output schemas": the answer is JSON in this shape, never
         # prose to parse or a malformed reply to retry.
         base.update(response_mime_type="application/json", response_json_schema=response_schema)
+    if grounding is not None and not tools:
+        # Google Search grounding: the answer rests on pages the search found.
+        base["tools"] = [types.Tool(google_search=types.GoogleSearch())]
     config = types.GenerateContentConfig(**base)
     if tools:
         config = types.GenerateContentConfig(
@@ -292,6 +328,57 @@ def _gemini_call(system, messages, max_tokens, purpose, tools=None, response_sch
         **{**base, "system_instruction": f"{system or ''}\n\n{ANSWER_NOW}".strip()}
     )
 
+    patience = settings.GEMINI_IMPATIENT_SECONDS.get(purpose)
+    budget = settings.GEMINI_BUDGET_SECONDS.get(purpose) if patience else None
+    started = time.monotonic()
+
+    def ask(contents, config):
+        """One round. For a purpose with a patience (a short answer a person
+        is waiting on), a round that Google keeps queued is given up on and
+        asked again: once here, once at GEMINI_IMPATIENT_LOCATION, each for
+        `patience` seconds, then once more here for as long as it takes.
+        Measured 2026-12-05: the same flash call takes 1s, or 10 to 30s for
+        minutes at a time on shared capacity, with no tokens to show for it."""
+        if not patience:
+            return client.models.generate_content(
+                model=tier["model"], contents=contents, config=config
+            )
+        import httpx
+        from google.genai import errors as genai_errors
+
+        def quick():
+            """This attempt's limit: the patience, or what the budget has left."""
+            limit = patience
+            if budget:
+                left = budget - (time.monotonic() - started)
+                if left < 1:
+                    raise TimeoutError(f"{purpose} ran out of its {budget:g}s")
+                limit = min(patience, left)
+            return config.model_copy(
+                update={"http_options": types.HttpOptions(timeout=int(limit * 1000))}
+            )
+
+        elsewhere = _gemini_client(
+            settings.GOOGLE_CLOUD_PROJECT, settings.GEMINI_IMPATIENT_LOCATION
+        )
+        for attempt in (client, elsewhere):
+            try:
+                return attempt.models.generate_content(
+                    model=tier["model"], contents=contents, config=quick()
+                )
+            except (httpx.TimeoutException, genai_errors.APIError) as exc:
+                # The limit is also sent to Google as a deadline, which can
+                # answer 504 before this side gives up. Anything else is real.
+                if isinstance(exc, genai_errors.APIError) and exc.code != 504:
+                    raise
+                logger.warning(
+                    "gemini: %s round gave no answer in %ss; asking again", purpose, patience
+                )
+        if budget:
+            # Work that can be done without is not waited for without a limit.
+            raise TimeoutError(f"{purpose} was stuck here and elsewhere")
+        return client.models.generate_content(model=tier["model"], contents=contents, config=config)
+
     def send():
         from .agentic import MAX_TOOL_ROUNDS
 
@@ -300,9 +387,7 @@ def _gemini_call(system, messages, max_tokens, purpose, tools=None, response_sch
         found = []
         while True:
             last = tools and rounds >= MAX_TOOL_ROUNDS
-            response = client.models.generate_content(
-                model=tier["model"], contents=contents, config=final_config if last else config
-            )
+            response = ask(contents, final_config if last else config)
             used = response.usage_metadata
             input_tokens += getattr(used, "prompt_token_count", 0) or 0
             output_tokens += (getattr(used, "candidates_token_count", 0) or 0) + (
@@ -311,6 +396,8 @@ def _gemini_call(system, messages, max_tokens, purpose, tools=None, response_sch
             calls = getattr(response, "function_calls", None) if tools else None
             if not calls or last:
                 text = response.text or ""
+                if grounding is not None:
+                    grounding.extend(_grounding(response))
                 if text or not tools:
                     return text, input_tokens, output_tokens, _meta(response, rounds, found)
                 # Live 2026-10-16: Gemini can call a tool even on the forced last
@@ -358,6 +445,7 @@ def get_completion(
     scope_key: str = "",
     tools=None,
     response_schema: dict | None = None,
+    grounding: list | None = None,
 ) -> str:
     """`messages` is a list of `{"role": "user"|"assistant", "content": str}`
     dicts — the Anthropic Messages API's own shape (identical whether the
@@ -380,6 +468,11 @@ def get_completion(
     answering, on Gemini only: up to agentic.MAX_TOOL_ROUNDS rounds, then one
     more that must answer. Still one credit and one ModelCall row per send,
     with the tokens of every round. Other providers ignore it.
+
+    `grounding` (an empty list) makes Gemini search the web (Google Search
+    grounding, not with `tools`) and fills the list with what the answer
+    rests on: `{"start", "end", "sources": [{"title", "url"}]}` per stretch
+    of the text, in bytes. Other providers leave it empty.
 
     `response_schema` (a JSON Schema dict) makes Gemini answer JSON in that
     shape (not with `tools`); other providers ignore it, so callers still
@@ -437,7 +530,13 @@ def get_completion(
     try:
         if provider == "gemini":
             model, send = _gemini_call(
-                system, messages, max_tokens, purpose, tools=tools, response_schema=response_schema
+                system,
+                messages,
+                max_tokens,
+                purpose,
+                tools=tools,
+                response_schema=response_schema,
+                grounding=grounding,
             )
         else:
             model, send = _anthropic_call(system, messages, max_tokens)

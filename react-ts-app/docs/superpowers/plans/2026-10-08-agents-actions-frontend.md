@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** People see, decide, audit and undo what Revenact's three function agents (CS, Sales, Ops) do. This covers:
+**Goal:** People see, decide, audit and undo what Alfred's three function agents (CS, Sales, Ops) do. This covers:
 - agent actions in Work › Recommended and Brain › Waiting on you, with Apply and Reject;
 - a new Work › Activity tab with 7-day Undo;
 - Settings › Agents: the AI switch and tone moved there, plus per-agent cards with a budget, last run and Run now;

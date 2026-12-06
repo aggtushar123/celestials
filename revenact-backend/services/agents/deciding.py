@@ -153,8 +153,12 @@ def decided_as(reader, action):
     personal = _personal_bundle(action)
     if personal is not None:
         if personal[0] == AgentBundle.Source.MEETING:
-            # SOC2:AUTH-02 a meeting's bundle is its organiser's alone (not view-all)
-            return ORGANISER if personal[1] == reader.pk else None
+            # SOC2:AUTH-02 a meeting's bundle is its preparer's alone (not view-all), and
+            # a one pager's only while they may still open its record
+            record = action.record
+            if personal[1] != reader.pk or (record is not None and not can_open(reader, record)):
+                return None
+            return ORGANISER
         record = action.record
         # SOC2:AUTH-02 a Slack message's bundle is its sender's alone (not the record's
         # owner, their chain or view-all), and only on a record they may still open

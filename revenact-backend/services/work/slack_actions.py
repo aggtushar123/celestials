@@ -127,7 +127,7 @@ def create_issue(row, person, *, summary="", description="", request=None):
                 "summary": (summary or row.jira_summary or row.summary)[:200],
                 "description": adf(
                     description or row.jira_description or row.text,
-                    f"Created by {person.name} from a Slack message, in Revenact.",
+                    f"Created by {person.name} from a Slack message, in Alfred.",
                 ),
                 "labels": [_label(row)],
             }

@@ -81,7 +81,7 @@ class DraftSendTests(AgentsFixture):
         self.assertEqual(self.send(self.other, mine).status_code, 404)
         # Mail is owner-only (2026-10-17): Carl's manager can't read it either...
         self.assertEqual(self.send(self.mona, mine).status_code, 404)
-        share(self.mail)  # ...nor once he adds it to Revenact: his unsent reply stays his.
+        share(self.mail)  # ...nor once he adds it to Alfred: his unsent reply stays his.
         self.assertEqual(self.send(self.mona, mine).status_code, 404)
         response = self.send(self.csm, draft(self.issue, self.csm))
         self.assertEqual(

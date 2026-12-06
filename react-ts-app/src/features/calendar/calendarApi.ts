@@ -25,6 +25,14 @@ export interface Meeting {
   /** Only on the reader's own meetings. */
   description?: string;
   html_link?: string;
+  /** The organiser's prep step for it (a portfolio deck, a sales report), or null. */
+  prep?: MeetingPrep | null;
+}
+
+export interface MeetingPrep {
+  bundle_id: number;
+  kind: 'report.portfolio' | 'report.sales' | 'report.onepager';
+  status: string;
 }
 
 export type CalendarState = 'connected' | 'needs_consent' | 'not_connected';

@@ -106,10 +106,10 @@ export function PersonalizationPage() {
       {/* Subheader context */}
       <div className="flex flex-col gap-1">
         <h2 className="text-[13.5px] font-semibold text-[var(--rv-text)]">
-          What You've Asked Revenact to Remember
+          What You've Asked Alfred to Remember
         </h2>
         <p className="text-[11.5px] text-[var(--rv-text-muted)] leading-relaxed">
-          Standing rules that shape every reply. Add, edit, or remove them here, or just ask Revenact in chat.
+          Standing rules that shape every reply. Add, edit, or remove them here, or just ask Alfred in chat.
         </p>
       </div>
 
@@ -125,7 +125,7 @@ export function PersonalizationPage() {
             >
               Add one
             </button>{' '}
-            or tell Revenact something like &quot;always keep replies short&quot;.
+            or tell Alfred something like &quot;always keep replies short&quot;.
           </p>
         </div>
       ) : (
@@ -262,7 +262,7 @@ export function PersonalizationPage() {
             <form onSubmit={handleSubmit} className="flex flex-col gap-3.5">
               <div className="flex flex-col gap-1">
                 <label htmlFor="rule-desc" className="text-[11px] font-medium text-[var(--rv-text-muted)]">
-                  What should Revenact remember across your responses?
+                  What should Alfred remember across your responses?
                 </label>
                 <textarea
                   id="rule-desc"

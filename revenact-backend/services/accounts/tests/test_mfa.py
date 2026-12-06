@@ -188,7 +188,7 @@ class LoginFlowTests(APITestCase):
         self.client.force_authenticate(self.member)
         setup = self.client.post("/api/v1/auth/me/mfa/setup/")
         self.assertEqual(setup.status_code, status.HTTP_200_OK)
-        self.assertTrue(setup.data["otpauth_uri"].startswith("otpauth://totp/Revenact"))
+        self.assertTrue(setup.data["otpauth_uri"].startswith("otpauth://totp/Alfred"))
 
         confirm = self.client.post(
             "/api/v1/auth/me/mfa/confirm/", {"code": code_for(setup.data["secret"])}

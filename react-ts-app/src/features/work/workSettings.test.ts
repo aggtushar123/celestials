@@ -27,7 +27,7 @@ describe('workSettings: the sources (Decision 11)', () => {
     expect(SOURCE_SPECS.map((spec) => spec.kind)).toEqual([...REC_KINDS]);
     expect(SOURCE_SPECS.map((spec) => [spec.label, spec.fields.map((f) => `${f.field} ${f.label} ${f.min}-${f.max}${f.whole ? '' : ' decimal'}`)])).toEqual([
       ['Renewal due', ['days Within (days) 1-120']],
-      ['Health drop', ['drop Drop of at least 0.1-5 decimal', 'window_days Compared with (days ago) 1-120']],
+      ['Health drop', ['drop Fall of at least 0.1-5 decimal', 'window_days Against its median over (days) 1-120', 'quiet_days No contact for (days) 7-365']],
       ['Urgent tickets', ['min At least (tickets) 1-50']],
       ['Anomalies', []],
     ]);
@@ -47,7 +47,7 @@ describe('workSettings: the draft', () => {
     expect(draft.recommend_to).toBe('manager');
     expect(draft.cooldown).toBe('14');
     expect(draft.sources.renewal_due).toEqual({ enabled: true, values: { days: '30' } });
-    expect(draft.sources.health_drop).toEqual({ enabled: true, values: { drop: '0.5', window_days: '14' } });
+    expect(draft.sources.health_drop).toEqual({ enabled: true, values: { drop: '0.5', window_days: '14', quiet_days: '30' } });
     expect(draft.sources.anomaly).toEqual({ enabled: true, values: {} });
   });
 

@@ -32,7 +32,7 @@ it: someone asked, and you have not answered.
 | Ticket | A ticket in your department is open |
 | Call | A call you hosted has no summary, so nothing from it reached the record |
 
-The insight behind the page: Revenact answers *"how is this account doing"* on
+The insight behind the page: Alfred answers *"how is this account doing"* on
 eight dashboards and two detail pages. Nothing answers *"what needs me right
 now"*. Every activity feed in the product is scoped to one customer, so the only
 way to find an unanswered email today is to open accounts one at a time and

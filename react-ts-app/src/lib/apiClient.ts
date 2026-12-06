@@ -59,7 +59,12 @@ export function setAuthHooks(hooks: AuthHooks) {
 }
 
 interface RequestOptions {
-  method?: 'GET' | 'POST' | 'PATCH' | 'DELETE';
+  // PUT joined the four in 2026-10 for `PUT /health/rubrics/<id>/components/`,
+  // the one endpoint in the product that replaces a set wholesale rather than
+  // patching it: a scorecard is read as one thing, and a per-row PATCH invites
+  // a half-saved rubric where the weights applied are not the weights the
+  // admin was looking at.
+  method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
   body?: unknown;
   /** A multipart body (file uploads). Sent as-is; the browser sets the
    * boundary, so no Content-Type header is added. */

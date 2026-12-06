@@ -1,6 +1,6 @@
 """End-to-end tier: real server, real HTTP, real test DB.
 
-A CSM asks Ask Revenact from the Pipelines List about his opportunities.
+A CSM asks Ask Alfred from the Pipelines List about his opportunities.
 Then, in the same conversation, he asks from the risks Board about one risk,
 mentioning a colleague. The History tags the conversation with where it
 started. The colleague, mentioned, reads the questions but neither reply:

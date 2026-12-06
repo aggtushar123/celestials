@@ -8,7 +8,7 @@ import type { RecKind, RecommendTo, RefreshResult, SourceField, SourceSettings, 
 
 export const SET = {
   TITLE: 'Recommendations',
-  INTRO: 'Revenact reads the workspace once a day and recommends a task wherever one of these signals triggers.',
+  INTRO: 'Alfred reads the workspace once a day and recommends a task wherever one of these signals triggers.',
   LOAD: 'Could not load these settings.',
   LOADING: 'Loading these settings',
   READ_ONLY: 'Only admins can change these.',
@@ -32,7 +32,7 @@ export const RECEIVE_OPTIONS: { value: RecommendTo; label: string; detail: strin
     label: "The suggested person's manager",
     detail: 'When they have an active manager who can open the record; otherwise the person themselves.',
   },
-  { value: 'owner', label: 'The suggested person', detail: 'Straight to the person Revenact suggests.' },
+  { value: 'owner', label: 'The suggested person', detail: 'Straight to the person Alfred suggests.' },
 ];
 
 export interface FieldSpec {
@@ -59,10 +59,11 @@ export const SOURCE_SPECS: readonly SourceSpec[] = [
   {
     kind: 'health_drop',
     label: 'Health drop',
-    detail: 'Health now at least this much below the reading from this many days ago.',
+    detail: 'A risk event (cancellation language, a critical ticket), health below its recent median, or no contact for this long.',
     fields: [
-      { field: 'drop', label: 'Drop of at least', min: 0.1, max: 5, whole: false },
-      { field: 'window_days', label: 'Compared with (days ago)', min: 1, max: 120, whole: true },
+      { field: 'drop', label: 'Fall of at least', min: 0.1, max: 5, whole: false },
+      { field: 'window_days', label: 'Against its median over (days)', min: 1, max: 120, whole: true },
+      { field: 'quiet_days', label: 'No contact for (days)', min: 7, max: 365, whole: true },
     ],
   },
   {
@@ -177,7 +178,7 @@ export const isEmptyPatch = (patch: WorkSettingsPatch): boolean => Object.keys(p
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
 const first = (value: unknown): string | undefined => (Array.isArray(value) && typeof value[0] === 'string' ? value[0] : undefined);
 const isKind = (kind: string): kind is RecKind => SOURCE_SPECS.some((spec) => spec.kind === kind);
-const SOURCE_FIELDS: readonly string[] = ['days', 'drop', 'window_days', 'min', 'enabled'];
+const SOURCE_FIELDS: readonly string[] = ['days', 'drop', 'window_days', 'quiet_days', 'min', 'enabled'];
 
 /** A PATCH refusal, read onto the form: each field's first sentence under
  *  that field (`sources.<kind>.<field>` under its input, a source's own

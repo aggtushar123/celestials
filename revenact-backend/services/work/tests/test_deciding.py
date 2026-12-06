@@ -128,7 +128,7 @@ class AssignTests(DecideFixture):
             ("Prepare Dough Co's renewal", "high", self.today + timedelta(days=23)),
         )
         self.assertEqual(
-            task.description, "Recommended by Revenact:\n- Renews in 30 days\n- Renewal date 6 Nov"
+            task.description, "Recommended by Alfred:\n- Renews in 30 days\n- Renewal date 6 Nov"
         )
         self.assertEqual(
             list(task.events.values_list("kind", "actor", "data")),

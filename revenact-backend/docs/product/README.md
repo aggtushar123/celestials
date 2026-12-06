@@ -1,6 +1,6 @@
-# Revenact product documents
+# Alfred product documents
 
-Six reference documents describing Revenact as it exists, kept beside the code so
+Six reference documents describing Alfred as it exists, kept beside the code so
 they stay honest. Each was written from the two application repositories and the
 deployment repository, not from memory: claims name the file, model, endpoint or
 route they come from.
@@ -10,7 +10,7 @@ they sit far from their subject. Four are here; two are in the frontend.
 
 | # | Document | Repository | Answers |
 |---|---|---|---|
-| 1 | [PRD](01-prd.md) | backend | Who Revenact is for, what it solves, what is built, what is next |
+| 1 | [PRD](01-prd.md) | backend | Who Alfred is for, what it solves, what is built, what is next |
 | 2 | [TRD](02-trd.md) | backend | Architecture, stack, security, deployment, non-functional requirements |
 | 3 | [UI/UX Design](../../../react-ts-app/docs/03-ui-ux-design.md) | frontend | Design system, components, interaction rules, accessibility bar, design debt |
 | 4 | [App Flow](../../../react-ts-app/docs/04-app-flow.md) | frontend | Every route and user journey, with the files and endpoints involved |

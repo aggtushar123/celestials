@@ -7,7 +7,7 @@ import { stubOrganizationsAsk } from './testOrganizationsAsk';
 
 // Integration tier: the rail wins its 320px (plan pre-flight 11–13).
 const column = (key: string) => document.querySelector(`[data-column="${key}"]`) as HTMLElement;
-const askRail = () => screen.getByRole('complementary', { name: 'Ask Revenact' });
+const askRail = () => screen.getByRole('complementary', { name: 'Ask Alfred' });
 
 describe('the Ask rail beside the list and the board', () => {
   afterEach(() => {
@@ -41,7 +41,7 @@ describe('the Ask rail beside the list and the board', () => {
     expect(screen.getByRole('complementary', { name: 'Pizza Hut' })).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('button', { name: 'Show Copilot' }));
-    expect(await screen.findByRole('complementary', { name: 'Ask Revenact' })).toBeInTheDocument();
+    expect(await screen.findByRole('complementary', { name: 'Ask Alfred' })).toBeInTheDocument();
     expect(screen.queryByRole('complementary', { name: 'Pizza Hut' })).not.toBeInTheDocument();
     expect(screen.queryByRole('dialog', { name: 'Pizza Hut' })).not.toBeInTheDocument();
     // The card's focus outlived its panel.

@@ -1,4 +1,4 @@
-"""Shared set-up for Ask Revenact on Accounts' list and Board: the portfolio
+"""Shared set-up for Ask Alfred on Accounts' list and Board: the portfolio
 fixture's people (Carl and Dana, CSMs in Acme; Alice, its Leadership admin;
 Globex, another tenant; Carl owns Pizza Hut, Dana owns Taco Bell) and, after
 `book()`, a book for Carl that exercises every tile — an overdue renewal, a

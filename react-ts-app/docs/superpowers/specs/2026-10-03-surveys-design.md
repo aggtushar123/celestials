@@ -223,7 +223,7 @@ answered** (collapsed; expiry; failed with reason).
 ### 2.4 Hosted form (`/s/:token`)
 
 A route outside the app frame and outside the signed-in guard in `App.tsx`
-(it never reads the session): Revenact mark, the question with the
+(it never reads the session): Alfred mark, the question with the
 organisation's name, the score buttons in one row (44px targets, wrapping on
 phones; NPS labelled "Not likely" … "Very likely"), "Anything to add?"
 (optional), Submit. Then "Thanks, your answer was recorded." The expired

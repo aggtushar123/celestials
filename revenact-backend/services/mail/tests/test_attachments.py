@@ -229,7 +229,7 @@ class WhoReadsTests(AttachmentFixture):
         for person in (self.carl, self.priya):
             self.client.force_authenticate(person)
             self.assertEqual(self.get(self.pdf).status_code, 404)
-        # Dana adds it to Revenact: anyone who may open Pizza Hut reads its files.
+        # Dana adds it to Alfred: anyone who may open Pizza Hut reads its files.
         Email.objects.filter(pk=self.filed.pk).update(shared_at=self.now)
         self.client.force_authenticate(self.carl)
         self.assertEqual(self.body(self.get(self.pdf)), PDF)

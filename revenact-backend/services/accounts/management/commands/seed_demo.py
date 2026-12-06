@@ -43,6 +43,7 @@ SEEDERS = [
     "seed_demo_canvases",
     "seed_demo_headlines",
     "seed_demo_health_snapshots",
+    "seed_demo_churn_history",
     "seed_demo_classifications",
     "seed_demo_owners",
     "seed_demo_functions",

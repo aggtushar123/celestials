@@ -23,6 +23,7 @@ export const AREAS: { key: AreaKey; label: string; views: SubView[] }[] = [
       { label: 'Divergence', path: 'divergence' },
       { label: 'Movement', path: 'movement' },
       { label: 'Renewals', path: 'renewals' },
+      { label: 'At risk', path: 'at-risk' },
       { label: 'Usage', path: 'usage' },
       { label: 'Activity', path: 'activity' },
       { label: 'Distribution', path: 'distribution' },

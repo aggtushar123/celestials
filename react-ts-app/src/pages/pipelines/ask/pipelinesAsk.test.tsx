@@ -14,9 +14,9 @@ import { stubPipelinesAsk } from './testPipelinesAsk';
 // always sent; a focus only from "Ask about this". The stored label is the
 // server's (stubPipelinesAsk builds it in the server's order, ruling F1a);
 // the live chip is the toolbar's spelling and order.
-const rail = () => screen.queryByRole('complementary', { name: 'Ask Revenact' });
-const composer = () => screen.getByPlaceholderText('Ask Revenact');
-const log = () => screen.getByRole('log', { name: 'Ask Revenact messages' });
+const rail = () => screen.queryByRole('complementary', { name: 'Ask Alfred' });
+const composer = () => screen.getByPlaceholderText('Ask Alfred');
+const log = () => screen.getByRole('log', { name: 'Ask Alfred messages' });
 const views = () => screen.getByRole('navigation', { name: 'Pipelines views' });
 const kinds = () => screen.getByRole('group', { name: 'Opportunities or risks' });
 const pill = () => within(screen.getByTestId('nav-actions'));
@@ -26,7 +26,7 @@ async function findColumn(key: string): Promise<HTMLElement> {
   return column(key);
 }
 
-describe('Ask Revenact on the Pipelines List and Board', () => {
+describe('Ask Alfred on the Pipelines List and Board', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
     resetViewport();
@@ -37,7 +37,7 @@ describe('Ask Revenact on the Pipelines List and Board', () => {
     renderPipelines('/pipelines/list', { ask: true });
     await screen.findByRole('button', { name: 'EMEA seats' });
     expect(rail()).toHaveClass('w-[320px]');
-    expect(within(rail()!).getByRole('region', { name: 'Ask Revenact conversation' })).toHaveClass('rv-card-glass');
+    expect(within(rail()!).getByRole('region', { name: 'Ask Alfred conversation' })).toHaveClass('rv-card-glass');
     expect(pill().getByRole('button', { name: 'New chat' })).toBeInTheDocument();
     expect(pill().getByRole('button', { name: 'History' })).toBeInTheDocument();
     expect(pill().getByRole('button', { name: 'Hide Copilot' })).toHaveAttribute('aria-pressed', 'true');
@@ -107,7 +107,7 @@ describe('Ask Revenact on the Pipelines List and Board', () => {
     expect(rail()).not.toBeInTheDocument();
     expect(column('negotiation')).toHaveClass('w-72');
     await userEvent.click(pill().getByRole('button', { name: 'Show Copilot' }));
-    expect(await screen.findByRole('complementary', { name: 'Ask Revenact' })).toBeInTheDocument();
+    expect(await screen.findByRole('complementary', { name: 'Ask Alfred' })).toBeInTheDocument();
     expect(column('negotiation')).toHaveClass('w-64');
     await userEvent.click(within(column('negotiation')).getByRole('button', { name: 'EMEA seats' }));
     expect(await screen.findByRole('heading', { name: 'Edit EMEA seats' })).toBeInTheDocument();
@@ -124,7 +124,7 @@ describe('Ask Revenact on the Pipelines List and Board', () => {
     await userEvent.click(screen.getByRole('button', { name: 'EMEA seats' }));
     expect(await screen.findByRole('heading', { name: 'Edit EMEA seats' })).toBeInTheDocument();
     act(() => resizeViewport(1100));
-    expect(await screen.findByRole('complementary', { name: 'Ask Revenact' })).toBeInTheDocument();
+    expect(await screen.findByRole('complementary', { name: 'Ask Alfred' })).toBeInTheDocument();
     // useBoardRail's closeCard is KEEP_FORM: the form, and any unsaved edits, stay.
     expect(screen.getByRole('heading', { name: 'Edit EMEA seats' })).toBeInTheDocument();
   });
@@ -148,7 +148,7 @@ describe('Ask Revenact on the Pipelines List and Board', () => {
     await screen.findByRole('button', { name: 'EMEA seats' });
     expect(rail()).not.toBeInTheDocument();
     await userEvent.click(pill().getByRole('button', { name: 'Show Copilot' }));
-    expect(await screen.findByRole('dialog', { name: 'Ask Revenact' })).toHaveAttribute('aria-modal', 'true');
+    expect(await screen.findByRole('dialog', { name: 'Ask Alfred' })).toHaveAttribute('aria-modal', 'true');
     // The sheet is a visit, not a saved choice.
     expect(localStorage.getItem(PIPELINES_ASK_KEY)).toBeNull();
   });

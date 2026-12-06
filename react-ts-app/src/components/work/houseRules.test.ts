@@ -39,7 +39,7 @@ const PAGES = ['../../pages/work/MyWork.tsx', '../../pages/work/WorkInbox.tsx', 
 // Work home's Ready to run: its first row's Review & run (owner, 2026-10-17).
 // A guided bundle's Yes (guided agent, 2026-10-18), in place of the panel's Run.
 // A sales report's Download (2026-10-18), once nothing else is asked.
-const PRIMARY_OWNERS = ['./QuickAdd.tsx', './BundlePanel.tsx', './MatchDialog.tsx', './ReadyToRun.tsx', './GuidedConversation.tsx', './SalesReport.tsx'];
+const PRIMARY_OWNERS = ['./QuickAdd.tsx', './BundlePanel.tsx', './MatchDialog.tsx', './ReadyToRun.tsx', './GuidedConversation.tsx', './SalesReport.tsx', './PortfolioDeck.tsx', './OnePager.tsx'];
 
 houseRuleSuite('work house rules', files);
 rowsIconsTargetsSuite('work rows, icons and targets', files);

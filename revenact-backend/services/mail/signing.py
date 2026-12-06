@@ -1,9 +1,9 @@
 """A person's signature on a send (agent bundles round 2 D1 contract R2D1-15
 to R2D1-17). Gmail's is read from Gmail (send_as) and goes out in HTML and
-text; an Outlook mailbox's is written by its owner in Revenact (Graph has no
+text; an Outlook mailbox's is written by its owner in Alfred (Graph has no
 signature API) and goes out in text; IMAP has none in round 2. A text that
 already carries a "-- " signature (a mirrored draft) is never signed twice.
-send_email signs every send that carries no Revenact draft signature,
+send_email signs every send that carries no Alfred draft signature,
 including an unlinked ReplyDraft sent through it (R2D1-17): that is intended,
 not a double-sign to fix. A draft carries its own signature block from when
 it was made (Gmail D3 decision 17): only sends that skip a draft come through

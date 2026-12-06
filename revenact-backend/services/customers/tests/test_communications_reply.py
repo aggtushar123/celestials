@@ -48,7 +48,7 @@ class QueueReply(Fixture):
         self.assertEqual(response.data["direction"], "sent")
 
     def test_without_a_mailbox_it_is_409(self):
-        # Dana added it to Revenact, so Carl may read it; he has no mailbox.
+        # Dana added it to Alfred, so Carl may read it; he has no mailbox.
         Email.objects.filter(pk=self.inbound.pk).update(shared_at=NOW)
         self.client.force_authenticate(self.carl)
         response = self.client.post(url(self.inbound), {"body": "Hi"}, format="json")

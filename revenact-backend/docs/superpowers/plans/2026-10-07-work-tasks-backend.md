@@ -90,7 +90,7 @@ named.
 }
 ```
 
-`actor` is `null` when Revenact did it (a rule, a recommendation). `data` by `kind`:
+`actor` is `null` when Alfred did it (a rule, a recommendation). `data` by `kind`:
 
 | kind | data | body |
 |---|---|---|
@@ -341,7 +341,7 @@ New kind `task_assigned` on `GET /notifications/`:
 
 - Sent when a task is created for someone else (a person, a rule or the AI agent), and when a
   task is reassigned through `PATCH /tasks/<id>/`. Plans keep their own `plan_task_assigned`.
-- `actor` is `null` and the message starts "Revenact assigned you" for a rule's task.
+- `actor` is `null` and the message starts "Alfred assigned you" for a rule's task.
 - A recipient who cannot open the record reads
   "<who> assigned you a task on an account you can't open." (or "an organisation"), with no
   title or record name.
@@ -354,7 +354,7 @@ New kind `task_assigned` on `GET /notifications/`:
 2. **Plan tasks through `/tasks/<id>/`.** `status` (and `blocked_reason`) may come from anyone who reads the task, as the existing route allowed, routed through `plans.status.set_task_status`. Every other field needs `plans.access.can_edit` (403 `NOT_EDITOR`) on an open plan (400 `PLAN_FINISHED`). The plan's row lock is taken before the task's, the order every plan write uses. `set_task_status` gains `blocked_reason=""` so the CheckConstraint holds.
 3. **The plan route refuses Blocked.** `PATCH /plans/<id>/tasks/<tid>/` offers pending, in progress and completed only (its existing message). Blocked needs a reason and is set from the task panel. Leaving Blocked by any route clears the reason (`Task.save`).
 4. **Plans keep `plan_task_assigned`.** §1.3 says every path notifies with `task_assigned`, but plans already notify once per person per action with a count. Sending `task_assigned` as well would double every plan start, so plan creation keeps `plan_task_assigned` and writes `created` events only. A plan task reassigned through `/tasks/<id>/` is told with `task_assigned`, like any task there.
-5. **Rules notify the rule owner too.** A rule's task is Revenact's act (`actor` null, "Revenact assigned you …"), so "unless the assignee is the actor" never skips; the rule owner, when they are the assignee, is told as well. The rule is named nowhere (its id is in the event's `data` only): a rule's name is confidential (`rules.access.readable_rules`).
+5. **Rules notify the rule owner too.** A rule's task is Alfred's act (`actor` null, "Alfred assigned you …"), so "unless the assignee is the actor" never skips; the rule owner, when they are the assignee, is told as well. The rule is named nowhere (its id is in the event's `data` only): a rule's name is confidential (`rules.access.readable_rules`).
 6. **The agent's fallback ladder.** The matched member must also be able to open the organisation; otherwise, or with no unique match, the organisation owner (if active), else the approver. The `created` event records `suggested` and `fallback` (`no_member` or `cannot_open`). The approver becomes `created_by` (until now agent tasks had none), so they can read the work they approved.
 7. **Scenarios are untouched.** `scenarios/engine.py`'s Create Task is a canvas-era fifth path with a text-only assignee ("Scenario Automation"); the Scenarios round is deferred, so it stays as it is, with `source` defaulting to `manual`.
 8. **What "overdue" means.** Past due and not Blocked, everywhere (`services/work/states.overdue_q`): Today's `overdue` group, Team's `overdue` count, the drill's `state=overdue` and the badge. A Blocked task is in the `blocked` group whatever its date.
@@ -543,7 +543,7 @@ class Source(models.TextChoices):
     MANUAL = "manual", "Added by a person"
     PLAN = "plan", "From a plan"
     RULE = "rule", "From a rule"
-    RECOMMENDATION = "recommendation", "Recommended by Revenact"
+    RECOMMENDATION = "recommendation", "Recommended by Alfred"
     AGENT = "agent", "From the AI agent"
 ```
 
@@ -620,7 +620,7 @@ Directly after the `Task` class (before `class Note`), add:
 ```python
 class TaskEvent(models.Model):
     """One line of a task's activity trail (Work round, spec §1.1): who did
-    what to it, and when. `actor` null means Revenact itself (a rule, a
+    what to it, and when. `actor` null means Alfred itself (a rule, a
     recommendation, a nudge). `data` holds the values a sentence is written
     from (from/to, the source, a recommendation's facts); `body` holds a
     comment. An event is read exactly where its task is
@@ -949,7 +949,7 @@ class AddTaskTests(TaskChangesFixture):
         self.make(assignee=self.csm, actor=self.csm)
         self.assertEqual(self.notes(), [])
 
-    def test_revenact_tells_everyone_including_the_rule_owner(self):
+    def test_alfred_tells_everyone_including_the_rule_owner(self):
         task = self.make(
             actor=None, created_by=self.csm, source=Task.Source.RULE, event_data={"rule": 7}
         )
@@ -957,7 +957,7 @@ class AddTaskTests(TaskChangesFixture):
         self.assertIsNone(task.events.get().actor)
         [(recipient, actor, message, _)] = self.notes()
         self.assertEqual((recipient, actor), (self.csm.pk, None))
-        self.assertEqual(message, "Revenact assigned you “Call them” on Pizza Hut.")
+        self.assertEqual(message, "Alfred assigned you “Call them” on Pizza Hut.")
 
     def test_a_record_the_assignee_cannot_open_is_not_named(self):
         self.make("West handover", on=self.west, assignee=self.csm, actor=self.other)
@@ -1389,7 +1389,7 @@ def person(user):
 
 def notify_assigned(task, *, actor):
     """`task_assigned` to the task's assignee, unless they are `actor` or
-    inactive. `actor` None is Revenact. The record and the title are named
+    inactive. `actor` None is Alfred. The record and the title are named
     only to an assignee who may open the record (spec §4)."""
     from services.notifications.models import Notification
     from services.notifications.realtime import notify
@@ -1400,7 +1400,7 @@ def notify_assigned(task, *, actor):
     if actor is not None and actor.pk == assignee.pk:
         return None
     record = record_of(task)
-    who = "Revenact" if actor is None else actor.name
+    who = "Alfred" if actor is None else actor.name
     # SOC2:AUTH-02 a record is named only to someone who may open it
     if can_open(assignee, record):
         message = f"{who} assigned you “{task.title}” on {record.name}."
@@ -1697,7 +1697,7 @@ class ManualTests(PlanFixture):
 
 
 class RuleTests(PlanFixture):
-    def test_a_rule_task_is_revenacts_and_tells_its_assignee(self):
+    def test_a_rule_task_is_alfreds_and_tells_its_assignee(self):
         rule = self.make_rule(actions=[TASK])
         [record] = load("customer", [self.pizza.pk])
         create_task(TASK, rule, record, "customer", today=self.today, made=set())
@@ -1716,7 +1716,7 @@ class RuleTests(PlanFixture):
             [
                 (
                     self.csm.pk,
-                    "Revenact assigned you “Call them” on Pizza Hut.",
+                    "Alfred assigned you “Call them” on Pizza Hut.",
                     f"/work/today?task={task.pk}",
                 )
             ],
@@ -1876,14 +1876,14 @@ In `services/rules/actions.py`, add `from services.customers.task_changes import
         priority=Task.Priority.MEDIUM,
         assignee=assignee,
         created_by=rule.owner,
-        # Revenact acts: the rule is never named, only its id is kept.
+        # Alfred acts: the rule is never named, only its id is kept.
         actor=None,
         source=Task.Source.RULE,
         event_data={"rule": rule.pk},
     )
 ```
 
-Update `create_task`'s docstring: append `` The task is Revenact's (`actor` None): it writes a `created` event and tells the assignee, the rule owner included.``
+Update `create_task`'s docstring: append `` The task is Alfred's (`actor` None): it writes a `created` event and tells the assignee, the rule owner included.``
 
 - [ ] **Step 5: The plan's tasks**
 
@@ -3974,7 +3974,7 @@ Same "belongs to exactly one of `Customer` or `Account`" shape as `Activity`/`Em
 
 Fields: `title`, `description` (blank), `assignee` (a real `User`, SET_NULL) with `assignee_name` kept equal to its name on every save that touches it (the only name an old seeded task has), `created_by`, `due_date`, `priority` (`high`/`medium`/`low`), `status` (`pending`/`in-progress`/`blocked`/`completed`, default `pending`), `blocked_reason` (≤ 255; set exactly while Blocked — `Task.save` and the CheckConstraint `task_blocked_reason_only_when_blocked`), `source` (`manual`/`plan`/`rule`/`recommendation`/`agent`, default `manual`; customers migration 0056 backfilled `plan` from `plan_id`, then `agent` from `initiative_id`, else `manual`), `initiative`, `plan`, `milestone`, `created_at`. Index `(assignee, status, due_date)`. No `group` field: the date bucket is computed when read.
 
-`TaskEvent` is a task's trail: `task` (CASCADE, `task.events`), `actor` (null = Revenact), `kind` (`created`, `assigned`, `status`, `due_changed`, `edited`, `comment`, `recommended`, `nudged`, `escalated`), `data` (JSON, the values a sentence is written from), `body` (a comment), `created_at`; oldest first. Read only with its task (`services/customers/task_access.openable_tasks`).
+`TaskEvent` is a task's trail: `task` (CASCADE, `task.events`), `actor` (null = Alfred), `kind` (`created`, `assigned`, `status`, `due_changed`, `edited`, `comment`, `recommended`, `nudged`, `escalated`), `data` (JSON, the values a sentence is written from), `body` (a comment), `created_at`; oldest first. Read only with its task (`services/customers/task_access.openable_tasks`).
 
 Every way a task is made (the record's Tasks tab, a plan, a rule, an approved AI-agent proposal) goes through `services/customers/task_changes.add_task` (a plan's start through `created_events`): it stores the real assignee, writes `created` and tells the assignee (`task_assigned`) unless they are the one acting; plans tell theirs with `plan_task_assigned` instead.
 
@@ -4043,7 +4043,7 @@ and replace the two lines `- Notifications cover invites, hand-offs, owner assig
 
 ```text
 | `Task` | `title`, `description`, `assignee_name` (kept equal to `assignee.name`), `created_by`, `assignee`, `due_date`, `priority`, `status` (pending, in-progress, blocked, completed), `blocked_reason` (only while blocked; CheckConstraint), `source` (manual, plan, rule, recommendation, agent), `initiative` (links work to a decision), `plan`, `milestone` (a plan's work; services/plans). Index `(assignee, status, due_date)` |
-| `TaskEvent` | A task's trail: `task` (CASCADE), `actor` (null = Revenact), `kind` (created, assigned, status, due_changed, edited, comment, recommended, nudged, escalated), `data` JSON, `body`, `created_at`; read only with its task |
+| `TaskEvent` | A task's trail: `task` (CASCADE), `actor` (null = Alfred), `kind` (created, assigned, status, due_changed, edited, comment, recommended, nudged, escalated), `data` JSON, `body`, `created_at`; read only with its task |
 ```
 
 in §11 Visibility rules replace the row `| Tasks | Creator, assignee and both chains; authorless seeded rows visible to all | same |` with `| Tasks | Creator, assignee and both chains, plus every reader with view_all_accounts or the Leadership function; authorless seeded rows visible to all; always only on a record the reader may open | same |`, and in the `Notification` row, replace `plan_started, plan_task_assigned;` with `plan_started, plan_task_assigned, campaign_sent, task_assigned (kind ≤ 32 characters);`.

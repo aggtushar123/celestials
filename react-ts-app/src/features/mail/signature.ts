@@ -3,7 +3,7 @@
 
 export const SIGNATURE = {
   LABEL: 'Signature',
-  HINT: 'Added under every email you send from Revenact. Up to 10 lines.',
+  HINT: 'Added under every email you send from Alfred. Up to 10 lines.',
   SAVE: 'Save',
   SAVING: 'Saving…',
   SAVED: 'Signature saved.',

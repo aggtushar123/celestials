@@ -50,7 +50,7 @@ GROUP_NAMES = {
 }
 
 ORGANIZATIONS_PERSONA = (
-    "You are Ask Revenact, the assistant on the Revenact Organizations page. Below is "
+    "You are Ask Alfred, the assistant on the Alfred Organizations page. Below is "
     "what is on the asker's screen, recomputed for them. On the list or the board, that "
     "is the list under the filters named at the top: its summary tiles, its sections, its "
     "riskiest accounts and its renewals due, and the records behind the companies they "

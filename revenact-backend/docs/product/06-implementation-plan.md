@@ -1,8 +1,8 @@
 ---
-description: Prioritised implementation plan for Revenact — the work ahead as bite-sized tasks with files, tests and done-when criteria.
+description: Prioritised implementation plan for Alfred — the work ahead as bite-sized tasks with files, tests and done-when criteria.
 ---
 
-# Revenact — Implementation Plan
+# Alfred — Implementation Plan
 
 Written with the `writing-plans` skill. Every task assumes an engineer who is
 skilled but has no context for this codebase: it names the files to touch, the
@@ -565,7 +565,7 @@ Built on `feat/agents-drafts`. Contract: `docs/superpowers/plans/2026-10-08-agen
 
 ## Done: Slack escalations, delivery 4 (2026-10-17, backend)
 
-- Slack escalations delivery 4, "the thread decides" (backend; frontend to follow): a colleague's Slack thread that needs work becomes one bundle (the Jira issue, its assignment that skips when the person has no Jira account, a to-do, the reply in the thread last with the real key and link, never in a shared channel); the person is the one the thread's decision names, else the account team (`handler_for`); the thread's participants may accept it (the participant view); Change (`PATCH /agents/bundles/<id>/handler/`); the issue filed at once and linked both ways with the thread, with a Jira remote link; our replies posted as a person never wake an agent; Send to Revenact keeps the Jira link out of shared channels. Migrations `customers 0063_escalation_links`, `agents 0009_escalation_participants`. Contract: `docs/superpowers/plans/2026-10-17-slack-escalations-d4-api.md`. Owner set-up and live checks: the contract's section 9 (Jira connection's department blank; Tushar, Jesh and Faiz link their Slack; Faiz invited to Jira with his login email). No new env var, no new scope.
+- Slack escalations delivery 4, "the thread decides" (backend; frontend to follow): a colleague's Slack thread that needs work becomes one bundle (the Jira issue, its assignment that skips when the person has no Jira account, a to-do, the reply in the thread last with the real key and link, never in a shared channel); the person is the one the thread's decision names, else the account team (`handler_for`); the thread's participants may accept it (the participant view); Change (`PATCH /agents/bundles/<id>/handler/`); the issue filed at once and linked both ways with the thread, with a Jira remote link; our replies posted as a person never wake an agent; Send to Alfred keeps the Jira link out of shared channels. Migrations `customers 0063_escalation_links`, `agents 0009_escalation_participants`. Contract: `docs/superpowers/plans/2026-10-17-slack-escalations-d4-api.md`. Owner set-up and live checks: the contract's section 9 (Jira connection's department blank; Tushar, Jesh and Faiz link their Slack; Faiz invited to Jira with his login email). No new env var, no new scope.
 - Next: delivery 3 (every public channel) is built separately on `feat/slack-escalations-d3`; whichever merges second renumbers its `customers` and `agents` migrations and rebases `providers/slack.py` `_replies` and `sync.file_conversation`.
 
 ## Done: Slack escalations, delivery 3 (2026-10-17, backend)
@@ -575,5 +575,5 @@ Built on `feat/agents-drafts`. Contract: `docs/superpowers/plans/2026-10-08-agen
 
 ## Done: Connections, backend 1 (2026-10-16)
 
-- Personal Slack link (link, unlink with revoke, post as me with bot fallback, synced threads attributed to the linked member) and Send to Revenact (the `send_to_revenact` message shortcut makes a private Work suggestion). Spec: `react-ts-app` `docs/superpowers/specs/2026-10-16-connections-page-design.md` §3.
+- Personal Slack link (link, unlink with revoke, post as me with bot fallback, synced threads attributed to the linked member) and Send to Alfred (the `send_to_revenact` message shortcut makes a private Work suggestion). Spec: `react-ts-app` `docs/superpowers/specs/2026-10-16-connections-page-design.md` §3.
 - Migrations `connectors 0008_slack_link`, `work 0007_slack_suggestion`. Owner set-up: in the Slack app, add user scopes `chat:write`, `users:read` and the redirect URL `<MAIL_OAUTH_REDIRECT_BASE>/api/v1/connectors/slack-link/callback/`; turn Interactivity on with the request URL `<api origin>/api/v1/connectors/slack/interactivity/`; add the message shortcut with callback id `send_to_revenact`; save the signing secret to Secret Manager `slack-signing-secret` as `SLACK_SIGNING_SECRET`. Next: Frontend 2 (the Link Slack row and the Slack-sourced suggestion in Work).

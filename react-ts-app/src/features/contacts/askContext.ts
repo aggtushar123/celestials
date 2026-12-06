@@ -7,7 +7,7 @@ import type {
 } from '../../pages/copilot/types';
 import { CONTACT_ROLES, SENTIMENTS, parseContactsParams, toContactsSearch } from './contactsParams';
 
-// Ask Revenact on Contacts (spec 2026-09-28 §4): the context a question
+// Ask Alfred on Contacts (spec 2026-09-28 §4): the context a question
 // carries, its chip, the History restore path and "Why this sentiment?".
 
 const SEPARATOR = ' · ';

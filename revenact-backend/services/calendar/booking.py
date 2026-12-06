@@ -1,4 +1,4 @@
-"""Book a meeting from Revenact (design §API, delivery 3).
+"""Book a meeting from Alfred (design §API, delivery 3).
 
 On the booker's own primary calendar, through their Google connection, with
 a Meet link (conferenceData.createRequest) and Google emailing the invites

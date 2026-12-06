@@ -13,10 +13,11 @@ from django.utils import timezone
 from services.accounts.models import Organisation, User
 from services.anomalies.models import Anomaly, AnomalyEvidence
 from services.brain.scope import available, resolve
-from services.customers.models import HealthSnapshot, Task, Ticket
+from services.customers.models import Task, Ticket
 from services.customers.task_access import openable_tasks
 from services.customers.task_payloads import DETAIL_RELATED, task_detail
 from services.customers.views import TaskListView
+from services.health.models import DailyHealth
 from services.work import assignees, drill, feed, prefs, recommendations, team
 from services.work.feed_shape import KINDS
 from services.work.models import LIVE_KINDS, Recommendation
@@ -65,11 +66,12 @@ class QueryShapeTests(WorkFixture):
             priority="high",
             opened_at=self.today,
         )
-        HealthSnapshot.objects.create(
-            customer=self.pizza,
-            captured_on=self.today - timedelta(days=20),
-            health_score=Decimal("9.0"),
-        )
+        for days_ago in (1, 2, 3):
+            DailyHealth.objects.create(
+                customer=self.pizza,
+                day=self.today - timedelta(days=days_ago),
+                health_score=Decimal("9.9"),
+            )
         anomaly = Anomaly.objects.create(
             organisation=self.org, title="Logins", first_seen_at=now, last_seen_at=now
         )

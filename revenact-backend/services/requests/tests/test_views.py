@@ -347,7 +347,7 @@ class PersonalEvidence(Fixture):
         self.assertFalse(RequestEvidence.objects.filter(kind="email", record_id=self.e1.pk))
         self.client.force_authenticate(self.alice)
         self.assertEqual(self.client.get(f"{URL}{self.slack.id}/").status_code, 404)
-        # Alice adds it to Revenact; the next gather files it, and she reads it.
+        # Alice adds it to Alfred; the next gather files it, and she reads it.
         Email.objects.filter(pk=self.e1.pk).update(shared_at=NOW)
         self.gather()
         self.client.force_authenticate(self.alice)

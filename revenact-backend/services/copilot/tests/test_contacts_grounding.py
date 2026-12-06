@@ -312,7 +312,7 @@ class WhyTests(PersonFixture):
     def test_why_weighs_only_readable_records(self):
         self.call("Seen call", account=self.seen, sentiment="negative")
         mine = self.email("Mine", mailbox_owner=self.viewer, sentiment="negative")
-        # Only mail added to Revenact weighs in a sentiment others read (2026-10-17).
+        # Only mail added to Alfred weighs in a sentiment others read (2026-10-17).
         Email.objects.filter(pk=mine.pk).update(shared_at=WHEN)
         self.email("Private", mailbox_owner=self.viewer, sentiment="positive")
         self.computed()

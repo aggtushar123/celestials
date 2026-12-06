@@ -36,7 +36,7 @@ function Screen() {
   );
 }
 
-describe('Ask Revenact on the dashboard', () => {
+describe('Ask Alfred on the dashboard', () => {
   afterEach(() => {
     resetViewport();
     vi.unstubAllGlobals();
@@ -50,17 +50,17 @@ describe('Ask Revenact on the dashboard', () => {
       },
     });
     renderDashboard('/dashboard/overview', () => <Screen />, 1440);
-    const log = () => screen.getByRole('log', { name: 'Ask Revenact messages' });
+    const log = () => screen.getByRole('log', { name: 'Ask Alfred messages' });
 
     // 1. Ask on the Overview, from the empty rail (Communications' empty state).
     expect(within(log()).getByText('Ask about what is in front of you. Answers use your accounts, mail and tickets.')).toBeInTheDocument();
-    await userEvent.type(screen.getByPlaceholderText('Ask Revenact'), 'What should I act on first?{enter}');
+    await userEvent.type(screen.getByPlaceholderText('Ask Alfred'), 'What should I act on first?{enter}');
     await screen.findByText('Answer to: What should I act on first?');
     expect(within(log()).getByText('Overview')).toBeInTheDocument();
 
     // 2. Change a filter and ask a follow-up: it carries the new filter, by name.
     await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Primary Owner' }), '2');
-    await userEvent.type(screen.getByPlaceholderText('Ask Revenact'), 'And for Priya?{enter}');
+    await userEvent.type(screen.getByPlaceholderText('Ask Alfred'), 'And for Priya?{enter}');
     await screen.findByText('Answer to: And for Priya?');
     expect(within(log()).getByText('Overview · Owner: Priya')).toBeInTheDocument();
     expect(postedBodies(spy)[1].context).toMatchObject({ filters: { owner: '2', lifecycle: '', customer: '' }, focus: null });
@@ -68,8 +68,8 @@ describe('Ask Revenact on the dashboard', () => {
     // 3. Open a drill and ask about its accounts.
     await userEvent.click(screen.getByRole('button', { name: 'At risk $80.1K' }));
     await userEvent.click(screen.getByRole('button', { name: 'Ask about these' }));
-    expect(screen.getByPlaceholderText('Ask Revenact')).toHaveValue('Why are these in At risk?');
-    await userEvent.type(screen.getByPlaceholderText('Ask Revenact'), '{enter}');
+    expect(screen.getByPlaceholderText('Ask Alfred')).toHaveValue('Why are these in At risk?');
+    await userEvent.type(screen.getByPlaceholderText('Ask Alfred'), '{enter}');
     await screen.findByText('Answer to: Why are these in At risk?');
     expect(postedBodies(spy)[2].context).toMatchObject({ focus: { kind: 'companies', ids: [3, 7] } });
 

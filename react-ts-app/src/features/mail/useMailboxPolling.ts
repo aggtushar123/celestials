@@ -12,7 +12,7 @@ export const IMPORT_POLL_MS = 15000;
 /** Reads GET mail/connection/ again while a queued Sync now has not landed
  *  (every 5 s, at most two minutes) and, with `whileImporting`, while the
  *  12-month import runs (every 15 s). Nothing polls otherwise (Decision 8). */
-export function useMailboxPolling({ whileImporting }: { whileImporting: boolean }) {
+export function useMailboxPolling({ whileImporting, enabled = true }: { whileImporting: boolean; enabled?: boolean }) {
   const dispatch = useAppDispatch();
   const syncQueued = useAppSelector((state) => state.mail?.syncQueued ?? false);
   const importing = useAppSelector((state) => state.mail?.connection?.import?.state === 'importing');
@@ -21,7 +21,7 @@ export function useMailboxPolling({ whileImporting }: { whileImporting: boolean 
   const watchImport = whileImporting && importing && !paused;
 
   useEffect(() => {
-    if (!syncQueued && !watchImport) return;
+    if (!enabled || (!syncQueued && !watchImport)) return;
     let asks = 0;
     const timer = setInterval(
       () => {
@@ -32,5 +32,5 @@ export function useMailboxPolling({ whileImporting }: { whileImporting: boolean 
       syncQueued ? SYNC_POLL_MS : IMPORT_POLL_MS,
     );
     return () => clearInterval(timer);
-  }, [dispatch, syncQueued, watchImport]);
+  }, [dispatch, enabled, syncQueued, watchImport]);
 }

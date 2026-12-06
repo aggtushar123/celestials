@@ -66,7 +66,7 @@ def available(part, connection):
     """Cached, or its mailbox can fetch it: Google, not disconnected, not
     paused (the pause the sweep stored, plan gap 11)."""
     return bool(part.file) or (
-        connection.is_google
+        connection.provider in FETCHABLE
         and connection.status != MailboxConnection.Status.DISCONNECTED
         and not connection.paused_reason
     )
@@ -100,9 +100,16 @@ def _decode(data):
         raise Gone from exc
 
 
+#: Mailboxes whose files can be fetched on first open.
+FETCHABLE = (MailboxConnection.Provider.GOOGLE, MailboxConnection.Provider.MICROSOFT)
+
+
 def fetch(part, connection):
-    """The part's bytes from Gmail (decision 26). Raises Gone, Unavailable (the
-    mailbox is paused first) or Busy (the mailbox's backoff is not touched)."""
+    """The part's bytes from Gmail (decision 26) or Outlook. Raises Gone,
+    Unavailable (the mailbox is paused first) or Busy (the mailbox's backoff
+    is not touched)."""
+    if connection.provider == MailboxConnection.Provider.MICROSOFT:
+        return _fetch_outlook(part, connection)
     from . import gmail_sync
 
     session = gmail_sync.session_for(connection)
@@ -232,3 +239,34 @@ def filed_rows(user, *, customer=None, account=None):
         is_inline=False, message__email__in=emails
     ).select_related("message__email__account")
     return [(part.message.email.sent_at, part.pk, file_row(part)) for part in parts]
+
+
+def _fetch_outlook(part, connection):
+    """One Outlook file's bytes through Graph. A missing message or file is
+    Gone; a lost grant marks the mailbox for reconnecting and is Unavailable;
+    a rate limit or outage is Busy."""
+    from .providers import get_provider
+    from .sync import _credentials, _store
+
+    if not part.gmail_attachment_id:
+        raise Gone
+    provider = get_provider(connection.provider)
+    try:
+        data, creds = provider.attachment_bytes(
+            _credentials(connection), part.message.provider_message_id, part.gmail_attachment_id
+        )
+    except ProviderError as exc:
+        logger.warning(
+            "outlook attachment fetch failed for connection %s: %s", connection.pk, exc.status
+        )
+        if exc.status == 404:
+            raise Gone from exc
+        if exc.reauth:
+            connection.status = MailboxConnection.Status.ERROR
+            connection.error = "Microsoft access was revoked. Reconnect Outlook."
+            connection.save(update_fields=["status", "error", "updated_at"])
+            raise Unavailable from exc
+        raise Busy(exc.retry_after) from exc
+    _store(connection, creds)
+    connection.save(update_fields=["credentials", "address", "updated_at"])
+    return data

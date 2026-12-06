@@ -58,7 +58,7 @@ class LinkTests(LinkedFixture):
         self.client.force_authenticate(self.carl)
         # Mail is owner-only (2026-10-17): Dana's manager doesn't read the draft...
         self.assertEqual(self.client.get(f"{URL}{reply.pk}/").status_code, 404)
-        # ...nor once she adds the email to Revenact: her unsent reply stays hers.
+        # ...nor once she adds the email to Alfred: her unsent reply stays hers.
         share(self.filed)
         self.assertEqual(self.client.get(f"{URL}{reply.pk}/").status_code, 404)
 

@@ -11,7 +11,18 @@ describe('WORKSPACE_SETTINGS_NAV', () => {
     expect(shape(WORKSPACE_SETTINGS_NAV)).toEqual([
       ['You', ['Account /settings/account', 'Personalization /settings/personalization', 'Your skills & tasks /settings/skills', 'About /settings/about']],
       ['Workspace', ['General /settings/general', 'People & teams /settings/people', 'Connections /settings/connections', 'Plan & billing /settings/billing']],
-      ['Data', ['Attributes /settings/data', 'Defaults /settings/defaults', 'Products /settings/products', 'Imports /settings/entity-uploads']],
+      [
+        'Data',
+        [
+          'Attributes /settings/data',
+          'Defaults /settings/defaults',
+          'Products /settings/products',
+          // One tab per record type: Accounts arrived beside Organizations in
+          // health rubric delivery 2.
+          'Health scoring /settings/health [Organizations, Accounts]',
+          'Imports /settings/entity-uploads',
+        ],
+      ],
       [
         'Automation',
         [

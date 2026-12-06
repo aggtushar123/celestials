@@ -212,6 +212,8 @@ class SignupSerializer(serializers.Serializer):
 
     @transaction.atomic
     def create(self, validated_data):
+        from services.health.catalogue import ACCOUNT
+        from services.health.provisioning import ensure_default_rubric
         from services.identity import ownership
 
         organisation = Organisation.objects.create(name=validated_data["organisation_name"])
@@ -223,6 +225,16 @@ class SignupSerializer(serializers.Serializer):
             role=User.Role.ADMIN,
         )
         ownership.claim(user, organisation)
+        # The health scorecard this tenant starts with. The seeding migration
+        # only covers organisations that existed when it ran, so without this a
+        # tenant that signs up afterwards opens Settings > Health scoring on an
+        # empty list and has to rebuild from scratch the scorecard the product
+        # is already using on them. Imported here, not at module scope:
+        # accounts -> health -> segments -> customers -> accounts is a cycle.
+        ensure_default_rubric(organisation)
+        # And the Account one, as a draft: nothing scores Accounts until an
+        # admin previews and publishes it (services.health.provisioning).
+        ensure_default_rubric(organisation, applies_to=ACCOUNT)
         return user
 
 
@@ -600,7 +612,7 @@ class EditOrgUserSerializer(serializers.ModelSerializer):
         if touches_standing and actor.pk != self.instance.pk and ownership.is_owner(self.instance):
             raise serializers.ValidationError(
                 "That person owns the organisation. "
-                "Only they, or Revenact staff, can change their access."
+                "Only they, or Alfred staff, can change their access."
             )
 
         new_role = attrs.get("role", self.instance.role)

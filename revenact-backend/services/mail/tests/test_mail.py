@@ -161,7 +161,7 @@ class VisibilityTests(Fixture):
         self.assertEqual(seen_by(self.carl), {legacy.subject, carl_mail.subject})
         self.assertEqual(seen_by(self.alice), {legacy.subject, alice_mail.subject})
         self.assertEqual(seen_by(self.priya), {legacy.subject, priya_mail.subject})
-        # Dana adds hers to Revenact: everyone who opens Pizza Hut reads it.
+        # Dana adds hers to Alfred: everyone who opens Pizza Hut reads it.
         Email.objects.filter(pk=dana_mail.pk).update(shared_at=NOW)
         self.assertEqual(
             seen_by(self.priya), {legacy.subject, dana_mail.subject, priya_mail.subject}
@@ -384,7 +384,7 @@ class CopilotScopeTests(Fixture):
         self.assertTrue(_reply_readable_by(turn, self.carl))
         # Mail is owner-only (2026-10-17): Carl's manager doesn't read it either...
         self.assertFalse(_reply_readable_by(turn, self.alice))
-        # ...until Carl adds it to Revenact.
+        # ...until Carl adds it to Alfred.
         Email.objects.filter(pk=carl_mail.pk).update(shared_at=NOW)
         self.assertTrue(_reply_readable_by(turn, self.alice))
         self.assertTrue(_reply_readable_by(turn, self.dana))

@@ -34,7 +34,7 @@ export function AgentConsent({ on: initial }: { on: boolean }) {
         Suggest tasks and meetings from what I send colleagues
       </Switch>
       <p id={noteId} className={TYPE.meta}>
-        Mail between colleagues is never kept in Revenact. With this on, the agent reads what you send to colleagues once, and suggests a task or a meeting in your Work. Nobody else hears of it until you say yes.
+        Mail between colleagues is never kept in Alfred. With this on, the agent reads what you send to colleagues once, and suggests a task or a meeting in your Work. Nobody else hears of it until you say yes.
       </p>
       {error ? (
         <p role="alert" className={FORM_ALERT}>

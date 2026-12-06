@@ -182,9 +182,9 @@ class ExportViewTests(TestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response["Content-Type"], "application/zip")
-        self.assertIn('filename="revenact-alfee-okf.zip"', response["Content-Disposition"])
+        self.assertIn('filename="alfred-alfee-okf.zip"', response["Content-Disposition"])
         names = zipfile.ZipFile(io.BytesIO(response.content)).namelist()
-        self.assertIn("revenact-alfee-okf/index.md", names)
+        self.assertIn("alfred-alfee-okf/index.md", names)
         event = AuditEvent.objects.get(action="knowledge.okf_export")
         self.assertEqual(event.actor, self.admin)
         self.assertEqual(event.metadata["bytes"], len(response.content))

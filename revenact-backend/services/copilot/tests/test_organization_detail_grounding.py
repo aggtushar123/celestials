@@ -387,7 +387,7 @@ class DetailSharedReplyTests(DetailFixture):
         self.viewer, self.seen, self.hidden = blind_to_one_account(self.globex)
         self.colleague = self.globex.owner
         self.conversation = Conversation.objects.create(
-            organisation=self.org, user=self.admin, title="Ask Revenact"
+            organisation=self.org, user=self.admin, title="Ask Alfred"
         )
 
     def ask(self, account=None, question="What is going on?", *, author=None):

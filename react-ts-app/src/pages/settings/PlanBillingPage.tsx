@@ -164,7 +164,7 @@ export function PlanBillingPage() {
 
       <SettingsSection look="card"
         title="Plans"
-        description="Online checkout is coming. To change plans today, contact Revenact and it is applied to your account the same day."
+        description="Online checkout is coming. To change plans today, contact Alfred and it is applied to your account the same day."
         list="Plans"
         state={plans.length === 0 ? <EmptyState size="inline" title="No plans are published yet." /> : undefined}
       >

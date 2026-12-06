@@ -1,4 +1,4 @@
-"""Shared set-up for Ask Revenact on Pipelines: the Pipelines fixture's
+"""Shared set-up for Ask Alfred on Pipelines: the Pipelines fixture's
 people (Carl and Dana, CSMs in Acme; Sid in Sales; Alice, its Leadership
 admin; Globex, another tenant; Carl owns Pizza Hut, Dana owns Taco Bell)
 and, after `book()`, a book for Carl that fills every tile. Opportunities:

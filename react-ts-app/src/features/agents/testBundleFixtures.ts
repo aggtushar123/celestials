@@ -398,7 +398,7 @@ export const B_OUTSIDE: Bundle = bundle({
       irreversible: true,
       fields: { connector_id: 5, text: 'Thanks Ann, we are on it.' },
       editable: ['connector_id', 'text'],
-      preview: { slack: { channel: '#support', in_thread: true, as: 'Revenact', excerpt: 'Thanks Ann, we are on it.' } },
+      preview: { slack: { channel: '#support', in_thread: true, as: 'Alfred', excerpt: 'Thanks Ann, we are on it.' } },
     }),
     step({
       id: 413,
@@ -445,11 +445,11 @@ export const B_BLOCKED: Bundle = bundle({
       irreversible: true,
       can_run: false,
       selected: false,
-      disabled_reason: 'Ask an admin to allow Revenact to post in Slack.',
+      disabled_reason: 'Ask an admin to allow Alfred to post in Slack.',
       disabled_link: '/settings/connections',
       fields: { connector_id: 5, text: 'We are looking into it.' },
       editable: ['connector_id', 'text'],
-      preview: { slack: { channel: '#support', in_thread: true, as: 'Revenact', excerpt: 'We are looking into it.' } },
+      preview: { slack: { channel: '#support', in_thread: true, as: 'Alfred', excerpt: 'We are looking into it.' } },
     }),
   ],
 });
@@ -538,7 +538,7 @@ export const B_LIVE: Bundle = bundle({
       irreversible: true,
       fields: { connector_id: 5, channel_choice: '5', text: 'We are on it.' },
       editable: ['connector_id', 'channel_choice', 'text'],
-      preview: { slack: { channel: '#support', in_thread: true, as: 'Revenact', excerpt: 'We are on it.', synced: true } },
+      preview: { slack: { channel: '#support', in_thread: true, as: 'Alfred', excerpt: 'We are on it.', synced: true } },
     }),
   ],
 });

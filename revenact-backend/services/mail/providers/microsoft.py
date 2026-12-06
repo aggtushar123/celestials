@@ -7,11 +7,11 @@ from urllib.parse import quote, urlencode
 
 from django.conf import settings
 
-from .base import Credentials, MailProvider, Message, ProviderError, http_json
+from .base import Credentials, MailProvider, Message, ProviderError, http_bytes, http_json
 
 GRAPH = "https://graph.microsoft.com/v1.0"
 SCOPES = "offline_access User.Read Mail.Read Mail.Send"
-#: Revenact's own MAPI property namespace: a sent message's x-headers are
+#: Alfred's own MAPI property namespace: a sent message's x-headers are
 #: stamped here too, because Graph's Sent Items copy usually drops them
 #: (agent bundles D3-11).
 STAMP_GUID = "e23288be-0cca-47dd-827b-5634bf469d0f"
@@ -110,12 +110,20 @@ class MicrosoftProvider(MailProvider):
     def _auth(creds):
         return {"Authorization": f"Bearer {creds.data['access_token']}"}
 
+    #: Set by fetch_messages: the pass stopped at its limit with more waiting,
+    #: so the next pass should come straight away (the 12-month import).
+    more = False
+
     def fetch_messages(self, creds, cursor):
+        """Everything changed since `cursor`, oldest change first. The first
+        pass reaches back MAIL_IMPORT_MONTHS, like a Gmail mailbox's import;
+        a pass stops at MAIL_OUTLOOK_PASS_LIMIT and the next one carries on."""
         creds = self._fresh(creds)
         if cursor:
             since = cursor
         else:
-            start = datetime.now(timezone.utc).replace(microsecond=0) - timedelta(days=30)
+            days = round(settings.MAIL_IMPORT_MONTHS * 365.25 / 12)
+            start = datetime.now(timezone.utc).replace(microsecond=0) - timedelta(days=days)
             since = start.isoformat().replace("+00:00", "Z")
         params = {
             "$filter": f"lastModifiedDateTime ge {since}",
@@ -139,19 +147,45 @@ class MicrosoftProvider(MailProvider):
                     "flag",
                     "importance",
                     "parentFolderId",
+                    "hasAttachments",
                 ]
             ),
         }
         folders = self._folder_ids(creds)
         url = f"{GRAPH}/me/messages?{urlencode(params)}"
         found, newest = [], since
-        while url and len(found) < 500:
+        limit = settings.MAIL_OUTLOOK_PASS_LIMIT
+        while url and len(found) < limit:
             page = http_json("GET", url, headers=self._auth(creds))
             for item in page.get("value", []):
-                found.append(parse_graph_message(item, folders))
+                files = self._attachments(creds, item["id"]) if item.get("hasAttachments") else []
+                found.append(parse_graph_message(item, folders, files))
                 newest = max(newest, item.get("lastModifiedDateTime", since))
             url = page.get("@odata.nextLink")
+        self.more = bool(url)
         return found, newest, creds
+
+    def _attachments(self, creds, message_id):
+        """A message's files, described (no bytes): what the mailbox view
+        lists. The bytes come on first open, through attachment_bytes."""
+        select = "id,name,contentType,size,isInline"
+        url = f"{GRAPH}/me/messages/{quote(message_id, safe='')}/attachments?$select={select}"
+        try:
+            page = http_json("GET", url, headers=self._auth(creds))
+        except ProviderError as exc:
+            if exc.reauth:
+                raise
+            return []  # the message still shows; its files are listed next change
+        return [graph_attachment(item) for item in page.get("value", [])]
+
+    def attachment_bytes(self, creds, message_id, attachment_id):
+        """One attachment's bytes, and the (possibly refreshed) credentials."""
+        creds = self._fresh(creds)
+        url = (
+            f"{GRAPH}/me/messages/{quote(message_id, safe='')}"
+            f"/attachments/{quote(attachment_id, safe='')}/$value"
+        )
+        return http_bytes(url, headers=self._auth(creds)), creds
 
     def _folder_ids(self, creds):
         """Graph names folders by opaque id; the well-known ones resolve to
@@ -314,7 +348,7 @@ class MicrosoftProvider(MailProvider):
 
 
 def _stamp_id(name):
-    """A header's extended property id in Revenact's namespace."""
+    """A header's extended property id in Alfred's namespace."""
     return f"String {{{STAMP_GUID}}} Name {name}"
 
 
@@ -334,7 +368,23 @@ WELL_KNOWN_FOLDERS = {
 }
 
 
-def parse_graph_message(item, folders=None) -> Message:
+def graph_attachment(item):
+    """A Graph attachment in the shape the mailbox stores (as Gmail's parts).
+    Graph keeps a file's content id only on its full record, which this
+    listing does not fetch, so an inline image's cid: reference stays
+    unresolved: it is listed but not drawn inside the message."""
+    return {
+        "part_id": "",
+        "attachment_id": item.get("id", ""),
+        "filename": item.get("name") or "attachment",
+        "mime_type": item.get("contentType") or "application/octet-stream",
+        "size": int(item.get("size") or 0),
+        "content_id": "",
+        "is_inline": bool(item.get("isInline")),
+    }
+
+
+def parse_graph_message(item, folders=None, attachments=None) -> Message:
     sender = item.get("from", {}).get("emailAddress", {})
     labels = []
     folder = (folders or {}).get(item.get("parentFolderId", ""))
@@ -353,7 +403,8 @@ def parse_graph_message(item, folders=None) -> Message:
     if item.get("importance") == "high":
         labels.append("important")
     body = item.get("body", {})
-    text = body.get("content", "") if body.get("contentType", "").lower() == "text" else ""
+    is_html = body.get("contentType", "").lower() == "html"
+    text = "" if is_html else body.get("content", "")
     if not text:
         from .google import _strip_html
 
@@ -368,5 +419,7 @@ def parse_graph_message(item, folders=None) -> Message:
         to=[_recipient(r) for r in item.get("toRecipients", []) + item.get("ccRecipients", [])],
         date=datetime.fromisoformat(when.replace("Z", "+00:00")),
         body=text[:20000],
+        html=body.get("content", "") if is_html else "",
         labels=labels,
+        attachments=list(attachments or []),
     )

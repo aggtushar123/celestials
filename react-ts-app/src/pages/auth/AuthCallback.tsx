@@ -16,7 +16,7 @@ import { AlertCircle, Clock, Loader2 } from 'lucide-react';
 import { useAppDispatch, useAppSelector } from '../../hooks';
 import { loginWithHandoff } from '../../features/auth/authSlice';
 import { authErrorMessage, isPendingApproval } from '../../features/auth/oauth';
-import { RevenactMark } from '../../components/shared/RevenactMark';
+import { AlfredMark } from '../../components/shared/AlfredMark';
 import { WorkspaceSetup } from './WorkspaceSetup';
 import './Login.css';
 
@@ -71,7 +71,7 @@ export function AuthCallback() {
   return (
     <div className="auth-page">
       <main className="auth-card" aria-live="polite">
-        <RevenactMark size="lg" className="mb-5" />
+        <AlfredMark size="lg" className="mb-5" />
 
         {working && (
           <>

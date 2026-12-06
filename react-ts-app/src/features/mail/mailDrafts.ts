@@ -133,7 +133,7 @@ export interface DraftUpload extends DraftBytes {
   attachment: DraftAttachment;
 }
 
-/** One live Gmail result (contract §6); `message_id` is set when Revenact holds it. */
+/** One live Gmail result (contract §6); `message_id` is set when Alfred holds it. */
 export interface GmailSearchResult {
   gmail_id: string;
   thread_id: string;

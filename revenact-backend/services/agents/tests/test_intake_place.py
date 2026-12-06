@@ -15,12 +15,13 @@ from services.agents.models import AgentBundle, AgentPolicy
 from services.agents.policy import policy_for
 from services.agents.prompt import ThreadAnswer
 from services.agents.tests.bundle_fixtures import note
-from services.agents.tests.intake_fixtures import IntakeFixture
+from services.agents.tests.intake_fixtures import IntakeFixture, diagnosis_off
 from services.metrics.models import AgentAction
 
 
 class PlaceTests(IntakeFixture):
     def setUp(self):
+        diagnosis_off(self.org)
         self.ticket, self.thread = self.ticket_thread(self.pizza)
         self.ctx, self.route = self.thread_ctx(self.thread)
         self.line = self.thread_line(self.ctx, "ticket ")
@@ -195,7 +196,8 @@ class PlaceTests(IntakeFixture):
 
     def test_a_message_step_never_applies_on_its_own(self):
         AgentPolicy.objects.update_or_create(
-            organisation=self.org, defaults={"levels": {"cs": {"note.create": "auto"}}}
+            organisation=self.org,
+            defaults={"levels": {"cs": {"note.create": "auto", "record.diagnose": "never"}}},
         )
         placed = self.place(self.note_item())
         self.assertEqual(list(placed.bundle.steps.values_list("status", flat=True)), ["proposed"])

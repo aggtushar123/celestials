@@ -14,7 +14,7 @@ from services.agents import intake, threads
 from services.agents.models import AgentBundle
 from services.agents.policy import policy_for, profiles_for
 from services.agents.tests.bundle_fixtures import BUNDLES, HISTORY, note
-from services.agents.tests.intake_fixtures import QUIET_AGO, IntakeFixture
+from services.agents.tests.intake_fixtures import QUIET_AGO, IntakeFixture, diagnosis_off
 from services.customers.tests.slack_fixtures import conversation
 
 #: Measured on this branch (Task 20); raise only with a reason in the commit.
@@ -37,6 +37,10 @@ def no_distinct(test, queries):
 
 
 class IntakeQueryTests(IntakeFixture):
+    def setUp(self):
+        super().setUp()
+        diagnosis_off(self.org)
+
     def measure(self, user, url):
         self.client_for(user).get(url)
         client = self.client_for(user)
@@ -95,8 +99,14 @@ class IntakeQueryTests(IntakeFixture):
 
     def slack_thread(self, record, n):
         """A filed Slack conversation and its thread, quiet past the rule."""
-        made = conversation(record, self.connector("slack", "cs"), title=f"Exports fail {n}")
-        return made, threads.touch_conversation(made, timezone.now() - QUIET_AGO)
+        quiet = timezone.now() - QUIET_AGO
+        # Stamped from now, not the fixture's fixed ts: a thread whose last
+        # message is older than threads.STALE is skipped, not processed.
+        ts = f"{int(quiet.timestamp()) - n}.000100"
+        made = conversation(
+            record, self.connector("slack", "cs"), title=f"Exports fail {n}", thread_ts=ts
+        )
+        return made, threads.touch_conversation(made, quiet)
 
     def test_a_slack_thread_costs_a_ticket_thread_s_queries_and_its_channel_s_flag(self):
         """SE1-19: the conversation replaces the ticket; the run costs the same,

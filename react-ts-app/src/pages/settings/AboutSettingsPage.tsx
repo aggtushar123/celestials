@@ -48,10 +48,10 @@ export const AboutSettingsPage: React.FC = () => {
 
           <div>
             <div className="flex items-center gap-2">
-              <h2 className="text-[14px] font-semibold text-[var(--rv-text)]">Revenact</h2>
+              <h2 className="text-[14px] font-semibold text-[var(--rv-text)]">Alfred</h2>
               <span className="inline-flex items-center gap-1 text-[10px] font-medium bg-[var(--rv-pill-secondary-bg)] text-[var(--rv-text-muted)] border border-[var(--rv-card-border)] px-2 py-0.5 rounded-full">
                 <Sparkles className="w-2.5 h-2.5 text-amber-400" />
-                Revenact Engine
+                Alfred Engine
               </span>
             </div>
             <p className="text-[11px] text-[var(--rv-text-muted)] mt-0.5 font-mono">Version 1.0.0-beta</p>
@@ -63,7 +63,7 @@ export const AboutSettingsPage: React.FC = () => {
         </p>
 
         <div className="mt-3.5 pt-3.5 border-t border-[var(--rv-card-border)] flex items-center gap-3 text-[10.5px] text-[var(--rv-text-faint)]">
-          {/* Claims here must match `.soc2/CONTROL_MAP.md`. Revenact is not
+          {/* Claims here must match `.soc2/CONTROL_MAP.md`. Alfred is not
               SOC 2 certified: 43 of 66 controls are met, MFA is a live
               exception (EX-001) and several gaps are open, so "Type II
               Certified" would be a false assertion on a compliance badge.
